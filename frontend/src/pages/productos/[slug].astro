@@ -128,11 +128,14 @@ const productJson = JSON.stringify({
           {hasDiscount && <del class="price-before">${fmt(basePrice)}</del>}
           <span class="currency-symbol">$</span><span id="price-value">{fmt(finalPrice)}</span> <span class="currency">COP</span>
         </p>
-        <dl class="tax-breakdown" aria-label="Desglose del precio">
-          <div><dt>Precio de la prenda</dt><dd id="bd-base">{formatCOP(breakdown.base)}</dd></div>
-          <div><dt>IVA{taxRate > 0 ? ` (${taxRate}%)` : ''}</dt><dd id="bd-iva">{formatCOP(breakdown.iva)}</dd></div>
-          <div class="bd-total"><dt>Total a pagar</dt><dd id="bd-total">{formatCOP(breakdown.total)}</dd></div>
-        </dl>
+        {/* Sin IVA (vendedor no responsable de IVA) no se muestra desglose. */}
+        {taxRate > 0 && (
+          <dl class="tax-breakdown" aria-label="Desglose del precio">
+            <div><dt>Precio de la prenda</dt><dd id="bd-base">{formatCOP(breakdown.base)}</dd></div>
+            <div><dt>IVA ({taxRate}%)</dt><dd id="bd-iva">{formatCOP(breakdown.iva)}</dd></div>
+            <div class="bd-total"><dt>Total a pagar</dt><dd id="bd-total">{formatCOP(breakdown.total)}</dd></div>
+          </dl>
+        )}
         {soldOut && <p class="sold-out-badge" role="status">Agotado</p>}
 
         {product.description && (
@@ -333,10 +336,12 @@ const productJson = JSON.stringify({
       ? Math.round(variant.price * (product.discountRatio || 1))
       : Number(product.price)
     if (priceEl) priceEl.textContent = unit.toLocaleString('es-CO')
-    const bd = ivaBreakdown(unit, product.taxRate)
-    document.getElementById('bd-base').textContent = formatCOP(bd.base)
-    document.getElementById('bd-iva').textContent = formatCOP(bd.iva)
-    document.getElementById('bd-total').textContent = formatCOP(bd.total)
+    if (document.getElementById('bd-total')) {
+      const bd = ivaBreakdown(unit, product.taxRate)
+      document.getElementById('bd-base').textContent = formatCOP(bd.base)
+      document.getElementById('bd-iva').textContent = formatCOP(bd.iva)
+      document.getElementById('bd-total').textContent = formatCOP(bd.total)
+    }
     // Tachar tallas/colores agotados según la otra opción elegida
     // (y deseleccionar la opción elegida si con la nueva combinación ya no hay stock)
     const variants = product.variants || []

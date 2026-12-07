@@ -164,3 +164,38 @@ export const resetPassword = async (req, res, next) => {
     next(err)
   }
 }
+export const changeEmail = async (req, res, next) => {
+  try {
+    const result = await AuthService.requestEmailChange(req.user.id, {
+      newEmail: req.body.newEmail,
+      password: req.body.password,
+    })
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export const confirmEmailChange = async (req, res, next) => {
+  try {
+    const result = await AuthService.confirmEmailChange(req.body?.token)
+    // El correo cambió y las sesiones se revocaron: se cierra también esta.
+    clearAuthCookies(res)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const result = await AuthService.changePassword(req.user.id, {
+      currentPassword: req.body.currentPassword,
+      newPassword: req.body.newPassword,
+    })
+    clearAuthCookies(res)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+}

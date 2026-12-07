@@ -10,21 +10,22 @@ const EMAIL_CONFIG = {
 
 export const SITE_CONFIG = {
   name:        'Kaes Store',
-  legalName:   'Kaes Store',
+  // Persona natural titular del RUT (no responsable de IVA).
+  legalName:   'Kevin Andrés Enciso Sánchez',
   brandName:   'KAES',
   tagline:     'Moda que te define',
   description: 'Tienda de ropa online. Ropa con estilo atemporal.',
 
   // Datos legales — usados en páginas /legal/* y emails
   // PUBLIC_LEGAL_NIT: el mismo NIT (con DV) que EINVOICE_ISSUER_NIT del backend.
-  nit:         import.meta.env.PUBLIC_LEGAL_NIT || '[NIT]',
-  address:     '[DIRECCIÓN]',
-  city:        '[CIUDAD]',
-  department:  '[DEPARTAMENTO]',
+  nit:         import.meta.env.PUBLIC_LEGAL_NIT || '1006210375-0',
+  address:     'Calle 73A # 2C-27, barrio Petecuy Etapa I',
+  city:        'Cali',
+  department:  'Valle del Cauca',
   country:     'Colombia',
-  email:       '[EMAIL_CONTACTO]',
-  phone:       '[TELÉFONO]',
-  whatsapp:    '[TELÉFONO]',
+  email:       'kenciso687@gmail.com',
+  phone:       '317 777 5704',
+  whatsapp:    '573177775704',
 
   // Horarios de atención
   schedule: {
@@ -35,13 +36,13 @@ export const SITE_CONFIG = {
 
   // Redes sociales — dejar vacío para ocultar
   social: {
-    instagram: '[INSTAGRAM_URL]',
-    facebook:  '[FACEBOOK_URL]',
-    tiktok:    '[TIKTOK_URL]',
+    instagram: '',
+    facebook:  '',
+    tiktok:    '',
   },
 
   // Última actualización de textos legales
-  legalUpdatedAt: '[FECHA_ACTUALIZACION]',
+  legalUpdatedAt: '7 de diciembre de 2026',
 
   // Plazo de cambios por talla/color (días calendario desde la entrega).
   // Se usa en la ficha de producto y en la política de devoluciones: deben

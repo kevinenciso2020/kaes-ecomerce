@@ -72,3 +72,23 @@ export const resetPassword = [
     .trim()
     .notEmpty().withMessage('Confirma tu contraseña'),
 ]
+export const changeEmail = [
+  body('newEmail')
+    .trim()
+    .notEmpty().withMessage('El nuevo correo es requerido')
+    .isEmail().withMessage('El correo debe ser válido')
+    .customSanitizer(normalizeEmailLower)
+    .isLength({ max: 255 }).withMessage('El correo no puede superar los 255 caracteres'),
+  body('password')
+    .isString().withMessage('Confirma con tu contraseña actual')
+    .notEmpty().withMessage('Confirma con tu contraseña actual')
+    .isLength({ max: 200 }).withMessage('Contraseña inválida'),
+]
+
+export const changePassword = [
+  body('currentPassword')
+    .isString().withMessage('La contraseña actual es requerida')
+    .notEmpty().withMessage('La contraseña actual es requerida')
+    .isLength({ max: 200 }).withMessage('Contraseña inválida'),
+  strongPassword('newPassword'),
+]

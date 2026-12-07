@@ -547,3 +547,67 @@ export const sendTransferRejected = async ({ orderId, note }) => {
     return false
   }
 }
+
+const simpleLayout = (inner) => `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; margin: 0; padding: 20px;">
+  <div style="max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden;">
+    <div style="background: #1a1a1a; color: white; padding: 24px; text-align: center;">
+      <h1 style="margin: 0; font-size: 24px;">${FROM_NAME}</h1>
+    </div>
+    <div style="padding: 24px; color: #666;">${inner}</div>
+    <div style="background: #f5f5f5; padding: 16px; text-align: center; font-size: 12px; color: #999;">
+      <p style="margin: 0;">© ${new Date().getFullYear()} ${FROM_NAME}. Todos los derechos reservados.</p>
+    </div>
+  </div>
+</body>
+</html>`.trim()
+
+/** Enlace al correo NUEVO para confirmar un cambio de correo. */
+export const sendEmailChangeConfirmation = async ({ name, newEmail }, token) => {
+  try {
+    const url = `${(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/auth/confirmar-correo?token=${token}`
+    await emailTransporter.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: newEmail,
+      subject: `Confirma tu nuevo correo - ${FROM_NAME}`,
+      html: simpleLayout(`
+        <h2 style="color: #333; margin-top: 0;">Confirma tu nuevo correo</h2>
+        <p>Hola <strong>${escapeHtml(name)}</strong>,</p>
+        <p>Pediste usar esta dirección para tu cuenta. Confírmala con el botón; hasta entonces sigues entrando con tu correo anterior.</p>
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${escapeHtml(url)}" style="display: inline-block; background: #1a1a1a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600;">Confirmar correo</a>
+        </div>
+        <p style="font-size: 14px;">El enlace expira en <strong>24 horas</strong>. Si no fuiste tú, ignora este mensaje.</p>
+        <p style="font-size: 12px; color: #999; word-break: break-all;">${escapeHtml(url)}</p>`),
+    })
+    log.info({ to: newEmail }, 'email.email_change_sent')
+    return true
+  } catch (error) {
+    log.error({ err: error, to: newEmail }, 'email.email_change_failed')
+    return false
+  }
+}
+
+/** Aviso de seguridad al correo ANTERIOR (o actual) de un cambio en la cuenta. */
+export const sendAccountSecurityNotice = async ({ name, email }, message) => {
+  try {
+    await emailTransporter.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: email,
+      subject: `Cambio en tu cuenta - ${FROM_NAME}`,
+      html: simpleLayout(`
+        <h2 style="color: #333; margin-top: 0;">Aviso de seguridad</h2>
+        <p>Hola <strong>${escapeHtml(name)}</strong>,</p>
+        <p>${escapeHtml(message)}</p>
+        <p>Si no fuiste tú, restablece tu contraseña de inmediato y responde este correo.</p>`),
+    })
+    log.info({ to: email }, 'email.security_notice_sent')
+    return true
+  } catch (error) {
+    log.error({ err: error, to: email }, 'email.security_notice_failed')
+    return false
+  }
+}

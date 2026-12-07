@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { prisma } from '../config/prisma.js'
+import { logger } from '../config/logger.js'
+import { sendAccountSecurityNotice } from './email.service.js'
 
 const httpError = (status, message) => Object.assign(new Error(message), { status })
 
@@ -333,4 +335,39 @@ export const getDashboardStats = async () => {
     totalOrders,
     revenue: revenue._sum.total || 0,
   }
+}
+/**
+ * Traspasa el rol de administrador principal (SUPER_ADMIN) a otra cuenta,
+ * buscada por correo. Quien lo entrega queda como ADMIN. Se confirma con la
+ * contraseña de quien traspasa y se cierran las sesiones de ambos.
+ */
+export const transferOwnership = async ({ email, password }, actor) => {
+  if (actor?.role !== 'SUPER_ADMIN') throw httpError(403, 'Solo el administrador principal puede traspasar su rol')
+
+  const me = await prisma.user.findUnique({ where: { id: actor.id } })
+  if (!me || me.role !== 'SUPER_ADMIN') throw httpError(403, 'Solo el administrador principal puede traspasar su rol')
+  if (!(await bcrypt.compare(String(password ?? ''), me.password))) {
+    throw httpError(400, 'La contraseña no es correcta') // 400: 401 = sesión vencida para el cliente
+  }
+
+  const normalized = String(email || '').trim().toLowerCase()
+  const target = await prisma.user.findUnique({ where: { email: normalized } })
+  if (!target) throw httpError(404, 'No hay ninguna cuenta con ese correo. La persona debe registrarse primero.')
+  if (target.id === me.id) throw httpError(400, 'Ese es tu propio correo')
+  if (!target.isActive) throw httpError(409, 'Esa cuenta está desactivada')
+  if (!target.emailVerified) throw httpError(409, 'Esa cuenta aún no ha verificado su correo')
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: target.id }, data: { role: 'SUPER_ADMIN' } }),
+    prisma.user.update({ where: { id: me.id }, data: { role: 'ADMIN' } }),
+    prisma.refreshToken.deleteMany({ where: { userId: { in: [target.id, me.id] } } }),
+  ])
+
+  logger.info({ fromUserId: me.id, toUserId: target.id }, 'admin.ownership_transferred')
+  const notify = (u, message) => sendAccountSecurityNotice({ name: u.name, email: u.email }, message)
+    .catch((err) => logger.error({ err }, 'email.background_failed'))
+  notify(target, `Ahora eres el administrador principal de la tienda (te lo traspasó ${me.email}).`)
+  notify(me, `Traspasaste el rol de administrador principal a ${target.email}. Tu cuenta quedó como administrador.`)
+
+  return { id: target.id, email: target.email, name: target.name, role: 'SUPER_ADMIN' }
 }

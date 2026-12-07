@@ -14,6 +14,48 @@ import ShopLayout from '../layouts/ShopLayout.astro'
         <button type="button" class="btn btn-outline" id="logout-btn">Cerrar sesión</button>
       </div>
 
+      <div class="perfil-card perfil-security">
+        <h2 class="card-title">Seguridad de la cuenta</h2>
+
+        <details class="account-form">
+          <summary>Cambiar correo</summary>
+          <form id="email-form" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="new-email">Nuevo correo</label>
+              <input class="form-input" id="new-email" name="newEmail" type="email" autocomplete="email" required maxlength="255" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="email-password">Tu contraseña actual</label>
+              <input class="form-input" id="email-password" name="password" type="password" autocomplete="current-password" required />
+            </div>
+            <p class="form-hint">Te enviaremos un enlace al correo nuevo. Hasta que lo abras, sigues entrando con el actual.</p>
+            <p class="form-msg" id="email-msg" role="status" hidden></p>
+            <button type="submit" class="btn btn-primary">Enviar enlace</button>
+          </form>
+        </details>
+
+        <details class="account-form">
+          <summary>Cambiar contraseña</summary>
+          <form id="password-form" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="current-password">Contraseña actual</label>
+              <input class="form-input" id="current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-password">Nueva contraseña</label>
+              <input class="form-input" id="new-password" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="confirm-password">Repite la nueva contraseña</label>
+              <input class="form-input" id="confirm-password" type="password" autocomplete="new-password" required />
+            </div>
+            <p class="form-hint">Mínimo 8 caracteres, con al menos una letra y un número. Se cerrarán tus sesiones abiertas.</p>
+            <p class="form-msg" id="password-msg" role="status" hidden></p>
+            <button type="submit" class="btn btn-primary">Cambiar contraseña</button>
+          </form>
+        </details>
+      </div>
+
       <div class="perfil-card">
         <h2 class="card-title">Mis órdenes</h2>
         <div id="orders-list">
@@ -75,6 +117,65 @@ import ShopLayout from '../layouts/ShopLayout.astro'
     }).catch(() => {
       const ordersEl = document.getElementById('orders-list')
       if (ordersEl) ordersEl.innerHTML = '<p class="empty-text">Error cargando órdenes</p>'
+    })
+
+    const showMsg = (id, text, ok) => {
+      const el = document.getElementById(id)
+      if (!el) return
+      el.textContent = text
+      el.hidden = false
+      el.classList.toggle('is-ok', ok)
+      el.classList.toggle('is-error', !ok)
+    }
+
+    const withBusy = async (form, fn) => {
+      const btn = form.querySelector('button[type="submit"]')
+      if (btn) btn.disabled = true
+      try { await fn() } finally { if (btn) btn.disabled = false }
+    }
+
+    const emailForm = document.getElementById('email-form')
+    emailForm?.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const data = Object.fromEntries(new FormData(emailForm))
+      if (!String(data.newEmail || '').includes('@') || !data.password) {
+        showMsg('email-msg', 'Escribe el nuevo correo y tu contraseña actual.', false)
+        return
+      }
+      withBusy(emailForm, async () => {
+        try {
+          const res = await api.auth.changeEmail(data)
+          showMsg('email-msg', res.message, true)
+          emailForm.reset()
+        } catch (err) {
+          showMsg('email-msg', err?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : (err?.message || 'No se pudo enviar el enlace'), false)
+        }
+      })
+    })
+
+    const passwordForm = document.getElementById('password-form')
+    passwordForm?.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const data = Object.fromEntries(new FormData(passwordForm))
+      const confirm = document.getElementById('confirm-password')?.value
+      if (!data.currentPassword || !data.newPassword) {
+        showMsg('password-msg', 'Completa los campos.', false)
+        return
+      }
+      if (data.newPassword !== confirm) {
+        showMsg('password-msg', 'Las contraseñas nuevas no coinciden.', false)
+        return
+      }
+      withBusy(passwordForm, async () => {
+        try {
+          const res = await api.auth.changePassword(data)
+          showMsg('password-msg', res.message, true)
+          await clearAuth().catch(() => {})
+          setTimeout(() => { window.location.href = '/auth/login?redirect=/perfil' }, 1500)
+        } catch (err) {
+          showMsg('password-msg', err?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : (err?.message || 'No se pudo cambiar la contraseña'), false)
+        }
+      })
     })
 
     document.getElementById('logout-btn')?.addEventListener('click', () => {
@@ -166,6 +267,33 @@ import ShopLayout from '../layouts/ShopLayout.astro'
   .order-id    { font-weight: 600; color: var(--color-black); font-size: 0.8rem; }
   .order-date  { color: var(--color-gray-500); font-size: 0.8rem; }
   .order-total { font-weight: 600; color: var(--color-black); }
+
+  .perfil-security { grid-column: 1 / -1; }
+
+  .account-form {
+    border-top: 1px solid var(--color-gray-100);
+    padding:    0.75rem 0;
+  }
+
+  .account-form summary {
+    cursor:      pointer;
+    font-weight: 600;
+    font-size:   0.9rem;
+    color:       var(--color-black);
+  }
+
+  .account-form form {
+    display:        flex;
+    flex-direction: column;
+    gap:            0.85rem;
+    margin-top:     1rem;
+    max-width:      420px;
+  }
+
+  .form-hint { font-size: 0.8rem; color: var(--color-gray-500); margin: 0; }
+  .form-msg  { font-size: 0.85rem; margin: 0; }
+  .form-msg.is-ok    { color: #166534; }
+  .form-msg.is-error { color: #b91c1c; }
 
   .perfil-empty {
     min-height:      70vh;

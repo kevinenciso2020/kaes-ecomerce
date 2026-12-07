@@ -43,6 +43,20 @@ import '../../styles/admin.css'
 
     <div class="pagination" id="pagination"></div>
 
+    <section class="transfer-card" id="transfer-card" hidden>
+      <h2 class="transfer-title">Traspasar administrador principal</h2>
+      <p class="transfer-text">
+        Entrega tu rol de administrador principal a otra cuenta. La persona debe estar registrada y haber
+        verificado su correo. Tú quedarás como administrador normal y se cerrarán las sesiones de ambos.
+      </p>
+      <form id="transfer-form" class="transfer-form" novalidate>
+        <input class="form-input" id="transfer-email" name="email" type="email" placeholder="correo@ejemplo.com" autocomplete="off" required />
+        <input class="form-input" id="transfer-password" name="password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required />
+        <button type="submit" class="btn btn-primary">Traspasar</button>
+      </form>
+      <p class="transfer-msg" id="transfer-msg" role="status" hidden></p>
+    </section>
+
   </div>
 
   <div id="no-access" style="display:none" class="no-access">
@@ -100,6 +114,45 @@ import '../../styles/admin.css'
 
     await loadUsers()
     setupEventListeners()
+    if (user.role === 'SUPER_ADMIN') setupTransfer()
+  }
+
+  function setupTransfer() {
+    const card = document.getElementById('transfer-card')
+    const form = document.getElementById('transfer-form')
+    const msg = document.getElementById('transfer-msg')
+    if (!card || !form || !msg) return
+    card.hidden = false
+
+    const show = (text, ok) => {
+      msg.textContent = text
+      msg.hidden = false
+      msg.className = `transfer-msg ${ok ? 'is-ok' : 'is-error'}`
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const data = Object.fromEntries(new FormData(form))
+      const email = String(data.email || '').trim().toLowerCase()
+      if (!email.includes('@') || !data.password) {
+        show('Escribe el correo de la cuenta y tu contraseña.', false)
+        return
+      }
+      if (!confirm(`¿Traspasar el rol de administrador principal a ${email}? Tú quedarás como administrador normal.`)) return
+
+      const btn = form.querySelector('button[type="submit"]')
+      if (btn) btn.disabled = true
+      try {
+        const res = await api.admin.transferOwnership({ email, password: data.password })
+        show(res.message, true)
+        const { clearAuth } = await import('../../stores/auth.store.js')
+        await clearAuth().catch(() => {})
+        setTimeout(() => { window.location.href = '/auth/login?redirect=/admin/usuarios' }, 2000)
+      } catch (err) {
+        show(err?.message || 'No se pudo traspasar el rol', false)
+        if (btn) btn.disabled = false
+      }
+    })
   }
 
   init()
@@ -280,6 +333,21 @@ import '../../styles/admin.css'
 
 <style>
   .admin-page { padding-top: calc(60px + 2rem); padding-bottom: 4rem; }
+
+  .transfer-card {
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 12px;
+    max-width: 720px;
+  }
+  .transfer-title { font-size: 1.05rem; font-weight: 600; color: var(--color-black); margin: 0 0 0.5rem; }
+  .transfer-text { font-size: 0.875rem; color: var(--color-gray-500); margin: 0 0 1rem; }
+  .transfer-form { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .transfer-form .form-input { flex: 1; min-width: 200px; }
+  .transfer-msg { font-size: 0.875rem; margin: 0.75rem 0 0; }
+  .transfer-msg.is-ok { color: #166534; }
+  .transfer-msg.is-error { color: #b91c1c; }
 
   .admin-header {
     display: flex;
