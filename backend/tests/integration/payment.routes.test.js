@@ -248,6 +248,21 @@ describe('POST /api/v1/payments/create-preference', () => {
     expect(body.external_reference).toBe('ord1')
   })
 
+  it('envía unit_price en pesos enteros (MercadoPago rechaza decimales en COP)', async () => {
+    mocks.prisma.order.findUnique.mockResolvedValueOnce({ ...baseOrder(), total: 45990.5 })
+    mocks.preferenceCreate.mockResolvedValueOnce({ id: 'pref-2', init_point: 'https://mp/init' })
+
+    const res = await request(app)
+      .post('/api/v1/payments/create-preference')
+      .set('Authorization', `Bearer ${customerToken()}`)
+      .send({ orderId: 'ord1' })
+
+    expect(res.status).toBe(200)
+    const body = mocks.preferenceCreate.mock.calls[0][0].body
+    expect(Number.isInteger(body.items[0].unit_price)).toBe(true)
+    expect(body.items[0].unit_price).toBe(45991)
+  })
+
   it('404 para la orden de otro usuario', async () => {
     mocks.prisma.order.findUnique.mockResolvedValueOnce(baseOrder())
     const res = await request(app)

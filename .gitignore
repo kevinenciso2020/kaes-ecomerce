@@ -12,3 +12,6 @@ coverage/
 # cloudflare / wrangler
 .wrangler/
 .dev.vars*
+
+# copias locales de .env (contienen secretos)
+*.env.bak

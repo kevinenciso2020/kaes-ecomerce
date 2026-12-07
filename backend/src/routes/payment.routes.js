@@ -181,7 +181,10 @@ const startMercadoPago = async (order, req) => {
           title: `Pedido KAES #${shortId}`,
           description: `${order.items.length} producto(s)`,
           quantity: 1,
-          unit_price: Number(order.total),
+          // MercadoPago no acepta decimales en COP. Las órdenes nuevas ya vienen en
+          // pesos enteros; esto cubre las anteriores (diferencia ≤ $0,5, dentro de
+          // la tolerancia de monto de processPaymentUpdate).
+          unit_price: Math.round(Number(order.total)),
           currency_id: 'COP',
         }],
         payer: { email: order.user.email, name: order.shippingAddress?.fullName || order.user.name },
