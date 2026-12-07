@@ -190,7 +190,7 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           <span>Total</span>
           <span id="order-total">$0</span>
         </div>
-        <p class="tax-note">IVA incluido</p>
+        <p class="tax-note" id="tax-note" hidden>IVA incluido</p>
         <div id="quote-error" class="checkout-error" role="alert" hidden></div>
       </aside>
 
@@ -285,6 +285,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     $('order-discount').textContent = '-' + money(quote.discount)
     $('order-shipping').textContent = quote.shipping > 0 ? money(quote.shipping) : 'Gratis'
     $('order-total').textContent = money(quote.total)
+    // Solo se anuncia IVA si algún producto lo lleva (con tasa 0 no aplica).
+    $('tax-note').hidden = !quote.items.some((i) => Number(i.taxRate) > 0)
 
     const code = getCouponCode()
     if (code && quote.couponError) {

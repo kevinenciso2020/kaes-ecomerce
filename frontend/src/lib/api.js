@@ -157,6 +157,9 @@ export const api = {
     verifyStatus:    ()     => request('/auth/verification-status'),
     forgotPassword:  (email) => request('/auth/forgot-password',  { method: 'POST', body: JSON.stringify({ email }) }),
     resetPassword:   (data)  => request('/auth/reset-password',   { method: 'POST', body: JSON.stringify(data) }),
+    changeEmail:     (data)  => request('/auth/change-email',     { method: 'POST', body: JSON.stringify(data) }),
+    confirmEmailChange: (token) => request('/auth/confirm-email-change', { method: 'POST', body: JSON.stringify({ token }) }),
+    changePassword:  (data)  => request('/auth/change-password',  { method: 'POST', body: JSON.stringify(data) }),
   },
   products: {
     list:   (params = {}) => request(`/products?${new URLSearchParams(params)}`),
@@ -240,6 +243,7 @@ export const api = {
     users:          (params = {}) => request(`/admin/users?${new URLSearchParams(params)}`),
     updateUser:     (id, data)    => request(`/admin/users/${id}`,     { method: 'PUT',    body: JSON.stringify(data) }),
     updateUserRole: (id, role)    => request(`/admin/users/${id}/role`, { method: 'PUT',    body: JSON.stringify({ role }) }),
+    transferOwnership: (data)     => request('/admin/users/transfer-ownership', { method: 'POST', body: JSON.stringify(data) }),
     deleteUser:     (id, params)  => request(`/admin/users/${id}${params ? `?${new URLSearchParams(params)}` : ''}`, { method: 'DELETE' }),
     messages:       (params = {}) => request(`/admin/messages?${new URLSearchParams(params)}`),
     markMessageRead:(id, isRead = true) => request(`/admin/messages/${id}/read`, { method: 'PUT', body: JSON.stringify({ isRead }) }),

@@ -59,6 +59,9 @@ model EmailVerificationToken {
   id        String    @id @default(cuid())
   userId    String
   tokenHash String    @unique
+  // Si viene, el token confirma un CAMBIO de correo a esta dirección (no la
+  // verificación inicial de la cuenta).
+  newEmail  String?   @db.VarChar(255)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

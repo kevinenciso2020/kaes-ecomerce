@@ -3,7 +3,12 @@ import jwt from 'jsonwebtoken'
 import crypto from 'crypto'
 import { prisma } from '../config/prisma.js'
 import { generateTokens, hashRefreshToken, REFRESH_TOKEN_TTL_MS } from '../utils/jwt.utils.js'
-import { sendVerificationEmail, sendPasswordResetEmail } from './email.service.js'
+import {
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  sendEmailChangeConfirmation,
+  sendAccountSecurityNotice,
+} from './email.service.js'
 import { logger } from '../config/logger.js'
 
 const log = logger.child({ component: 'auth' })
@@ -191,7 +196,8 @@ export const verifyEmailToken = async (plainToken) => {
     include: { user: true },
   })
 
-  if (!record) {
+  // Los tokens de cambio de correo se confirman en confirmEmailChange.
+  if (!record || record.newEmail) {
     throw reject('Token de verificación inválido', 400)
   }
 
@@ -249,7 +255,7 @@ export const resendVerificationEmail = async (email) => {
 
     await prisma.$transaction([
       prisma.emailVerificationToken.deleteMany({
-        where: { userId: user.id, usedAt: null },
+        where: { userId: user.id, usedAt: null, newEmail: null },
       }),
       prisma.emailVerificationToken.create({
         data: {
@@ -390,4 +396,113 @@ export const resetPasswordWithOtp = async ({ email, code, newPassword }) => {
   return {
     message: 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',
   }
+}
+// ─────────────────────────────────────────
+// Cambios de la propia cuenta (usuario logueado)
+// ─────────────────────────────────────────
+
+const loadActiveUser = async (userId) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } })
+  if (!user || user.isActive === false) throw reject('Usuario no encontrado', 404)
+  return user
+}
+
+const assertPassword = async (user, password) => {
+  const ok = await bcrypt.compare(String(password ?? ''), user.password)
+  // 400 y no 401: el cliente trata 401 como sesión vencida y reintenta.
+  if (!ok) throw reject('La contraseña actual no es correcta', 400)
+}
+
+/**
+ * Pide cambiar el correo: confirma la contraseña y manda un enlace al correo
+ * NUEVO. El correo no cambia hasta que se confirma ese enlace.
+ */
+export const requestEmailChange = async (userId, { newEmail, password }) => {
+  const user = await loadActiveUser(userId)
+  await assertPassword(user, password)
+
+  const email = normalizeEmail(newEmail)
+  if (email === user.email) throw reject('Ese ya es el correo de tu cuenta', 400)
+  const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+  if (taken) throw reject('Ese correo ya está registrado en otra cuenta', 409)
+
+  const token = crypto.randomBytes(VERIFICATION_TOKEN_BYTES).toString('hex')
+  await prisma.$transaction([
+    // Solo una solicitud de cambio pendiente a la vez.
+    prisma.emailVerificationToken.deleteMany({
+      where: { userId: user.id, usedAt: null, newEmail: { not: null } },
+    }),
+    prisma.emailVerificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(token),
+        newEmail: email,
+        expiresAt: new Date(Date.now() + VERIFICATION_TOKEN_EXPIRY_MS),
+      },
+    }),
+  ])
+
+  sendEmailChangeConfirmation({ name: user.name, newEmail: email }, token)
+    .catch((err) => log.error({ err, context: 'email_change' }, 'email.background_failed'))
+
+  log.info({ userId: user.id }, 'auth.email_change_requested')
+  return { message: `Te enviamos un enlace a ${email}. Ábrelo para confirmar el cambio.` }
+}
+
+/** Confirma el cambio de correo con el token del enlace. */
+export const confirmEmailChange = async (plainToken) => {
+  if (!plainToken || typeof plainToken !== 'string') throw reject('Token requerido', 400)
+
+  const record = await prisma.emailVerificationToken.findUnique({
+    where: { tokenHash: hashToken(plainToken) },
+    include: { user: true },
+  })
+  if (!record || !record.newEmail) throw reject('Enlace inválido', 400)
+  if (record.usedAt) throw reject('Este enlace ya fue utilizado', 400)
+  if (record.expiresAt < new Date()) throw reject('El enlace expiró. Pide el cambio de nuevo desde tu perfil.', 410)
+
+  const oldEmail = record.user.email
+  try {
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: record.userId },
+        data: { email: record.newEmail, emailVerified: true, emailVerifiedAt: new Date() },
+      }),
+      prisma.emailVerificationToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+      // Las sesiones abiertas llevan el correo viejo en el token: se cierran.
+      prisma.refreshToken.deleteMany({ where: { userId: record.userId } }),
+    ])
+  } catch (err) {
+    if (err?.code === 'P2002') throw reject('Ese correo ya está registrado en otra cuenta', 409)
+    throw err
+  }
+
+  sendAccountSecurityNotice(
+    { name: record.user.name, email: oldEmail },
+    `El correo de tu cuenta se cambió a ${record.newEmail}. Desde ahora inicias sesión con esa dirección.`,
+  ).catch((err) => log.error({ err, context: 'email_change_notice' }, 'email.background_failed'))
+
+  log.info({ userId: record.userId }, 'auth.email_changed')
+  return { message: 'Correo actualizado. Inicia sesión con tu nuevo correo.', email: record.newEmail }
+}
+
+/** Cambia la contraseña conociendo la actual. Cierra todas las sesiones. */
+export const changePassword = async (userId, { currentPassword, newPassword }) => {
+  const user = await loadActiveUser(userId)
+  await assertPassword(user, currentPassword)
+  if (await bcrypt.compare(String(newPassword), user.password)) {
+    throw reject('La nueva contraseña debe ser distinta a la actual', 400)
+  }
+
+  const hashed = await bcrypt.hash(newPassword, 12)
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { password: hashed } }),
+    prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
+  ])
+
+  sendAccountSecurityNotice({ name: user.name, email: user.email }, 'La contraseña de tu cuenta se cambió.')
+    .catch((err) => log.error({ err, context: 'password_change_notice' }, 'email.background_failed'))
+
+  log.info({ userId: user.id }, 'auth.password_changed')
+  return { message: 'Contraseña actualizada. Inicia sesión de nuevo.' }
 }

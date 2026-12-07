@@ -36,6 +36,13 @@ export const updateUserRole = async (req, res, next) => {
   } catch (err) { next(err) }
 }
 
+export const transferOwnership = async (req, res, next) => {
+  try {
+    const user = await AdminService.transferOwnership(req.body, req.user)
+    res.json({ user, message: `${user.email} es ahora el administrador principal. Inicia sesión de nuevo.` })
+  } catch (err) { next(err) }
+}
+
 export const resetUserPassword = async (req, res, next) => {
   try {
     const user = await AdminService.resetUserPassword(req.params.id, req.body.password)

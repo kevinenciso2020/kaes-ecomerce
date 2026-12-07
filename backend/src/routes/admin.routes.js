@@ -6,7 +6,7 @@ import {
   getDashboardStats, createDiscount, createCoupon, getCoupons, getDiscounts,
   updateDiscount, deleteDiscount,
   getAllUsers, getUserById, updateUser, deleteUser, updateUserRole,
-  resetUserPassword, updateCoupon,
+  resetUserPassword, updateCoupon, transferOwnership,
 } from '../controllers/admin.controller.js'
 
 import {
@@ -25,6 +25,7 @@ import {
   deleteUser as deleteUserValidator,
   updateUserRole as updateUserRoleValidator,
   resetUserPassword as resetUserPasswordValidator,
+  transferOwnership as transferOwnershipValidator,
   updateCoupon as updateCouponValidator,
   createCoupon as createCouponValidator,
   createDiscount as createDiscountValidator,
@@ -155,6 +156,7 @@ router.put('/coupons/:id',       validate(updateCouponValidator), updateCoupon)
 // ─────────────────────────────────────────
 // Users
 // ─────────────────────────────────────────
+router.post('/users/transfer-ownership', validate(transferOwnershipValidator), canManageAdmins, transferOwnership)
 router.get('/users',              validate(getAllUsersValidator),         getAllUsers)
 router.get('/users/:id',          validate(getUserByIdValidator),         getUserById)
 router.put('/users/:id',          validate(updateUserValidator),          updateUser)

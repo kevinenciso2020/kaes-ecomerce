@@ -124,7 +124,19 @@ export const getAllUsers = [
   query('role')
     .optional()
     .trim()
-    .isIn(['CUSTOMER', 'ADMIN']).withMessage('Rol inválido')
+    .isIn(['CUSTOMER', 'ADMIN', 'SUPER_ADMIN']).withMessage('Rol inválido')
+]
+
+export const transferOwnership = [
+  body('email')
+    .trim()
+    .notEmpty().withMessage('El correo es requerido')
+    .isEmail().withMessage('El correo debe ser válido')
+    .customSanitizer((v) => (typeof v === 'string' ? v.trim().toLowerCase() : v)),
+  body('password')
+    .isString().withMessage('Confirma con tu contraseña')
+    .notEmpty().withMessage('Confirma con tu contraseña')
+    .isLength({ max: 200 }).withMessage('Contraseña inválida'),
 ]
 
 export const getUserById = [

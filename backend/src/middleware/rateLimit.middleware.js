@@ -83,6 +83,19 @@ export const passwordResetConfirmLimiter = isTest
       keyGenerator: (req) => `${req.ip}:${normalizeEmail(req.body?.email)}`,
     })
 
+// Cambios de la propia cuenta (correo/contraseña): por usuario, contra
+// fuerza bruta de la contraseña actual.
+export const accountChangeLimiter = isTest
+  ? noop
+  : rateLimit({
+      ...standardOptions,
+      skipSuccessfulRequests: false,
+      windowMs: 15 * 60 * 1000,
+      max: 5,
+      message: { error: 'Demasiados intentos, espera unos minutos e intenta de nuevo' },
+      keyGenerator: (req) => `account:${req.user?.id || req.ip}`,
+    })
+
 export const contactLimiter = isTest
   ? noop
   : rateLimit({
