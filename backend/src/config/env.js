@@ -17,8 +17,6 @@ const REQUIRED = [
 const RECOMMENDED = [
   'SENTRY_DSN',
   'SSR_API_KEY',
-  'SMTP_USER',
-  'SMTP_PASS',
   'SMTP_FROM_EMAIL',
   'WOMPI_PUBLIC_KEY',
   'WOMPI_INTEGRITY_SECRET',
@@ -32,6 +30,10 @@ export const validateEnv = () => {
   )
   const recommendedMissing = RECOMMENDED.filter((k) => !process.env[k])
     .filter((k) => !(k === 'WOMPI_EVENTS_SECRET' && process.env.WOMPI_WEBHOOK_SECRET))
+  // Correo: basta RESEND_API_KEY o el par SMTP_USER/SMTP_PASS.
+  if (!process.env.RESEND_API_KEY && !(process.env.SMTP_USER && process.env.SMTP_PASS)) {
+    recommendedMissing.push('RESEND_API_KEY (o SMTP_USER/SMTP_PASS)')
+  }
 
   if (recommendedMissing.length) {
     logger.warn({ missing: recommendedMissing }, 'env.recommended_missing')
