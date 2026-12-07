@@ -51,8 +51,8 @@ export const SITE_CONFIG = {
 
   // Días hábiles para despachar un pedido y días para reportar un defecto
   // de fabricación (garantía). Decisión de negocio: llénalos.
-  processingDays: '[NÚMERO]',
-  warrantyNoticeDays: '[NÚMERO]',
+  processingDays: '1 a 3',
+  warrantyNoticeDays: '30',
 
   // Email remitente del sistema (para "From:" en correos que envía el sitio)
   ...EMAIL_CONFIG,
