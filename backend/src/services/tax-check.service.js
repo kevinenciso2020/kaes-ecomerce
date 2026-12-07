@@ -95,6 +95,9 @@ export const checkTaxRate = async ({ fetchFn = fetch, db = prisma, now = new Dat
   const source = process.env.TAX_SOURCE_URL || DEFAULT_SOURCE
   try {
     const current = await getTaxSetting(db)
+    // Tasa 0 = vendedor no responsable de IVA (persona natural en el RUT):
+    // la tarifa general no le aplica, así que no se compara ni se alerta.
+    if (Number(current.rate) === 0) return { status: 'not_applicable' }
     if (!force && current.lastCheckAt && now - new Date(current.lastCheckAt) < MIN_INTERVAL_MS) {
       return { status: 'skipped' }
     }

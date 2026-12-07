@@ -95,6 +95,16 @@ const base = { id: 1, rate: 19, pendingRate: null, lastCheckAt: null }
 describe('checkTaxRate', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('tasa 0 (vendedor no responsable de IVA): no consulta la fuente ni alerta', async () => {
+    const db = makeDb({ ...base, rate: 0 })
+    const fetchFn = vi.fn()
+    const r = await checkTaxRate({ fetchFn, db })
+    expect(r.status).toBe('not_applicable')
+    expect(fetchFn).not.toHaveBeenCalled()
+    expect(sendTaxChangeAlert).not.toHaveBeenCalled()
+    expect(captureMessage).not.toHaveBeenCalled()
+  })
+
   it('misma tasa: sin alerta y sin pendiente', async () => {
     const db = makeDb(base)
     const r = await checkTaxRate({ fetchFn: okFetch(html(19)), db })
