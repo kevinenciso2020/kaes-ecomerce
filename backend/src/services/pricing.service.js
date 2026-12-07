@@ -9,7 +9,9 @@ import { insufficientStockError } from './stock.service.js'
 export const MAX_QTY_PER_LINE = 10
 export const MAX_LINES = 30
 
-const roundMoney = (n) => Math.round(n * 100) / 100
+// En Colombia no se cobran centavos y MercadoPago rechaza montos COP con
+// decimales ("unit_price must be a integer"): todo se redondea al peso.
+const roundMoney = (n) => Math.round(n)
 
 const badRequest = (message, extra = {}) =>
   Object.assign(new Error(message), { status: 400, ...extra })

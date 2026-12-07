@@ -3,7 +3,8 @@ import { logger } from '../config/logger.js'
 
 const log = logger.child({ component: 'coupon' })
 
-const roundMoney = (n) => Math.round(n * 100) / 100
+// Pesos enteros: en COP no se cobran centavos (ver pricing.service.js).
+const roundMoney = (n) => Math.round(n)
 
 // Un cupón está vigente si está activo y "ahora" cae dentro de su ventana.
 // startsAt/endsAt en NULL significan "sin límite" en ese extremo.
