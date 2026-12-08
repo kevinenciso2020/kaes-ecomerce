@@ -417,6 +417,28 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
     expect(mocks.paymentGet).not.toHaveBeenCalled()
   })
 
+  it('IPN (?topic=payment&id=…) con x-signature no verificable se acepta y se consulta a la API', async () => {
+    mocks.paymentGet.mockResolvedValueOnce({ id: 555, status: 'approved', transaction_amount: 64900, currency_id: 'COP', external_reference: 'ord1' })
+    const res = await request(app)
+      .post('/api/v1/payments/webhook?topic=payment&id=555')
+      .set('x-signature', sign('otra-cosa', 'req-1'))
+      .set('x-request-id', 'req-1')
+      .send({})
+    expect(res.status).toBe(200)
+    expect(mocks.paymentGet).toHaveBeenCalledWith({ id: '555' })
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({ providerPaymentId: '555', status: 'APPROVED' }))
+  })
+
+  it('IPN de merchant_order con x-signature responde 200 sin consultar pagos', async () => {
+    const res = await request(app)
+      .post('/api/v1/payments/webhook?topic=merchant_order&id=1')
+      .set('x-signature', sign('1', 'otra'))
+      .set('x-request-id', 'req-1')
+      .send({})
+    expect(res.status).toBe(200)
+    expect(mocks.paymentGet).not.toHaveBeenCalled()
+  })
+
   it('ignora (200) notificaciones que no son de pagos', async () => {
     const res = await request(app)
       .post('/api/v1/payments/webhook?topic=merchant_order&id=1')
