@@ -219,6 +219,7 @@ export const api = {
       sales:        (params = {})   => request(`/admin/dashboard/sales?${new URLSearchParams(params)}`),
       topProducts:  (params = {})   => request(`/admin/dashboard/top-products?${new URLSearchParams(params)}`),
       byCategory:   (params = {})   => request(`/admin/dashboard/by-category?${new URLSearchParams(params)}`),
+      profit:       (params = {})   => request(`/admin/dashboard/profit?${new URLSearchParams(params)}`),
       recentOrders: (params = {})   => request(`/admin/dashboard/recent-orders?${new URLSearchParams(params)}`),
       lowStock:     (params = {})   => request(`/admin/dashboard/low-stock?${new URLSearchParams(params)}`),
     },

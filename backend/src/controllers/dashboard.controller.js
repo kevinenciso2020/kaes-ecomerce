@@ -1,4 +1,5 @@
 import * as Dashboard from '../services/dashboard.service.js'
+import { getProfitSummary } from '../services/profit.service.js'
 
 export const getOverview = async (req, res, next) => {
   try {
@@ -39,5 +40,12 @@ export const getLowStock = async (req, res, next) => {
   try {
     const products = await Dashboard.getLowStock(req.query)
     res.json({ products })
+  } catch (err) { next(err) }
+}
+
+export const getProfit = async (req, res, next) => {
+  try {
+    const summary = await getProfitSummary(req.query)
+    res.json(summary)
   } catch (err) { next(err) }
 }

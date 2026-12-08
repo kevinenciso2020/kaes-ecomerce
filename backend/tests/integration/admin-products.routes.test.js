@@ -301,6 +301,28 @@ describe('POST /api/v1/admin/products — imágenes por URL de Cloudinary', () =
     expect(data.price).toBe(23800)
   })
 
+  it('guarda el costo de la prenda (vacío = sin costo) y rechaza costos negativos', async () => {
+    setupCreate()
+    await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ name: 'Camiseta', basePrice: '20000', costPrice: '12500', categorySlug: 'camisetas' })
+    expect(prisma.product.create.mock.calls[0][0].data.costPrice).toBe(12500)
+
+    setupCreate()
+    await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ name: 'Camiseta', basePrice: '20000', costPrice: '', categorySlug: 'camisetas' })
+    expect(prisma.product.create.mock.calls[1][0].data.costPrice).toBeNull()
+
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ name: 'Camiseta', basePrice: '20000', costPrice: '-5', categorySlug: 'camisetas' })
+    expect(res.status).toBe(400)
+  })
+
   it('producto exento: taxRate 0 → price = base', async () => {
     setupCreate()
     await request(app)

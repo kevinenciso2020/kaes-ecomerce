@@ -12,9 +12,19 @@ const buildDatabaseUrl = (rawUrl) => {
   return `${rawUrl}${separator}${params}`
 }
 
+// Campos internos que NUNCA deben llegar al cliente: se omiten en todas las
+// consultas (incluidos los `include` anidados). Las consultas del admin que los
+// necesiten los piden con `omit: { campo: false }`.
+export const INTERNAL_FIELDS = {
+  product:   { costPrice: true },
+  orderItem: { unitCost: true },
+  payment:   { providerFee: true, taxWithheld: true, netReceived: true },
+}
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+    omit: INTERNAL_FIELDS,
     log: process.env.NODE_ENV === 'development' ? ['query'] : [],
     datasources: {
       db: {

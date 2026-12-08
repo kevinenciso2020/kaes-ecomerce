@@ -257,6 +257,8 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
             </div>
           </section>
 
+          {order.profit && <ProfitSection profit={order.profit} status={order.status} />}
+
           <section className="detail-section">
             <h3>Cambiar estado</h3>
             {allowed.length === 0 ? (
@@ -327,6 +329,11 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
         .totals p { display: flex; justify-content: space-between; padding: 0.35rem 0; font-size: 0.85rem; border-bottom: 1px solid var(--color-gray-100, #f5f5f5); }
         .totals .total-row { font-size: 1rem; padding-top: 0.75rem; border-bottom: none; }
         .totals .discount { color: #16a34a; }
+        .profit-row.minus span:last-child { color: var(--color-gray-600, #555); }
+        .profit-row.result { font-size: 1rem; padding-top: 0.75rem; border-bottom: none; }
+        .profit-row.result.negative span:last-child { color: #dc2626; }
+        .profit-note { font-size: 0.78rem; color: var(--color-gray-500, #666); margin: 0.4rem 0 0; line-height: 1.45; }
+        .profit-warn { font-size: 0.8rem; color: #b45309; background: #fffbeb; border-radius: 6px; padding: 0.45rem 0.6rem; margin: 0.5rem 0 0; }
         .status-control { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
         .status-control select, .status-control input {
           padding: 0.5rem 0.75rem; border: 1px solid var(--color-gray-200, #eee);
@@ -356,5 +363,47 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
         .status-badge.failed     { background: #fee2e2; color: #991b1b; }
       `}</style>
     </div>
+  )
+}
+
+const money = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CO')}`
+
+const PAID_STATUSES = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+
+// Ganancia del pedido (solo para el admin): total − comisión − envío − costo.
+function ProfitSection({ profit, status }) {
+  const paid = PAID_STATUSES.includes(status)
+  return (
+    <section className="detail-section">
+      <h3>Ganancia</h3>
+      {!paid && (
+        <p className="profit-warn">Este pedido no cuenta como venta ({status === 'PENDING' ? 'aún no está pagado' : 'cancelado o reembolsado'}). El cálculo es solo de referencia.</p>
+      )}
+      <div className="totals">
+        <p className="profit-row"><span>Total cobrado</span><span>{money(profit.total)}</span></p>
+        <p className="profit-row minus"><span>Comisión de la pasarela</span>
+          <span>{profit.feeKnown ? `−${money(profit.fee)}` : 'Sin dato'}</span></p>
+        <p className="profit-row minus"><span>Envío (transportadora)</span><span>−{money(profit.shipping)}</span></p>
+        <p className="profit-row minus"><span>Costo de las prendas</span><span>−{money(profit.cost)}</span></p>
+        <p className={`profit-row result ${profit.netProfit < 0 ? 'negative' : ''}`}>
+          <span><strong>Ganancia neta</strong></span>
+          <span><strong>{money(profit.netProfit)}</strong> <small>({profit.margin} %)</small></span>
+        </p>
+      </div>
+      {profit.taxWithheld > 0 && (
+        <p className="profit-note">
+          Además la pasarela retuvo {money(profit.taxWithheld)} en impuestos (retención en la fuente / ICA). No se resta de la ganancia: es un anticipo que descuentas en tu declaración.
+          {profit.netReceived != null && <> Te llegó a la cuenta: <strong>{money(profit.netReceived)}</strong>.</>}
+        </p>
+      )}
+      {profit.itemsWithoutCost > 0 && (
+        <p className="profit-warn">
+          {profit.itemsWithoutCost === 1 ? 'Una prenda no tiene' : `${profit.itemsWithoutCost} prendas no tienen`} costo registrado: la ganancia está sobreestimada. Agrega el costo en el producto (aplica a las ventas nuevas).
+        </p>
+      )}
+      {!profit.feeKnown && paid && (
+        <p className="profit-warn">La pasarela no informó la comisión de este pago (pedidos anteriores a este cálculo).</p>
+      )}
+    </section>
   )
 }

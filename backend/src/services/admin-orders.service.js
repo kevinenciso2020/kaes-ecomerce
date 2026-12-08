@@ -2,6 +2,7 @@ import { prisma } from '../config/prisma.js'
 import { tryDeductStockForItems, restoreStockForItems } from './stock.service.js'
 import { proofUrl } from './bank-transfer.service.js'
 import { withGuestCustomer } from './guest.service.js'
+import { computeOrderProfit } from './profit.service.js'
 
 const ORDER_INCLUDE = {
   user: {
@@ -20,14 +21,19 @@ const ORDER_INCLUDE = {
       },
       variant: true,
     },
+    // Campos internos ocultos por defecto (config/prisma.js): el admin los ve.
+    omit: { unitCost: false },
   },
-  payment: true,
+  payment: { omit: { providerFee: false, taxWithheld: false, netReceived: false } },
   shippingAddress: true,
   statusLogs: {
     orderBy: { createdAt: 'asc' },
     include: { changedBy: { select: { id: true, name: true, email: true, role: true } } },
   },
 }
+
+// Orden para el admin: datos del invitado + ganancia calculada.
+const presentOrder = (order) => order && { ...withGuestCustomer(order), profit: computeOrderProfit(order) }
 
 const buildListWhere = ({ status, userId, dateFrom, dateTo, search, needsReview }) => {
   const where = {}
@@ -98,7 +104,7 @@ export const getOrderById = async (id) => {
     throw err
   }
   // Comprobante de transferencia: URL firmada (el archivo es privado en Cloudinary).
-  return { ...withGuestCustomer(order), paymentProofUrl: proofUrl(order.paymentProofPublicId) }
+  return { ...presentOrder(order), paymentProofUrl: proofUrl(order.paymentProofPublicId) }
 }
 
 // Transiciones permitidas desde el admin.
@@ -137,7 +143,7 @@ export const updateOrderStatus = async (orderId, toStatus, { changedById, note }
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } })
 
     if (order.status === toStatus) {
-      return { ...withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: false }
+      return { ...presentOrder(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: false }
     }
 
     const allowed = ALLOWED_TRANSITIONS[order.status] || []
@@ -191,7 +197,7 @@ export const updateOrderStatus = async (orderId, toStatus, { changedById, note }
       },
     })
 
-    return { ...withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: true }
+    return { ...presentOrder(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: true }
   }, { timeout: 15_000 })
 }
 
@@ -213,5 +219,5 @@ export const resolveReview = async (orderId, { changedById, note } = {}) => {
       },
     }),
   ])
-  return withGuestCustomer(await prisma.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE }))
+  return presentOrder(await prisma.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE }))
 }

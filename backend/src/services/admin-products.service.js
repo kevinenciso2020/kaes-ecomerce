@@ -37,6 +37,13 @@ const buildListWhere = ({ search, category, isActive, lowStock }) => {
   return where
 }
 
+// Costo de la prenda (opcional): vacío → null (sin costo definido).
+const parseCostPrice = (v) => {
+  if (v === undefined) return undefined
+  if (v === null || String(v).trim() === '') return null
+  return Math.round(parseFloat(v) * 100) / 100
+}
+
 export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) => {
   const where = buildListWhere(filters)
   const skip  = (page - 1) * limit
@@ -47,6 +54,7 @@ export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) =>
       skip,
       take: Number(limit),
       orderBy: { createdAt: 'desc' },
+      omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
       include: {
         category:      { select: { id: true, name: true, slug: true } },
         images:        { where: { isMain: true }, take: 1 },
@@ -87,6 +95,7 @@ export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) =>
 export const getProductById = async (id) => {
   const product = await prisma.product.findUnique({
     where: { id },
+    omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
     include: {
       category:       true,
       images:         { orderBy: { order: 'asc' } },
@@ -261,6 +270,7 @@ export const createProduct = async (data, files = []) => {
           basePrice,
           taxRate,
           price:             finalPrice(basePrice, taxRate),
+          costPrice:         parseCostPrice(data.costPrice) ?? null,
           stock:             Math.max(0, parseInt(data.stock) || 0),
           lowStockThreshold: data.lowStockThreshold !== undefined && data.lowStockThreshold !== '' ? parseInt(data.lowStockThreshold) : 5,
           isFeatured:        toBool(data.isFeatured),
@@ -338,6 +348,7 @@ export const updateProduct = async (id, data, files = []) => {
         updateData.price = finalPrice(Number(existing.basePrice), taxRate)
       }
       if (rateChanged) updateData.taxRate = taxRate
+      if (data.costPrice !== undefined)         updateData.costPrice = parseCostPrice(data.costPrice)
       if (data.stock !== undefined)             updateData.stock = Math.max(0, parseInt(data.stock) || 0)
       if (data.lowStockThreshold !== undefined && data.lowStockThreshold !== '') updateData.lowStockThreshold = parseInt(data.lowStockThreshold)
       if (data.isFeatured !== undefined)        updateData.isFeatured = toBool(data.isFeatured)

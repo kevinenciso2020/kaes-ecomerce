@@ -80,7 +80,7 @@ const insertEventOnce = async (tx, { provider, eventKey, orderId, providerPaymen
   return rows[0]?.id ?? null
 }
 
-const upsertPaymentRow = async (tx, { order, provider, providerPaymentId, status, amount, currency }) => {
+const upsertPaymentRow = async (tx, { order, provider, providerPaymentId, status, amount, currency, fees }) => {
   const existing = await tx.payment.findUnique({ where: { orderId: order.id } })
   const rowStatus = PAYMENT_ROW_STATUS[status]
 
@@ -96,6 +96,10 @@ const upsertPaymentRow = async (tx, { order, provider, providerPaymentId, status
     status: rowStatus,
     amount: amount ?? Number(order.total),
     currency: currency || 'COP',
+  }
+  // Comisión y retenciones de la pasarela (solo si las informó).
+  for (const key of ['providerFee', 'taxWithheld', 'netReceived']) {
+    if (fees?.[key] !== null && fees?.[key] !== undefined) data[key] = fees[key]
   }
   return existing
     ? tx.payment.update({ where: { orderId: order.id }, data })
@@ -128,6 +132,7 @@ export const processPaymentUpdate = async ({
   amount,              // monto pagado en COP
   currency = 'COP',
   payload,
+  fees,                // { providerFee, taxWithheld, netReceived } si la pasarela los informa
   source = 'webhook',  // 'webhook' | 'verify' | 'transfer_proof' | 'admin'
 }) => {
   const eventKey = `${provider}:${providerPaymentId}:${status}`
@@ -166,11 +171,11 @@ export const processPaymentUpdate = async ({
       } else if (amount != null && !sameAmount(amount, order.total)) {
         reviewNote = `Monto pagado (${amount}) distinto al total de la orden (${order.total}). No se confirmó.`
         await flagForReview(tx, order, reviewNote)
-        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency })
+        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
         outcome = 'AMOUNT_MISMATCH'
       } else {
         const stock = await tryDeductStockForItems(tx, order.items)
-        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency })
+        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
 
         if (!stock.ok) {
           reviewNote = 'Pago aprobado pero sin stock suficiente. Contactar al cliente y reembolsar o reponer.'
@@ -209,7 +214,7 @@ export const processPaymentUpdate = async ({
     } else if (status === PAY.VOIDED && order.stockDeducted) {
       reviewNote = `El pago ${providerPaymentId} fue anulado/reembolsado después de aprobado. Revisar si se debe cancelar el envío.`
       await flagForReview(tx, order, reviewNote)
-      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency })
+      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
       outcome = 'VOIDED_AFTER_PAYMENT'
     } else if (order.stockDeducted) {
       // Rechazos o "pending" de otro intento sobre una orden ya pagada: se ignoran.
@@ -217,7 +222,7 @@ export const processPaymentUpdate = async ({
     } else {
       // Pendiente o rechazado: la orden sigue PENDING para que el cliente
       // pueda reintentar. El job de expiración la cancela si nadie paga.
-      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency })
+      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
       if (!order.paymentProvider || order.paymentProvider !== provider) {
         await tx.order.update({ where: { id: orderId }, data: { paymentProvider: provider } })
       }

@@ -110,6 +110,15 @@ export const adminCreateProduct = [
     .notEmpty().withMessage('El precio sin IVA es requerido')
     .custom(checkBasePrice),
   taxRateRule(),
+  body('costPrice')
+    .optional({ values: 'null' })
+    .custom((v) => {
+      if (typeof v === 'string' && v.trim() === '') return true // vacío = sin costo
+      const n = Number(v)
+      if (!Number.isFinite(n) || n < 0) throw new Error('El costo debe ser un número mayor o igual a 0')
+      if (n > MAX_BASE_PRICE) throw new Error('El costo es demasiado alto')
+      return true
+    }),
   rejectObsoletePrice(),
   imageUrlsRule(),
   body('stock')
@@ -174,6 +183,15 @@ export const adminUpdateProduct = [
     .isLength({ max: 5000 }).withMessage('La descripción no puede superar los 5000 caracteres'),
   body('basePrice').optional().custom(checkBasePrice),
   taxRateRule(),
+  body('costPrice')
+    .optional({ values: 'null' })
+    .custom((v) => {
+      if (typeof v === 'string' && v.trim() === '') return true // vacío = sin costo
+      const n = Number(v)
+      if (!Number.isFinite(n) || n < 0) throw new Error('El costo debe ser un número mayor o igual a 0')
+      if (n > MAX_BASE_PRICE) throw new Error('El costo es demasiado alto')
+      return true
+    }),
   rejectObsoletePrice(),
   imageUrlsRule(),
   body('stock').optional().isInt({ min: 0 }).withMessage('El stock debe ser entero positivo'),

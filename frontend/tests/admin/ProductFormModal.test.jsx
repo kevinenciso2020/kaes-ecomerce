@@ -41,6 +41,19 @@ describe('ProductFormModal: precio sin IVA', () => {
     return container
   }
 
+  it('envía el costo de la prenda y muestra el margen', async () => {
+    const { container } = await setup()
+    fireEvent.change(screen.getByPlaceholderText('50000'), { target: { value: '20000' } })
+    fireEvent.change(screen.getByPlaceholderText(/Opcional/), { target: { value: '9000' } })
+    await waitFor(() => expect(container.textContent).toContain('Margen por prenda: $14.800'))
+    fireEvent.change(screen.getByPlaceholderText(/Camiseta/), { target: { value: 'Camisa lino' } })
+    fireEvent.change(container.querySelector('select'), { target: { value: 'c1' } })
+    fireEvent.submit(container.querySelector('form'))
+    await waitFor(() => expect(api.admin.createProduct).toHaveBeenCalledTimes(1))
+    const form = api.admin.createProduct.mock.calls[0][0]
+    expect(form.get('costPrice')).toBe('9000')
+  })
+
   it('acepta un precio de $50 (sin mínimo de negocio)', async () => {
     const container = await enviar('50')
     await waitFor(() => expect(api.admin.createProduct).toHaveBeenCalledTimes(1))

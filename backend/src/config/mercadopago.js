@@ -54,4 +54,33 @@ export const verifyMpSignature = ({ xSignature, xRequestId, dataId }) => {
   return { valid: true }
 }
 
+/**
+ * Lo que MercadoPago le descuenta al vendedor en un pago, según su API:
+ *  - providerFee: comisión de MP (ya incluye IVA)
+ *  - taxWithheld: retenciones (fuente, ICA…), anticipos de impuestos
+ *  - netReceived: lo que llega a la cuenta de MP
+ * Usa los montos originales (si el pago se reembolsa, MP los devuelve, pero
+ * la orden ya no cuenta como venta). Devuelve null en lo que MP no informe.
+ */
+export const mpFees = (payment) => {
+  const fromSeller = (c) => !c.accounts || c.accounts.from === 'collector'
+  const sum = (list) => list.reduce((acc, c) => acc + Number(c.amounts?.original ?? c.amount ?? 0), 0)
+
+  const charges = Array.isArray(payment?.charges_details) ? payment.charges_details : null
+  let providerFee = null
+  let taxWithheld = null
+  if (charges) {
+    providerFee = sum(charges.filter((c) => c.type === 'fee' && fromSeller(c)))
+    taxWithheld = sum(charges.filter((c) => c.type === 'tax' && fromSeller(c)))
+  } else if (Array.isArray(payment?.fee_details)) {
+    providerFee = sum(payment.fee_details.filter((f) => f.fee_payer === 'collector'))
+  }
+  const net = payment?.transaction_details?.net_received_amount
+  return {
+    providerFee,
+    taxWithheld,
+    netReceived: net === undefined || net === null ? null : Number(net),
+  }
+}
+
 export default getMpClient

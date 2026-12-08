@@ -2,6 +2,9 @@ generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "debian-openssl-3.0.x"]
   engineType    = "library"
+  // omitApi: permite ocultar por defecto campos internos (costos, comisiones)
+  // en src/config/prisma.js.
+  previewFeatures = ["omitApi"]
 }
 
 datasource db {
@@ -110,6 +113,7 @@ model Product {
   price             Decimal  @db.Decimal(10, 2)
   basePrice         Decimal  @db.Decimal(10, 2) // precio SIN IVA (lo que escribe el admin)
   taxRate           Decimal  @default(19) @db.Decimal(5, 2) // % de IVA con el que se calculó price
+  costPrice         Decimal? @db.Decimal(10, 2) // lo que le cuesta la prenda a la tienda (opcional; para la ganancia)
   stock             Int      @default(0)
   lowStockThreshold Int      @default(5)
   isActive          Boolean  @default(true)
@@ -298,6 +302,8 @@ model OrderItem {
   variantSnapshot Json?
   // Tarifa de IVA vigente al comprar (null en órdenes anteriores a la facturación electrónica).
   taxRate         Decimal? @db.Decimal(5, 2)
+  // Costo unitario de la prenda al comprar (copia de Product.costPrice; null si no estaba definido).
+  unitCost        Decimal? @db.Decimal(10, 2)
 
   order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product         @relation(fields: [productId], references: [id])
@@ -333,6 +339,10 @@ model Payment {
   status            PaymentStatus   @default(PENDING)
   amount            Decimal         @db.Decimal(10, 2)
   currency          String          @default("COP")
+  // Lo que cobra la pasarela, según su API (null si no lo informa).
+  providerFee       Decimal?        @db.Decimal(10, 2) // comisión (incluye IVA)
+  taxWithheld       Decimal?        @db.Decimal(10, 2) // retenciones (fuente, ICA…): anticipos de impuestos
+  netReceived       Decimal?        @db.Decimal(10, 2) // lo que llega a la cuenta de la pasarela
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
