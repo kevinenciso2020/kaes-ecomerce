@@ -139,6 +139,7 @@ router.get('/dashboard/overview',     Dashboard.getOverview)
 router.get('/dashboard/sales',        validate(dashboardSales),        Dashboard.getSales)
 router.get('/dashboard/top-products', validate(dashboardTopProducts),  Dashboard.getTopProducts)
 router.get('/dashboard/by-category',  validate(dashboardSales),        Dashboard.getByCategory)
+router.get('/dashboard/profit',       validate(dashboardSales),        Dashboard.getProfit)
 router.get('/dashboard/recent-orders',validate(dashboardRecentOrders), Dashboard.getRecentOrders)
 router.get('/dashboard/low-stock',    validate(dashboardLowStock),     Dashboard.getLowStock)
 

@@ -39,6 +39,8 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   const [name, setName] = useState(product?.name || '')
   const [description, setDescription] = useState(product?.description || '')
   const [price, setPrice] = useState(product?.basePrice != null ? String(Math.round(Number(product.basePrice) * 100) / 100) : '')
+  // Lo que te cuesta la prenda (opcional): para calcular la ganancia de cada venta.
+  const [costPrice, setCostPrice] = useState(product?.costPrice != null ? String(Number(product.costPrice)) : '')
   // Tasa propia del producto existente (null si no es numérica → se trata como "sin taxRate")
   const ownRate = product && product.taxRate != null && Number.isFinite(Number(product.taxRate)) ? Number(product.taxRate) : null
   const [exempt, setExempt] = useState(ownRate === 0)
@@ -204,6 +206,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
       form.append('name', name.trim())
       form.append('description', description.trim())
       form.append('basePrice', String(Math.round(Number(price) * 100) / 100))
+      form.append('costPrice', costPrice === '' ? '' : String(Math.round(Number(costPrice) * 100) / 100))
       if (sendRate != null) form.append('taxRate', sendRate)
       form.append('categoryId', categoryId)
       form.append('gender', gender)
@@ -278,6 +281,19 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
                   <label htmlFor="pf-exempt">Producto exento de IVA</label>
                 </div>
                 {fieldErrors.price && <em>{fieldErrors.price}</em>}
+                <label className="pf-field">
+                  <span>Costo de la prenda (COP)</span>
+                  <input type="number" inputMode="decimal" min="0" step="any" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="Opcional — lo que te cuesta" />
+                </label>
+                {costPrice !== '' && Number(price) > 0 && rate != null && (() => {
+                  const sale = finalPrice(Math.round(Number(price) * 100) / 100, rate)
+                  const margin = sale - Number(costPrice)
+                  return (
+                    <small>
+                      Margen por prenda: <strong>{formatCOP(margin)}</strong> (antes de la comisión de la pasarela y el envío). Solo lo ves tú.
+                    </small>
+                  )
+                })()}
               </div>
               <label className={`pf-field ${fieldErrors.category ? 'invalid' : ''}`}>
                 <span>Categoría *</span>

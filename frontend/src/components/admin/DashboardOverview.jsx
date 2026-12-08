@@ -6,6 +6,7 @@ import TopProductsChart  from './TopProductsChart.jsx'
 import CategoryPieChart  from './CategoryPieChart.jsx'
 import LowStockPanel     from './LowStockPanel.jsx'
 import RecentOrdersPanel from './RecentOrdersPanel.jsx'
+import ProfitPanel       from './ProfitPanel.jsx'
 
 function formatCOP(n) {
   return `$${Math.round(n).toLocaleString('es-CO')}`
@@ -92,6 +93,8 @@ export default function DashboardOverview() {
           accent
         />
       </section>
+
+      {!loading && !accessDenied && <ProfitPanel />}
 
       <section className="dashboard-grid">
         <div className="grid-cell wide">

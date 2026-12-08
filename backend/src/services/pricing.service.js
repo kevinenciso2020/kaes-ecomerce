@@ -94,13 +94,17 @@ export const normalizeItems = (items) => {
  *
  * options.strictCoupon: si true, un cupón inválido lanza 400 (crear orden);
  * si false, se devuelve en `couponError` (resumen del checkout).
+ * options.includeCost: si true, cada ítem trae `unitCost` (costo de la prenda).
+ *   Solo para crear la orden: la cotización pública NUNCA debe exponer costos.
  */
-export const buildQuote = async ({ items, couponCode }, { db = prisma, strictCoupon = false } = {}) => {
+export const buildQuote = async ({ items, couponCode }, { db = prisma, strictCoupon = false, includeCost = false } = {}) => {
   const lines = normalizeItems(items)
   const now = new Date()
 
   const products = await db.product.findMany({
     where: { id: { in: [...new Set(lines.map((l) => l.productId))] }, isActive: true },
+    // costPrice está oculto por defecto (config/prisma.js): solo se pide al crear la orden.
+    ...(includeCost ? { omit: { costPrice: false } } : {}),
     include: {
       variants:  true,
       discounts: { include: { discount: true } },
@@ -154,6 +158,7 @@ export const buildQuote = async ({ items, couponCode }, { db = prisma, strictCou
       unitPrice,
       taxRate: Number(product.taxRate ?? 0),
       lineTotal: roundMoney(unitPrice * line.quantity),
+      ...(includeCost ? { unitCost: product.costPrice != null ? Number(product.costPrice) : null } : {}),
     }
   })
 

@@ -404,6 +404,7 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
     expect(mocks.paymentGet).toHaveBeenCalledWith({ id: '555' })
     expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
       provider: 'MERCADOPAGO', orderId: 'ord1', providerPaymentId: '555', status: 'APPROVED', amount: 64900,
+      fees: { providerFee: null, taxWithheld: null, netReceived: null },
     }))
   })
 

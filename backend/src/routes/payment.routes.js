@@ -1,7 +1,7 @@
 import express from 'express'
 import { Preference, Payment } from 'mercadopago'
 
-import { getMpClient, isMercadoPagoConfigured, verifyMpSignature } from '../config/mercadopago.js'
+import { getMpClient, isMercadoPagoConfigured, verifyMpSignature, mpFees } from '../config/mercadopago.js'
 import * as wompi from '../config/wompi.js'
 import * as addi from '../config/addi.js'
 import { isTransferConfigured } from '../config/bank-transfer.js'
@@ -275,6 +275,7 @@ router.post('/webhook', async (req, res) => {
       amount: Number(payment.transaction_amount),
       currency: payment.currency_id,
       payload: { id: payment.id, status: payment.status, status_detail: payment.status_detail, transaction_amount: payment.transaction_amount, external_reference: payment.external_reference, payment_method_id: payment.payment_method_id },
+      fees: mpFees(payment),
       source: 'webhook',
     })
     req.log?.info({ provider: 'mercadopago', orderId, paymentId: payment.id, mpStatus: payment.status, outcome: result.outcome }, 'payment.webhook.processed')
@@ -499,6 +500,7 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
           provider: 'MERCADOPAGO', providerPaymentId: String(p.id), status: mapMercadoPagoStatus(p.status),
           amount: Number(p.transaction_amount), currency: p.currency_id,
           payload: { id: p.id, status: p.status, status_detail: p.status_detail, transaction_amount: p.transaction_amount },
+          fees: mpFees(p),
         })
       }
     }

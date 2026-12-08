@@ -35,6 +35,7 @@ const orderItemsCreate = (quote) =>
     size: i.size,
     color: i.color,
     taxRate: i.taxRate,
+    unitCost: i.unitCost ?? null,
     variantSnapshot: i.variantId
       ? { sku: i.sku, colorHex: i.colorHex, basePrice: i.basePrice }
       : undefined,
@@ -46,7 +47,7 @@ export const createOrder = async (userId, { items, couponCode, shippingAddressId
   }
 
   // Precios, descuentos, cupón, envío y stock calculados SIEMPRE desde la BD.
-  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true })
+  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true, includeCost: true })
 
   if (!shippingAddressId && !address) {
     throw badRequest('La dirección de envío es requerida')
@@ -125,7 +126,7 @@ export const createGuestOrder = async ({ items, couponCode, notes, contact, addr
   }
   if (!address) throw badRequest('La dirección de envío es requerida')
 
-  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true })
+  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true, includeCost: true })
   const departamento = (address.departamento || address.department || '').trim()
   const municipio = (address.municipio || address.city || '').trim()
   const fullName = String(address.fullName || contact.name || '').trim()
