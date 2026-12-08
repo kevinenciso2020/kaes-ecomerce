@@ -236,22 +236,27 @@ router.post('/webhook', async (req, res) => {
   const topic = req.query.type || req.query.topic || body.type || body.topic
   const dataId = req.query['data.id'] || body?.data?.id || (req.query.topic ? req.query.id : undefined)
 
-  // Si llega firma se verifica (Webhooks). Las notificaciones IPN antiguas no
-  // traen firma; en ambos casos el estado real se consulta a la API de MP con
-  // nuestro access token, así que el cuerpo de la notificación nunca se usa
-  // como fuente de verdad.
-  if (req.headers['x-signature']) {
+  // MercadoPago manda dos formatos a la misma URL:
+  //  - Webhook (?data.id=…&type=…): la firma x-signature se calcula sobre
+  //    data.id y se verifica; si no coincide → 401.
+  //  - IPN antiguo (?topic=…&id=…): también puede traer x-signature, pero MP
+  //    no la calcula con data.id, así que no se puede verificar (antes se
+  //    rechazaban con 401 y MP los reintentaba). Se aceptan sin verificar.
+  // En ambos casos el estado real se consulta a la API de MP con nuestro
+  // access token: el contenido de la notificación nunca es fuente de verdad.
+  const isWebhookFormat = req.query['data.id'] !== undefined
+  if (isWebhookFormat && req.headers['x-signature']) {
     const check = verifyMpSignature({
       xSignature: req.headers['x-signature'],
       xRequestId: req.headers['x-request-id'],
       dataId,
     })
     if (!check.valid) {
-      req.log?.warn({ provider: 'mercadopago', reason: check.reason }, 'payment.webhook.signature_invalid')
+      req.log?.warn({ provider: 'mercadopago', reason: check.reason, topic, dataId }, 'payment.webhook.signature_invalid')
       return res.status(401).json({ error: 'Firma inválida' })
     }
   } else {
-    req.log?.info({ provider: 'mercadopago', topic }, 'payment.webhook.unsigned_notification')
+    req.log?.info({ provider: 'mercadopago', topic, format: isWebhookFormat ? 'webhook' : 'ipn' }, 'payment.webhook.unsigned_notification')
   }
 
   if (topic !== 'payment' || !dataId) return res.sendStatus(200)
