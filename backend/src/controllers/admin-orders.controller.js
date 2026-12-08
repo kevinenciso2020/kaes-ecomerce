@@ -1,5 +1,5 @@
 import * as AdminOrders from '../services/admin-orders.service.js'
-import { sendOrderCancelled } from '../services/email.service.js'
+import { sendOrderCancelled, sendOrderConfirmation } from '../services/email.service.js'
 import * as Einvoice from '../services/einvoice/einvoice.service.js'
 import * as BankTransfer from '../services/bank-transfer.service.js'
 
@@ -27,13 +27,20 @@ export const updateOrderStatus = async (req, res, next) => {
         note:        req.body.note,
       },
     )
+    // `changed` es false si la orden ya estaba en ese estado: no se repiten
+    // correos ni facturas.
+    if (!order.changed) return res.json(order)
     if (req.body.status === 'CANCELLED') {
       // Aviso al cliente (no bloquea la respuesta si el SMTP falla)
       Promise.resolve().then(() => sendOrderCancelled(order.id)).catch((err) => req.log?.error({ err, orderId: order.id }, 'email.order_cancelled_failed'))
     }
     // Facturación electrónica (sin efecto si está apagada): pago manual → factura;
     // anulación de una orden facturada → nota crédito.
-    if (req.body.status === 'CONFIRMED') Einvoice.triggerInvoice(order.id)
+    if (req.body.status === 'CONFIRMED') {
+      // Pago manual confirmado por el admin: el cliente recibe su comprobante.
+      Promise.resolve().then(() => sendOrderConfirmation(order.id)).catch((err) => req.log?.error({ err, orderId: order.id }, 'email.order_confirmation_failed'))
+      Einvoice.triggerInvoice(order.id)
+    }
     if (req.body.status === 'CANCELLED' || req.body.status === 'REFUNDED') {
       Einvoice.triggerCreditNote(order.id, req.body.status === 'REFUNDED' ? 'Devolución del pedido (reembolso)' : 'Pedido cancelado')
     }

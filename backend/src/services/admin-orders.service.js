@@ -114,6 +114,9 @@ export const ALLOWED_TRANSITIONS = {
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 })
 
+// Pasarelas que confirman el pago por sí mismas (webhook / verificación).
+const GATEWAY_PROVIDERS = ['MERCADOPAGO', 'WOMPI', 'ADDI']
+
 /**
  * Cambia el estado de una orden y registra el cambio en OrderStatusLog, todo
  * en una transacción con la orden bloqueada.
@@ -134,12 +137,24 @@ export const updateOrderStatus = async (orderId, toStatus, { changedById, note }
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } })
 
     if (order.status === toStatus) {
-      return withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE }))
+      return { ...withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: false }
     }
 
     const allowed = ALLOWED_TRANSITIONS[order.status] || []
     if (!allowed.includes(toStatus)) {
       throw conflict(`No se puede pasar una orden de ${order.status} a ${toStatus}`)
+    }
+
+    // Las órdenes de pasarela (MercadoPago, Wompi, Addi) se confirman solas
+    // cuando la pasarela aprueba el pago. Confirmarlas a mano sin un pago
+    // aprobado registraría una venta que nunca se cobró.
+    if (toStatus === 'CONFIRMED' && GATEWAY_PROVIDERS.includes(order.paymentProvider)) {
+      const payment = await tx.payment.findUnique({ where: { orderId }, select: { status: true } })
+      if (payment?.status !== 'COMPLETED') {
+        throw Object.assign(conflict(
+          'Esta orden se paga por pasarela y no tiene un pago aprobado. Se confirma sola cuando la pasarela aprueba el pago; revisa su panel antes de confirmarla.',
+        ), { code: 'PAYMENT_NOT_APPROVED' })
+      }
     }
 
     const data = { status: toStatus }
@@ -176,7 +191,7 @@ export const updateOrderStatus = async (orderId, toStatus, { changedById, note }
       },
     })
 
-    return withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE }))
+    return { ...withGuestCustomer(await tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE })), changed: true }
   }, { timeout: 15_000 })
 }
 

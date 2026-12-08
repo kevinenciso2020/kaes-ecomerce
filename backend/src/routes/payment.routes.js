@@ -477,8 +477,12 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
     if (provider === 'mercadopago' && isMercadoPagoConfigured()) {
       const paymentApi = new Payment(getMpClient())
       let payments = []
-      if (req.body?.paymentId) {
-        const p = await safely('mercadopago', () => paymentApi.get({ id: String(req.body.paymentId) }))
+      // Si el cliente abandona el checkout, MercadoPago vuelve con
+      // payment_id=null: solo se consulta por id si es numérico; si no, se
+      // busca por la referencia de la orden.
+      const paymentId = /^\d+$/.test(String(req.body?.paymentId ?? '')) ? String(req.body.paymentId) : null
+      if (paymentId) {
+        const p = await safely('mercadopago', () => paymentApi.get({ id: paymentId }))
         payments = p ? [p] : []
       } else {
         const found = await safely('mercadopago', () => paymentApi.search({ options: { external_reference: order.id } }))

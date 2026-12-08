@@ -18,10 +18,11 @@ vi.mock('../../src/config/prisma.js', () => ({
 
 vi.mock('../../src/services/email.service.js', () => ({
   sendOrderCancelled: vi.fn().mockResolvedValue(true),
+  sendOrderConfirmation: vi.fn().mockResolvedValue(true),
 }))
 
 import request from 'supertest'
-import { sendOrderCancelled } from '../../src/services/email.service.js'
+import { sendOrderCancelled, sendOrderConfirmation } from '../../src/services/email.service.js'
 import app from '../../src/app.js'
 import { prisma } from '../../src/config/prisma.js'
 
@@ -134,6 +135,7 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
         update: vi.fn().mockResolvedValue({}),
       },
       orderStatusLog: { create: vi.fn().mockResolvedValue({}) },
+      payment: { findUnique: vi.fn().mockResolvedValue(null) },
       product: { update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       productVariant: { findFirst: vi.fn().mockResolvedValue(null), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     }
@@ -159,6 +161,48 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
     const res = await put({ status: 'SHIPPED' })
     expect(res.status).toBe(200)
     expect(tx.orderStatusLog.create).not.toHaveBeenCalled()
+  })
+
+  it('no reenvía el correo de cancelación si la orden ya estaba cancelada', async () => {
+    setupTx(makeOrder({ status: 'CANCELLED' }))
+    const res = await put({ status: 'CANCELLED' })
+    expect(res.status).toBe(200)
+    expect(sendOrderCancelled).not.toHaveBeenCalled()
+  })
+
+  it('409 al confirmar a mano una orden de MercadoPago sin pago aprobado', async () => {
+    const tx = setupTx(makeOrder({
+      status: 'PENDING', stockDeducted: false, paymentProvider: 'MERCADOPAGO',
+      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+    }))
+    const res = await put({ status: 'CONFIRMED' })
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('PAYMENT_NOT_APPROVED')
+    expect(tx.product.updateMany).not.toHaveBeenCalled()
+    expect(tx.order.update).not.toHaveBeenCalled()
+    expect(sendOrderConfirmation).not.toHaveBeenCalled()
+  })
+
+  it('permite confirmar una orden de pasarela si el pago ya está aprobado (p. ej. tras reponer stock)', async () => {
+    const tx = setupTx(makeOrder({
+      status: 'PENDING', stockDeducted: false, paymentProvider: 'MERCADOPAGO',
+      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+    }))
+    tx.payment.findUnique.mockResolvedValueOnce({ status: 'COMPLETED' })
+    const res = await put({ status: 'CONFIRMED' })
+    expect(res.status).toBe(200)
+    expect(sendOrderConfirmation).toHaveBeenCalledWith('o1')
+  })
+
+  it('confirmar a mano una orden sin pasarela descuenta stock y envía el correo de confirmación', async () => {
+    const tx = setupTx(makeOrder({
+      status: 'PENDING', stockDeducted: false, paymentProvider: null,
+      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+    }))
+    const res = await put({ status: 'CONFIRMED' })
+    expect(res.status).toBe(200)
+    expect(tx.product.updateMany).toHaveBeenCalled()
+    expect(sendOrderConfirmation).toHaveBeenCalledWith('o1')
   })
 
   it('rechaza un estado inválido', async () => {

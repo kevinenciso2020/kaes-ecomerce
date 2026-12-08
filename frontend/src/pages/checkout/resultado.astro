@@ -26,9 +26,16 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   const params = new URLSearchParams(window.location.search)
   // Wompi agrega ?id=<transacción>; MercadoPago agrega payment_id / external_reference.
   const orderId = params.get('orderId') || params.get('external_reference')
-  const provider = params.get('provider') || (params.get('payment_id') || params.get('collection_id') ? 'mercadopago' : 'wompi')
+  // Si el cliente sale del checkout sin pagar, MercadoPago vuelve con
+  // payment_id=null (texto): solo cuenta como pago un id numérico.
+  const realId = (v) => (v && /^\d+$/.test(v) ? v : null)
+  const mpReturned = params.has('payment_id') || params.has('collection_id') || params.has('preference_id')
+  const provider = params.get('provider') || (mpReturned ? 'mercadopago' : 'wompi')
   const transactionId = params.get('id')
-  const paymentId = params.get('payment_id') || params.get('collection_id')
+  const paymentId = realId(params.get('payment_id')) || realId(params.get('collection_id'))
+  // Volvió de MercadoPago sin ningún pago: no hay nada que esperar.
+  const noPayment = provider === 'mercadopago' && mpReturned && !paymentId
+  const NO_PAYMENT_WAIT_MS = 10_000
 
   const $ = (id) => document.getElementById(id)
   const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO')
@@ -51,6 +58,11 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       icon: '✕',
       title: 'El pago no se completó',
       message: 'Tu pago fue rechazado o cancelado. No se hizo ningún cobro. Puedes intentarlo de nuevo con el mismo pedido.',
+    },
+    notPaid: {
+      icon: '✕',
+      title: 'El pago no se completó',
+      message: 'MercadoPago no registró ningún pago, así que no se hizo ningún cobro. Tu pedido sigue guardado: puedes pagarlo de nuevo cuando quieras.',
     },
     review: {
       icon: '!',
@@ -83,7 +95,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     const orderHref = guest ? `/pedido?orderId=${id}` : `/perfil/ordenes/${id}`
     const retryHref = getGuestToken(orderId) ? `${orderHref}&pagar=1` : `${orderHref}?pagar=1`
     if (orderId) actions.push(`<a href="${orderHref}" class="btn btn-primary">Ver mi pedido</a>`)
-    if (state === 'declined' && orderId) actions.push(`<a href="${retryHref}" class="btn btn-outline">Reintentar pago</a>`)
+    if ((state === 'declined' || state === 'notPaid') && orderId) actions.push(`<a href="${retryHref}" class="btn btn-outline">Reintentar pago</a>`)
     if (state === 'approved') actions.push('<a href="/productos" class="btn btn-outline">Seguir comprando</a>')
     if (state === 'error' || state === 'review') actions.push('<a href="/contacto" class="btn btn-outline">Contactar a la tienda</a>')
     $('result-actions').innerHTML = actions.join('')
@@ -124,6 +136,10 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       return setState(state, order)
     }
 
+    // Se consulta unos segundos por si el pago entró igual (otra pestaña).
+    if (noPayment && Date.now() - started > NO_PAYMENT_WAIT_MS) {
+      return setState('notPaid', order)
+    }
     if (Date.now() - started > MAX_WAIT_MS) {
       return setState('pending', order)
     }
@@ -166,7 +182,8 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   }
   .result-card[data-state='approved'] { border-color: #22c55e; background: #f0fdf4; }
   .result-card[data-state='pending']  { border-color: #f59e0b; background: #fffbeb; }
-  .result-card[data-state='declined'] { border-color: #ef4444; background: #fef2f2; }
+  .result-card[data-state='declined'],
+  .result-card[data-state='notPaid']  { border-color: #ef4444; background: #fef2f2; }
   .result-card[data-state='review']   { border-color: #3b82f6; background: #eff6ff; }
   .result-icon {
     width: 72px; height: 72px; border-radius: 50%;
@@ -177,7 +194,8 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   }
   .result-card[data-state='approved'] .result-icon { background: #22c55e; }
   .result-card[data-state='pending']  .result-icon { background: #f59e0b; }
-  .result-card[data-state='declined'] .result-icon { background: #ef4444; }
+  .result-card[data-state='declined'] .result-icon,
+  .result-card[data-state='notPaid']  .result-icon { background: #ef4444; }
   .result-card[data-state='review']   .result-icon { background: #3b82f6; }
   .result-card[data-state='error']    .result-icon { background: #6b7280; }
   .spinner {
