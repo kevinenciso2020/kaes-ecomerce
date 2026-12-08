@@ -465,6 +465,24 @@ describe('POST /api/v1/payments/verify/:orderId', () => {
     expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
   })
 
+  it('MercadoPago con payment_id=null (checkout abandonado) busca por referencia en vez de consultar el id', async () => {
+    mocks.prisma.order.findUnique
+      .mockResolvedValueOnce({ id: 'ord1', userId: 'u1', mpPreferenceId: 'pref-1', paymentProvider: 'MERCADOPAGO' })
+      .mockResolvedValueOnce({ id: 'ord1', status: 'PENDING' })
+    mocks.paymentSearch.mockResolvedValueOnce({ results: [] })
+
+    const res = await request(app)
+      .post('/api/v1/payments/verify/ord1')
+      .set('Authorization', `Bearer ${customerToken()}`)
+      .send({ provider: 'mercadopago', paymentId: 'null' })
+
+    expect(res.status).toBe(200)
+    expect(res.body.status).toBe('PENDING')
+    expect(mocks.paymentGet).not.toHaveBeenCalled()
+    expect(mocks.paymentSearch).toHaveBeenCalledWith({ options: { external_reference: 'ord1' } })
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
   it('404 para órdenes ajenas', async () => {
     mocks.prisma.order.findUnique.mockResolvedValueOnce({ id: 'ord1', userId: 'u1' })
     const res = await request(app).post('/api/v1/payments/verify/ord1').set('Authorization', `Bearer ${otherToken()}`).send({})

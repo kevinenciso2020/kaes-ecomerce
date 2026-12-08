@@ -21,6 +21,7 @@ vi.mock('../../src/services/admin-orders.service.js', () => ({
 }))
 vi.mock('../../src/services/email.service.js', () => ({
   sendOrderCancelled: vi.fn().mockResolvedValue(true),
+  sendOrderConfirmation: vi.fn().mockResolvedValue(true),
 }))
 
 import request from 'supertest'
@@ -105,23 +106,23 @@ describe('cambio de estado desde el admin', () => {
     request(app).put('/api/v1/admin/orders/o1/status').set('Authorization', `Bearer ${token()}`).send({ status })
 
   it('confirmar (pago manual) dispara la factura', async () => {
-    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'CONFIRMED' })
+    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'CONFIRMED', changed: true })
     expect((await put('CONFIRMED')).status).toBe(200)
     expect(Einvoice.triggerInvoice).toHaveBeenCalledWith('o1')
     expect(Einvoice.triggerCreditNote).not.toHaveBeenCalled()
   })
 
   it('cancelar o reembolsar dispara la nota crédito', async () => {
-    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'CANCELLED' })
+    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'CANCELLED', changed: true })
     await put('CANCELLED')
     expect(Einvoice.triggerCreditNote).toHaveBeenCalledWith('o1', 'Pedido cancelado')
-    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'REFUNDED' })
+    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'REFUNDED', changed: true })
     await put('REFUNDED')
     expect(Einvoice.triggerCreditNote).toHaveBeenCalledWith('o1', 'Devolución del pedido (reembolso)')
   })
 
   it('enviar no dispara documentos electrónicos', async () => {
-    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'SHIPPED' })
+    AdminOrdersService.updateOrderStatus.mockResolvedValue({ id: 'o1', status: 'SHIPPED', changed: true })
     await put('SHIPPED')
     expect(Einvoice.triggerInvoice).not.toHaveBeenCalled()
     expect(Einvoice.triggerCreditNote).not.toHaveBeenCalled()
