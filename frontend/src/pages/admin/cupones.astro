@@ -80,7 +80,8 @@ import '../../styles/admin.css'
           </div>
           <div class="form-group">
             <label class="form-label">Usos máximos</label>
-            <input type="number" id="coupon-max" class="form-input" min="1" placeholder="Ilimitado" />
+            <input type="number" id="coupon-max" class="form-input" min="1" max="1000000" step="1" placeholder="Vacío = ilimitado" />
+            <small style="color:#666;">Total de veces que se puede usar entre todos los clientes. Déjalo vacío para no limitar.</small>
           </div>
         </div>
 

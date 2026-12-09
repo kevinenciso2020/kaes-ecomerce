@@ -54,7 +54,7 @@ export default function StaffCoupons({ onPermissionLost }) {
           <label style={{ display: 'grid', gap: '.2rem', fontSize: '.85rem' }}>Compra mínima
             <input type="number" min="0" step="any" value={form.minPurchase} onChange={set('minPurchase')} /></label>
           <label style={{ display: 'grid', gap: '.2rem', fontSize: '.85rem' }}>Usos máximos
-            <input type="number" min="1" step="1" value={form.maxUses} onChange={set('maxUses')} /></label>
+            <input type="number" min="1" max="1000000" step="1" placeholder="Vacío = ilimitado" value={form.maxUses} onChange={set('maxUses')} /></label>
           <label style={{ display: 'grid', gap: '.2rem', fontSize: '.85rem' }}>Vence
             <input type="date" min={today} value={form.endsAt} onChange={set('endsAt')} /></label>
           <label style={{ display: 'flex', gap: '.4rem', alignItems: 'center', fontSize: '.85rem' }}>
