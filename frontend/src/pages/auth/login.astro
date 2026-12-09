@@ -61,6 +61,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   const errorDiv      = document.getElementById('auth-error')
 
   const isAdmin = (role) => role === 'ADMIN' || role === 'SUPER_ADMIN'
+  const isStaff = (role) => role === 'SUPERVISOR' || role === 'COLLABORATOR'
 
   // Sólo rutas internas: evita redirecciones abiertas (?redirect=//evil.com o
   // /\evil.com, que los navegadores tratan como //evil.com).
@@ -76,8 +77,12 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   const safeRedirect = toSafeRedirect(new URLSearchParams(window.location.search).get('redirect'))
 
   const destinationFor = (user) => {
-    if (safeRedirect && (!safeRedirect.startsWith('/admin') || isAdmin(user.role))) return safeRedirect
-    return isAdmin(user.role) ? '/admin' : '/perfil'
+    const allowed = safeRedirect &&
+      (!safeRedirect.startsWith('/admin') || isAdmin(user.role)) &&
+      (!safeRedirect.startsWith('/equipo') || isStaff(user.role))
+    if (allowed) return safeRedirect
+    if (isAdmin(user.role)) return '/admin'
+    return isStaff(user.role) ? '/equipo' : '/perfil'
   }
 
   // Reanudar sesión: el middleware de /admin redirige aquí cuando la cookie

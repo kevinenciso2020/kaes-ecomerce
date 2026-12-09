@@ -11,7 +11,9 @@ import { cloudinaryUrl, ANCHO_MINIATURA } from '../../lib/images.js'
  */
 const EMPTY_FILTERS = { search: '', category: '', status: 'true', lowStock: '' }
 
-export default function ProductList() {
+// staffMode: portal del equipo (supervisor con «Productos y stock»). Usa api.staff,
+// no muestra costos, ni borrar/reactivar productos, ni la gestión de colores y categorías.
+export default function ProductList({ client = api.admin, staffMode = false }) {
   const [tab, setTab] = useState('products')
   const [products, setProducts] = useState([])
   const [total, setTotal] = useState(0)
@@ -36,7 +38,7 @@ export default function ProductList() {
   }, [])
 
   const loadCatalog = useCallback(async () => {
-    const [cats, cols, siz] = await Promise.all([api.admin.categories(), api.admin.colors(), api.admin.sizes()])
+    const [cats, cols, siz] = await Promise.all([client.categories(), client.colors(), client.sizes()])
     setCategories(cats || [])
     setColors(cols || [])
     setSizes(siz || [])
@@ -50,7 +52,7 @@ export default function ProductList() {
       if (filters.category) params.category = filters.category
       if (filters.status) params.isActive = filters.status
       if (filters.lowStock) params.lowStock = filters.lowStock
-      const result = await api.admin.products(params)
+      const result = await client.products(params)
       setProducts(result.products || [])
       setTotal(result.total || 0)
       setPage(result.page || 1)
@@ -63,9 +65,9 @@ export default function ProductList() {
   useEffect(() => {
     let mounted = true
     ;(async () => {
-      const user = await bootstrapAuth()
+      const user = staffMode ? true : await bootstrapAuth()
       if (!mounted) return
-      if (!user || !isAdminRole(user.role)) {
+      if (!staffMode && (!user || !isAdminRole(user.role))) {
         setAccessDenied(true)
         setLoading(false)
         return
@@ -94,7 +96,7 @@ export default function ProductList() {
   const openEdit = async (product) => {
     setRowBusy(product.id)
     try {
-      setEditing(await api.admin.productDetail(product.id))
+      setEditing(await client.productDetail(product.id))
     } catch (err) {
       notify({ type: 'error', message: err.message })
     } finally {
@@ -106,7 +108,7 @@ export default function ProductList() {
     if (!confirm(`¿Eliminar "${product.name}" de la tienda?\n\nDeja de verse y de venderse en la tienda. Se conservan sus fotos y el historial de pedidos, y puedes reactivarlo desde el filtro "Eliminados".`)) return
     setRowBusy(product.id)
     try {
-      await api.admin.deleteProduct(product.id)
+      await client.deleteProduct(product.id)
       notify({ type: 'success', message: 'Producto eliminado de la tienda' })
       await loadProducts()
     } catch (err) {
@@ -119,7 +121,7 @@ export default function ProductList() {
   const restore = async (product) => {
     setRowBusy(product.id)
     try {
-      await api.admin.restoreProduct(product.id)
+      await client.restoreProduct(product.id)
       notify({ type: 'success', message: 'Producto reactivado: ya se ve en la tienda' })
       await loadProducts()
     } catch (err) {
@@ -134,7 +136,7 @@ export default function ProductList() {
     try {
       const fd = new FormData()
       fd.append('isFeatured', String(!product.isFeatured))
-      await api.admin.updateProduct(product.id, fd)
+      await client.updateProduct(product.id, fd)
       notify({ type: 'success', message: product.isFeatured ? 'Quitado de destacados' : 'Producto destacado en el inicio' })
       await loadProducts()
     } catch (err) {
@@ -149,7 +151,7 @@ export default function ProductList() {
     if (typed !== 'ELIMINAR') return
     setRowBusy(product.id)
     try {
-      await api.admin.deleteProduct(product.id, { hard: true })
+      await client.deleteProduct(product.id, { hard: true })
       notify({ type: 'success', message: 'Producto eliminado definitivamente' })
       await loadProducts()
     } catch (err) {
@@ -177,10 +179,10 @@ export default function ProductList() {
   const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO')
 
   return (
-    <div className="pl container">
+    <div className={staffMode ? 'pl pl-embedded' : 'pl container'}>
       <header className="pl-head">
         <div>
-          <a href="/admin" className="pl-back">← Panel</a>
+          {!staffMode && <a href="/admin" className="pl-back">← Panel</a>}
           <h1>Productos</h1>
           <p className="pl-sub">{total} producto(s) con los filtros actuales</p>
         </div>
@@ -189,11 +191,11 @@ export default function ProductList() {
         )}
       </header>
 
-      <nav className="pl-tabs" role="tablist">
+      {!staffMode && <nav className="pl-tabs" role="tablist">
         {[['products', 'Productos'], ['colors', `Colores (${colors.length})`], ['categories', `Categorías (${categories.length})`]].map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label}</button>
         ))}
-      </nav>
+      </nav>}
 
       {error && <div className="pl-error" role="alert">{error}</div>}
 
@@ -273,7 +275,7 @@ export default function ProductList() {
                             {p.isFeatured ? 'Quitar destacado' : '★ Destacar'}
                           </button>
                         )}
-                        {p.isActive ? (
+                        {staffMode ? null : p.isActive ? (
                           <button className="pl-btn ghost danger" onClick={() => archive(p)} disabled={busy}>Eliminar</button>
                         ) : (
                           <>
@@ -311,6 +313,8 @@ export default function ProductList() {
           onClose={() => setEditing(null)}
           onSaved={onSaved}
           onCatalogChange={loadCatalog}
+          client={client}
+          hideCost={staffMode}
         />
       )}
 
@@ -320,6 +324,7 @@ export default function ProductList() {
 
       <style>{`
         .pl { padding-top: calc(var(--header-height, 60px) + 1.5rem); padding-bottom: 4rem; }
+        .pl.pl-embedded { padding-top: 0; }
         .pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
         .pl-head h1 { font-family: var(--font-serif); font-size: 1.9rem; margin: 0.2rem 0 0; }
         .pl-back { font-size: 0.8rem; color: #777; }

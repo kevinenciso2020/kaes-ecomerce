@@ -1,0 +1,10 @@
+---
+import ShopLayout from '../../../layouts/ShopLayout.astro'
+import StaffDetail from '../../../components/admin/StaffDetail.jsx'
+
+const { id } = Astro.params
+---
+
+<ShopLayout title="Admin - Equipo">
+  <StaffDetail client:only="react" id={id} />
+</ShopLayout>

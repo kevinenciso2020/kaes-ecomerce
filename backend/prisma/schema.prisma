@@ -27,6 +27,9 @@ model User {
   // Habeas Data (Ley 1581 de 2012): prueba de la autorización del titular
   privacyAcceptedAt    DateTime?
   privacyPolicyVersion String?
+  lastLoginAt          DateTime?
+  // Equipo (supervisores/colaboradores): quién creó la cuenta.
+  invitedById          String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -38,6 +41,8 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   contactMessages         ContactMessage[]
   orderStatusChanges      OrderStatusLog[]
+  staffPermissions        StaffPermission[] @relation("StaffPermissionUser")
+  staffActivities         StaffActivity[]
 
   @@map("users")
 }
@@ -461,6 +466,8 @@ enum Role {
   CUSTOMER
   ADMIN
   SUPER_ADMIN
+  SUPERVISOR   // equipo: portal /equipo, permisos individuales (StaffPermission)
+  COLLABORATOR // "colaborador": equipo con permisos más limitados
 }
 
 enum OrderStatus {
@@ -491,6 +498,41 @@ enum PaymentProvider {
 enum DiscountType {
   PERCENTAGE
   FIXED
+}
+
+/// Permiso de un supervisor/colaborador. Una fila por persona y permiso.
+/// Activo si revokedAt es null y (expiresAt es null = ilimitado, o aún no llega).
+model StaffPermission {
+  id          String    @id @default(cuid())
+  userId      String
+  permission  String
+  grantedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  grantedById String?
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation("StaffPermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@map("staff_permissions")
+}
+
+/// Lo que hace el equipo en /equipo (métricas y auditoría).
+model StaffActivity {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  entityType String?
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("staff_activities")
 }
 
 /// Enlaces a las redes sociales de la tienda (footer y contacto). Una sola fila (id = 1).

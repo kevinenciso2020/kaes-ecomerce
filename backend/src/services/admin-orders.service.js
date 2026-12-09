@@ -35,9 +35,11 @@ const ORDER_INCLUDE = {
 // Orden para el admin: datos del invitado + ganancia calculada.
 const presentOrder = (order) => order && { ...withGuestCustomer(order), profit: computeOrderProfit(order) }
 
-const buildListWhere = ({ status, userId, dateFrom, dateTo, search, needsReview }) => {
+const buildListWhere = ({ status, statusIn, userId, dateFrom, dateTo, search, needsReview }) => {
   const where = {}
-  if (status) where.status = status
+  // statusIn limita los estados visibles (portal del equipo); status filtra dentro de ellos.
+  if (Array.isArray(statusIn)) where.status = { in: status ? statusIn.filter((s) => s === status) : statusIn }
+  else if (status) where.status = status
   if (needsReview === 'true' || needsReview === true) where.needsReview = true
   if (userId) where.userId = userId
 
@@ -65,13 +67,14 @@ export const listOrders = async ({
   page = 1,
   limit = 20,
   status,
+  statusIn,
   userId,
   dateFrom,
   dateTo,
   search,
   needsReview,
 } = {}) => {
-  const where = buildListWhere({ status, userId, dateFrom, dateTo, search, needsReview })
+  const where = buildListWhere({ status, statusIn, userId, dateFrom, dateTo, search, needsReview })
   const skip  = (page - 1) * limit
 
   const [orders, total] = await Promise.all([

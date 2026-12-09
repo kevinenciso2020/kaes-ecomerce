@@ -23,6 +23,7 @@ import couponRoutes   from './routes/coupon.routes.js'
 import contactRoutes  from './routes/contact.routes.js'
 import catalogRoutes  from './routes/catalog.routes.js'
 import settingsRoutes from './routes/settings.routes.js'
+import staffRoutes    from './routes/staff.routes.js'
 
 const app = express()
 
@@ -127,6 +128,7 @@ app.use('/api/v1/cart',     cartRoutes)
 app.use('/api/v1/coupons',  couponRoutes)
 app.use('/api/v1/contact',  contactRoutes)
 app.use('/api/v1/settings', settingsRoutes)
+app.use('/api/v1/staff',    staffRoutes)
 app.use('/api/v1',          catalogRoutes)   // /colors, /sizes — público
 
 // Health check para Railway y monitores de uptime. Responde rápido (una sola

@@ -109,6 +109,7 @@ import BrandLogo from './BrandLogo.astro'
   })
 
   const isAdminUser = (user) => user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')
+  const isStaffUser = (user) => user && (user.role === 'SUPERVISOR' || user.role === 'COLLABORATOR')
 
   const HELP_LINKS = [
     { href: '/contacto', label: 'Contacto' },
@@ -134,6 +135,7 @@ import BrandLogo from './BrandLogo.astro'
         { href: '/perfil', label: 'Mi perfil', strong: true },
         { href: '/perfil/ordenes', label: 'Mis pedidos' },
         ...(isAdminUser(user) ? [{ href: '/admin', label: 'Panel admin' }] : []),
+        ...(isStaffUser(user) ? [{ href: '/equipo', label: 'Panel del equipo' }] : []),
       ] },
       { title: 'Ayuda', items: HELP_LINKS },
       { items: [{ action: 'logout', label: 'Cerrar sesión' }] },

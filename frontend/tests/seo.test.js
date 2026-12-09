@@ -27,11 +27,11 @@ describe('resolveSiteUrl / absoluteUrl', () => {
 })
 
 describe('isNoIndexPath', () => {
-  it.each(['/admin', '/admin/ordenes', '/perfil', '/perfil/ordenes/1', '/checkout', '/checkout/resultado', '/carrito', '/auth/login'])(
+  it.each(['/admin', '/admin/ordenes', '/equipo', '/equipo/activar', '/perfil', '/perfil/ordenes/1', '/checkout', '/checkout/resultado', '/carrito', '/auth/login'])(
     '%s es privada', (path) => expect(isNoIndexPath(path)).toBe(true),
   )
 
-  it.each(['/', '/productos', '/productos/camiseta', '/contacto', '/legal/politica-de-privacidad', '/administracion-de-tallas'])(
+  it.each(['/', '/productos', '/productos/camiseta', '/contacto', '/legal/politica-de-privacidad', '/administracion-de-tallas', '/equipos-de-futbol'])(
     '%s es indexable', (path) => expect(isNoIndexPath(path)).toBe(false),
   )
 })

@@ -25,7 +25,7 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp']
 const NO_IMAGES = []
 const MAX_BYTES = 5 * 1024 * 1024
 
-export default function ImageUploader({ productId, images = NO_IMAGES, onChange, onImagesChanged, maxImages = 10 }) {
+export default function ImageUploader({ productId, images = NO_IMAGES, onChange, onImagesChanged, maxImages = 10, client = api.admin }) {
   const [existing, setExisting] = useState(images)
   const [files, setFiles] = useState([])       // [{ file, preview }]
   const [urls, setUrls] = useState([])         // [string]
@@ -88,7 +88,7 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
     if (!confirm('¿Eliminar esta imagen del producto? Si está en tu Cloudinary también se borrará de allí.')) return
     setBusy(true); setError(null)
     try {
-      await api.admin.deleteProductImage(productId, img.id)
+      await client.deleteProductImage(productId, img.id)
       const next = existing.filter((i) => i.id !== img.id)
       if (img.isMain && next[0]) next[0] = { ...next[0], isMain: true }
       setExisting(next)
@@ -104,7 +104,7 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
     if (!productId || img.isMain) return
     setBusy(true); setError(null)
     try {
-      await api.admin.setMainImage(productId, img.id)
+      await client.setMainImage(productId, img.id)
       setExisting((prev) => prev.map((i) => ({ ...i, isMain: i.id === img.id })))
       onImagesChanged?.()
     } catch (err) {

@@ -58,6 +58,8 @@ import * as Tax from '../controllers/tax.controller.js'
 import { updateTaxRate } from '../validators/tax.validator.js'
 import * as Social from '../controllers/social.controller.js'
 import { updateSocialLinks } from '../validators/social.validator.js'
+import * as AdminStaff from '../controllers/admin-staff.controller.js'
+import * as StaffValidators from '../validators/staff.validator.js'
 
 const router = Router()
 
@@ -108,6 +110,17 @@ router.post('/tax/check',         authorizeRole('SUPER_ADMIN'), Tax.checkNow)
 // ─────────────────────────────────────────
 router.get  ('/social', Social.getLinks)
 router.patch('/social', authorizeRole('SUPER_ADMIN'), validate(updateSocialLinks), Social.updateLinks)
+
+// ─────────────────────────────────────────
+// Equipo — supervisores y colaboradores (sólo SUPER_ADMIN)
+// ─────────────────────────────────────────
+const superOnly = authorizeRole('SUPER_ADMIN')
+router.get  ('/staff',                        superOnly, validate(StaffValidators.listStaff),     AdminStaff.list)
+router.post ('/staff',                        superOnly, validate(StaffValidators.inviteStaff),   AdminStaff.invite)
+router.get  ('/staff/:id',                    superOnly, validate(StaffValidators.getStaff),      AdminStaff.get)
+router.patch('/staff/:id',                    superOnly, validate(StaffValidators.updateStaff),   AdminStaff.update)
+router.put  ('/staff/:id/permissions/:permission', superOnly, validate(StaffValidators.setPermission), AdminStaff.setPermission)
+router.post ('/staff/:id/resend-invitation',  superOnly, validate(StaffValidators.getStaff),      AdminStaff.resendInvitation)
 
 // ─────────────────────────────────────────
 // Products — CRUD admin

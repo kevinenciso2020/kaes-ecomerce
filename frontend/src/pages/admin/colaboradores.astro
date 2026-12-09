@@ -1,0 +1,8 @@
+---
+import ShopLayout from '../../layouts/ShopLayout.astro'
+import StaffSection from '../../components/admin/StaffSection.jsx'
+---
+
+<ShopLayout title="Admin - Colaboradores">
+  <StaffSection client:only="react" role="COLLABORATOR" />
+</ShopLayout>

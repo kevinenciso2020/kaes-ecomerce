@@ -32,7 +32,9 @@ const initialCells = (product) => {
   return cells
 }
 
-export default function ProductFormModal({ product, categories, colors, sizes, onClose, onSaved, onCatalogChange }) {
+// `client`: api.admin (panel) o api.staff (portal del equipo, mismos nombres de métodos).
+// `hideCost`: el equipo no ve ni fija el costo de la prenda.
+export default function ProductFormModal({ product, categories, colors, sizes, onClose, onSaved, onCatalogChange, client = api.admin, hideCost = false }) {
   const isEdit = Boolean(product)
   const hasVariants = (product?.variants || []).length > 0
 
@@ -49,7 +51,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   useEffect(() => {
     let alive = true
     Promise.resolve()
-      .then(() => api.admin.tax())
+      .then(() => client.tax())
       .then((t) => {
         if (!alive) return
         if (Number.isFinite(Number(t?.rate))) setGeneralRate(Number(t.rate))
@@ -129,7 +131,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
     const value = (newCategory || '').trim()
     if (value.length < 2) return setError('El nombre de la categoría debe tener al menos 2 letras')
     try {
-      const cat = await api.admin.createCategory({ name: value })
+      const cat = await client.createCategory({ name: value })
       await onCatalogChange?.()
       setCategoryId(cat.id)
       setNewCategory(null)
@@ -142,7 +144,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   const createColor = async () => {
     if (!newColor?.name?.trim()) return setError('Escribe el nombre del color')
     try {
-      const color = await api.admin.createColor({ name: newColor.name.trim(), hex: newColor.hex })
+      const color = await client.createColor({ name: newColor.name.trim(), hex: newColor.hex })
       await onCatalogChange?.()
       setSelectedColors((prev) => new Set([...prev, color.name]))
       setNewColor(null)
@@ -206,7 +208,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
       form.append('name', name.trim())
       form.append('description', description.trim())
       form.append('basePrice', String(Math.round(Number(price) * 100) / 100))
-      form.append('costPrice', costPrice === '' ? '' : String(Math.round(Number(costPrice) * 100) / 100))
+      if (!hideCost) form.append('costPrice', costPrice === '' ? '' : String(Math.round(Number(costPrice) * 100) / 100))
       if (sendRate != null) form.append('taxRate', sendRate)
       form.append('categoryId', categoryId)
       form.append('gender', gender)
@@ -220,8 +222,8 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
       for (const f of imagesPayload.files) form.append('images', f, f.name)
 
       const saved = isEdit
-        ? await api.admin.updateProduct(product.id, form)
-        : await api.admin.createProduct(form)
+        ? await client.updateProduct(product.id, form)
+        : await client.createProduct(form)
       onSaved?.(saved)
     } catch (err) {
       setError(err.message || 'No se pudo guardar el producto')
@@ -281,6 +283,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
                   <label htmlFor="pf-exempt">Producto exento de IVA</label>
                 </div>
                 {fieldErrors.price && <em>{fieldErrors.price}</em>}
+                {!hideCost && (<>
                 <label className="pf-field">
                   <span>Costo de la prenda (COP)</span>
                   <input type="number" inputMode="decimal" min="0" step="any" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="Opcional — lo que te cuesta" />
@@ -294,6 +297,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
                     </small>
                   )
                 })()}
+                </>)}
               </div>
               <label className={`pf-field ${fieldErrors.category ? 'invalid' : ''}`}>
                 <span>Categoría *</span>
@@ -334,6 +338,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
           <section className="pf-section">
             <h3>Fotos</h3>
             <ImageUploader
+              client={client}
               productId={isEdit ? product.id : undefined}
               images={product?.images}
               onChange={setImagesPayload}
