@@ -8,11 +8,25 @@ export const SOCIAL_NETWORKS = {
   facebook:  { label: 'Facebook',  domains: ['facebook.com', 'fb.com', 'fb.me'] },
   tiktok:    { label: 'TikTok',    domains: ['tiktok.com'] },
   x:         { label: 'X (Twitter)', domains: ['x.com', 'twitter.com'] },
+  whatsapp:  { label: 'WhatsApp', domains: ['wa.me', 'whatsapp.com'] },
 }
 
 export const MAX_URL_LENGTH = 300
 
 const emptyLinks = () => Object.fromEntries(Object.keys(SOCIAL_NETWORKS).map((k) => [k, null]))
+
+/**
+ * WhatsApp admite el número a secas: «317 777 5704» o «+57 317 777 5704» → https://wa.me/573177775704.
+ * Un celular colombiano de 10 dígitos (empieza por 3) recibe el indicativo 57.
+ */
+const whatsappFromNumber = (raw) => {
+  let digits = raw.replace(/\D/g, '')
+  if (digits.length === 10 && digits.startsWith('3')) digits = `57${digits}`
+  if (digits.length < 11 || digits.length > 15) {
+    throw httpError(400, 'El número de WhatsApp no es válido: escribe el celular con indicativo, p. ej. 57 317 777 5704')
+  }
+  return `https://wa.me/${digits}`
+}
 
 /**
  * Normaliza el enlace de una red: vacío → null; sin protocolo → https://;
@@ -25,6 +39,7 @@ export const normalizeSocialUrl = (network, value) => {
   const raw = String(value).trim()
   if (raw === '') return null
   if (raw.length > MAX_URL_LENGTH) throw httpError(400, `El enlace de ${cfg.label} es demasiado largo`)
+  if (network === 'whatsapp' && /^[+\d\s().-]+$/.test(raw)) return whatsappFromNumber(raw)
 
   let url
   try {
@@ -41,7 +56,7 @@ export const normalizeSocialUrl = (network, value) => {
   return url.toString()
 }
 
-/** Enlaces vigentes: { instagram, facebook, tiktok, x } con null en las redes sin enlace. */
+/** Enlaces vigentes: { instagram, facebook, tiktok, x, whatsapp } con null en las redes sin enlace. */
 export const getSocialLinks = async (db = prisma) => {
   const row = await db.socialSetting.findUnique({ where: { id: 1 } })
   const links = emptyLinks()
