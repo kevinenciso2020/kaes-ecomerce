@@ -1,8 +1,9 @@
 ---
-// Hero de la home: HTML estático con animaciones CSS. Entrada escalonada
-// (.hero-anim, --i, en index.css) y el logo animado de la marca (BrandLogo:
-// trazo del símbolo en bucle, rojo ↔ negro en cada vuelta).
-import BrandLogo from '../ui/BrandLogo.astro'
+// Hero de la home. Antes era una isla de React + framer-motion cargada con
+// client:load; ahora es HTML estático con animaciones CSS (index.css):
+// entrada escalonada (.hero-anim, --i) y trazo del símbolo en bucle (.hero-path).
+// En cada vuelta del trazo (4 s) el símbolo y las letras del logo intercambian
+// rojo y negro, siempre en colores contrarios.
 ---
 
 <section class="hero-section">
@@ -10,14 +11,44 @@ import BrandLogo from '../ui/BrandLogo.astro'
 
   <div class="hero-inner container">
     <div class="hero-left">
-      <div class="hero-logo hero-anim" style="--i: 0">
-        <BrandLogo id="hero" fondo="claro" />
+      <div class="hero-symbol-wrapper">
+        <svg
+          class="hero-symbol"
+          viewBox="0 0 950 850"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+        >
+          <path
+            class="hero-path"
+            d="M 433 0 A 440 440 90 0 0 866 750 A 440 440 90 0 0 0 750 A 440 440 90 0 0 433 0 Z"
+            transform="translate(40 40)"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="35"
+            stroke-linecap="round"
+            pathLength="1"
+          />
+        </svg>
       </div>
     </div>
 
     <div class="hero-right">
-      <!-- El logo ya muestra el nombre y el lema: el h1 queda solo para SEO/lectores -->
+      <!-- El nombre se ve en las letras del logo: el h1 queda solo para SEO/lectores -->
       <h1 class="hero-title-oculto">Kaes — simply eternal</h1>
+
+      <!-- Letras del logo (kaes-negro.png sin el símbolo) recortadas por máscara;
+           el color lo pone CSS (currentColor) -->
+      <div class="hero-wordmark hero-anim" style="--i: 1">
+        <svg class="hero-wordmark-svg" viewBox="680 0 1404 540" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <defs>
+            <mask id="hero-wordmark-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="2084" height="540">
+              <image href="/brand/kaes-logo-mascara.png" x="0" y="0" width="2084" height="540" />
+            </mask>
+          </defs>
+          <rect x="680" y="0" width="1404" height="540" fill="currentColor" mask="url(#hero-wordmark-mask)" />
+        </svg>
+      </div>
 
       <p class="hero-subtitle hero-anim" style="--i: 3">
         Cada prenda nace desde lo esencial y evoluciona contigo.
