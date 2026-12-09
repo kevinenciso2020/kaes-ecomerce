@@ -543,6 +543,7 @@ model SocialSetting {
   facebook    String?
   tiktok      String?
   x           String?
+  whatsapp    String?
   updatedAt   DateTime @updatedAt
   updatedById String?
 

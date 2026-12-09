@@ -15,7 +15,7 @@ import { prisma } from '../../src/config/prisma.js'
 const token = (role) =>
   jwt.sign({ id: 'u1', email: 'u@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
 
-const empty = { instagram: null, facebook: null, tiktok: null, x: null }
+const empty = { instagram: null, facebook: null, tiktok: null, x: null, whatsapp: null }
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -32,7 +32,7 @@ describe('GET /settings/social (público)', () => {
     expect(res.headers['cache-control']).toContain('max-age=60')
   })
 
-  it('devuelve sólo las cuatro redes, sin campos internos', async () => {
+  it('devuelve sólo las redes configurables, sin campos internos', async () => {
     prisma.socialSetting.findUnique.mockResolvedValue({
       id: 1, instagram: 'https://instagram.com/kaes', facebook: null, tiktok: null, x: null,
       updatedById: 'u1', updatedAt: new Date(),
@@ -56,6 +56,14 @@ describe('PATCH /admin/social', () => {
       update: { tiktok: 'https://www.tiktok.com/@kaes', updatedById: 'u1' },
     })
     expect(res.body.tiktok).toBe('https://www.tiktok.com/@kaes')
+  })
+
+  it('WhatsApp: guarda el número como enlace wa.me', async () => {
+    prisma.socialSetting.findUnique.mockResolvedValue({ ...empty, whatsapp: 'https://wa.me/573177775704' })
+    const res = await patch('SUPER_ADMIN', { whatsapp: '317 777 5704' })
+    expect(res.status).toBe(200)
+    expect(prisma.socialSetting.upsert.mock.calls[0][0].update).toEqual({ whatsapp: 'https://wa.me/573177775704', updatedById: 'u1' })
+    expect(res.body.whatsapp).toBe('https://wa.me/573177775704')
   })
 
   it('vacío quita la red', async () => {

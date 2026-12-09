@@ -71,7 +71,7 @@ export default function SocialSettings() {
       `}</style>
       <a href="/admin">← Panel</a>
       <h1>Redes sociales</h1>
-      <p>Pega el enlace de cada perfil y pulsa <strong>Guardar</strong>. Las redes con enlace aparecen en el footer (columna «Síguenos») y en la página de contacto; al tocarlas, el cliente va a tu perfil. Las que dejes vacías no se muestran.</p>
+      <p>Pega el enlace de cada perfil y pulsa <strong>Guardar</strong>. Las redes con enlace aparecen en el footer (columna «Síguenos») y en la página de contacto; al tocarlas, el cliente va a tu perfil. Las que dejes vacías no se muestran. En WhatsApp puedes escribir solo el número (por ejemplo 317 777 5704); ese número también se usa para los pagos por Nequi.</p>
 
       {SOCIAL_NETWORKS.map((n) => {
         const current = saved[n.key]
