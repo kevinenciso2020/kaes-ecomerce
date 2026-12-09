@@ -2,19 +2,21 @@
 // Logo de la marca (símbolo de la trinidad + "KAES simply eternal").
 // La forma exacta sale de public/brand/kaes-logo-mascara.png (derivada de
 // kaes-negro.png) usada como máscara; el color lo pone CSS (currentColor).
-// El símbolo se dibuja en bucle con el mismo trazo que el hero (.hero-path,
-// 4 s) y cambia entre rojo y blanco cada vez que completa una vuelta (8 s).
+// El símbolo se dibuja en bucle con el mismo trazo que tenía el símbolo del hero
+// (4 s) y cambia de color cada vez que completa una vuelta (8 s): rojo ↔ blanco
+// sobre fondo oscuro (header) y rojo ↔ negro sobre fondo claro (hero).
 // Las coordenadas están en píxeles de la imagen original (recortada).
 interface Props {
   id: string // único por página: los ids de <mask> no pueden repetirse
   class?: string
+  fondo?: 'oscuro' | 'claro'
 }
-const { id, class: className } = Astro.props
+const { id, class: className, fondo = 'oscuro' } = Astro.props
 const maskId = `brand-logo-mask-${id}`
 ---
 
 <svg
-  class:list={['brand-logo', className]}
+  class:list={['brand-logo', fondo === 'claro' && 'brand-logo--claro', className]}
   viewBox="0 0 2084 540"
   xmlns="http://www.w3.org/2000/svg"
   aria-hidden="true"
@@ -51,12 +53,14 @@ const maskId = `brand-logo-mask-${id}`
     animation: brand-logo-color 8s step-end infinite;
   }
 
+  .brand-logo--claro { animation-name: brand-logo-color-claro; }
+
   .brand-logo-trace {
     stroke-dasharray: 1 1;
     animation: brand-logo-draw 4s linear infinite;
   }
 
-  /* Mismo trazo que el símbolo del hero (index.css → hero-draw) */
+  /* Se dibuja desde el inicio y vuelve a empezar (pathLength=1) */
   @keyframes brand-logo-draw {
     from { stroke-dashoffset: -1; }
     to   { stroke-dashoffset: 0; }
@@ -67,6 +71,13 @@ const maskId = `brand-logo-mask-${id}`
     0%   { color: #fa0101; }
     50%  { color: #ffffff; }
     100% { color: #ffffff; }
+  }
+
+  /* Sobre fondo claro: una vuelta en rojo, la siguiente en negro */
+  @keyframes brand-logo-color-claro {
+    0%   { color: #fa0101; }
+    50%  { color: #0a0a0a; }
+    100% { color: #0a0a0a; }
   }
 
   @media (prefers-reduced-motion: reduce) {
