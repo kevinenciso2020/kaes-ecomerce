@@ -34,3 +34,18 @@ describe('POST /admin/coupons', () => {
     expect(prisma.coupon.create).toHaveBeenCalledWith({ data: expect.objectContaining({ code: 'TRINITY', maxUses: null, minPurchase: null, firstPurchaseOnly: true }) })
   })
 })
+
+describe('vigencia en hora de Colombia', () => {
+  it('una fecha sin hora vale el día completo en Colombia (inicio 00:00, fin 23:59:59)', async () => {
+    const res = await post({ ...base, startsAt: '2026-12-09', endsAt: '2027-12-31' })
+    expect(res.status).toBe(201)
+    const { data } = prisma.coupon.create.mock.calls[0][0]
+    expect(data.startsAt.toISOString()).toBe('2026-12-09T05:00:00.000Z')
+    expect(data.endsAt.toISOString()).toBe('2028-01-01T04:59:59.999Z')
+  })
+
+  it('una fecha con hora se respeta tal cual', async () => {
+    await post({ ...base, endsAt: '2027-12-31T23:59:59-05:00' })
+    expect(prisma.coupon.create.mock.calls[0][0].data.endsAt.toISOString()).toBe('2028-01-01T04:59:59.000Z')
+  })
+})

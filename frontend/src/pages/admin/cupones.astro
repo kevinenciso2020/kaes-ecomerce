@@ -113,6 +113,7 @@ import '../../styles/admin.css'
 <script>
   import { api, bootstrapAuth } from '../../lib/api.js'
   import { escapeHtml } from '../../lib/sanitize.js'
+  import { toColombiaDateInput, formatColombiaDate } from '../../lib/dates.js'
 
   let coupons = []
 
@@ -166,8 +167,8 @@ import '../../styles/admin.css'
 
       const usesDisplay = c.usedCount + (c.maxUses ? ' / ' + c.maxUses : '')
 
-      const startDate = c.startsAt ? new Date(c.startsAt).toLocaleDateString('es-CO') : null
-      const endDate   = c.endsAt   ? new Date(c.endsAt).toLocaleDateString('es-CO')   : null
+      const startDate = c.startsAt ? formatColombiaDate(c.startsAt) : null
+      const endDate   = c.endsAt   ? formatColombiaDate(c.endsAt)   : null
       const vigencia = (startDate || endDate)
         ? (startDate || '∞') + ' — ' + (endDate || '∞')
         : '—'
@@ -236,8 +237,8 @@ import '../../styles/admin.css'
     document.getElementById('coupon-value').value = c.value
     document.getElementById('coupon-min').value = c.minPurchase || ''
     document.getElementById('coupon-max').value = c.maxUses || ''
-    document.getElementById('coupon-start').value = c.startsAt ? c.startsAt.split('T')[0] : ''
-    document.getElementById('coupon-end').value   = c.endsAt   ? c.endsAt.split('T')[0]   : ''
+    document.getElementById('coupon-start').value = toColombiaDateInput(c.startsAt)
+    document.getElementById('coupon-end').value   = toColombiaDateInput(c.endsAt)
     document.getElementById('coupon-first').checked = Boolean(c.firstPurchaseOnly)
 
     document.getElementById('coupon-modal').style.display = 'flex'

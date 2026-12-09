@@ -204,6 +204,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   import { api, bootstrapAuth } from '../../lib/api.js'
   import { currentUser } from '../../stores/auth.store.js'
   import { escapeHtml } from '../../lib/sanitize.js'
+  import { toColombiaDateInput, formatColombiaDate } from '../../lib/dates.js'
 
   let coupons: any[] = []
   let discounts: any[] = []
@@ -282,8 +283,8 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           <td>${Number(d.value)}${d.type === 'PERCENTAGE' ? '%' : ''}</td>
           <td>${productNames}</td>
           <td>
-            ${d.startsAt ? new Date(d.startsAt).toLocaleDateString('es-CO') : '—'}
-            ${d.endsAt ? ' - ' + new Date(d.endsAt).toLocaleDateString('es-CO') : ''}
+            ${d.startsAt ? formatColombiaDate(d.startsAt) : '—'}
+            ${d.endsAt ? ' - ' + formatColombiaDate(d.endsAt) : ''}
           </td>
           <td><span class="status-badge ${d.isActive ? 'active' : 'inactive'}">${d.isActive ? 'Activo' : 'Inactivo'}</span></td>
           <td>
@@ -361,8 +362,8 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     ;(document.getElementById('coupon-value') as HTMLInputElement).value = c.value
     ;(document.getElementById('coupon-min') as HTMLInputElement).value = c.minPurchase || ''
     ;(document.getElementById('coupon-max') as HTMLInputElement).value = c.maxUses || ''
-    ;(document.getElementById('coupon-start') as HTMLInputElement).value = c.startsAt?.split('T')[0] || ''
-    ;(document.getElementById('coupon-end') as HTMLInputElement).value = c.endsAt?.split('T')[0] || ''
+    ;(document.getElementById('coupon-start') as HTMLInputElement).value = toColombiaDateInput(c.startsAt)
+    ;(document.getElementById('coupon-end') as HTMLInputElement).value = toColombiaDateInput(c.endsAt)
     ;(document.getElementById('coupon-first') as HTMLInputElement).checked = Boolean(c.firstPurchaseOnly)
 
     document.getElementById('coupon-modal')!.style.display = 'flex'
@@ -384,8 +385,8 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     ;(document.getElementById('discount-name') as HTMLInputElement).value = d.name
     ;(document.getElementById('discount-type') as HTMLSelectElement).value = d.type
     ;(document.getElementById('discount-value') as HTMLInputElement).value = d.value
-    ;(document.getElementById('discount-start') as HTMLInputElement).value = d.startsAt?.split('T')[0] || ''
-    ;(document.getElementById('discount-end') as HTMLInputElement).value = d.endsAt?.split('T')[0] || ''
+    ;(document.getElementById('discount-start') as HTMLInputElement).value = toColombiaDateInput(d.startsAt)
+    ;(document.getElementById('discount-end') as HTMLInputElement).value = toColombiaDateInput(d.endsAt)
     ;(document.getElementById('discount-active') as HTMLSelectElement).value = String(d.isActive)
 
     const sel = document.getElementById('discount-products') as HTMLSelectElement
