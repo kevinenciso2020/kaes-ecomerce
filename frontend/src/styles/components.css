@@ -100,6 +100,11 @@
   margin-top:  var(--space-16);
 }
 
+/* El anuncio de envíos (ShippingBanner) ya separa el footer del contenido. */
+.ship-banner + .footer {
+  margin-top: 0;
+}
+
 .footer-inner {
   display:         grid;
   grid-template-columns: 1fr;

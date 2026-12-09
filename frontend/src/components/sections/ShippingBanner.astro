@@ -1,0 +1,285 @@
+---
+// Anuncio "Envíos a todo Colombia" que va justo antes del footer (ver ShopLayout).
+// Sólo HTML y CSS: la "ruta" con el punto dorado y la cinta de ciudades se
+// animan con @keyframes y se detienen con prefers-reduced-motion.
+
+const cities = [
+  'Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga',
+  'Pereira', 'Manizales', 'Santa Marta', 'Cúcuta', 'Ibagué', 'Villavicencio',
+  'Pasto', 'Montería', 'Neiva', 'Riohacha', 'Popayán', 'Leticia',
+]
+
+const stops = ['Pagas', 'Despachamos', 'Llega a ti']
+---
+
+<section class="ship-banner" aria-label="Envíos a todo Colombia">
+  <div class="container ship-inner">
+    <div class="ship-copy">
+      <p class="ship-eyebrow">Envíos nacionales</p>
+      <h2 class="ship-title">De La Guajira al Amazonas, <em>llegamos a tu puerta.</em></h2>
+      <p class="ship-text">
+        Hacemos envíos a todo Colombia.
+        Sigue tu pedido desde <a href="/perfil/ordenes">Mis órdenes</a>.
+      </p>
+    </div>
+
+    <div class="ship-route">
+      <div class="route-track" aria-hidden="true">
+        <span class="route-fill"></span>
+        <span class="route-dot"></span>
+      </div>
+      <ol class="route-stops" aria-label="Cómo llega tu pedido">
+        {stops.map((s, i) => (
+          <li class={`route-stop stop-${i + 1}`}>
+            <span class="stop-mark" aria-hidden="true"></span>
+            <span class="stop-label">{s}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+
+  <div class="ship-cities" aria-hidden="true">
+    <div class="cities-track">
+      {[0, 1].map(() => (
+        <ul>
+          {cities.map((c) => <li>{c}</li>)}
+        </ul>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .ship-banner {
+    --route-time: 6s;
+    margin-top: var(--space-16);
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--color-gray-200);
+    background: var(--color-white);
+    overflow: hidden;
+  }
+
+  .ship-inner {
+    display: grid;
+    gap: var(--space-10);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .ship-inner {
+      grid-template-columns: 1.1fr 1fr;
+      gap: var(--space-16);
+    }
+  }
+
+  /* ── Texto ── */
+  .ship-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-4);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-gray-500);
+  }
+
+  .ship-eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: var(--color-accent);
+  }
+
+  .ship-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    color: var(--color-black);
+    text-wrap: balance;
+  }
+
+  .ship-title em {
+    font-style: italic;
+    color: var(--color-accent-dark);
+  }
+
+  .ship-text {
+    margin: var(--space-4) 0 0;
+    max-width: 38ch;
+    color: var(--color-gray-600);
+    line-height: 1.6;
+  }
+
+  .ship-text a {
+    color: var(--color-black);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--transition);
+  }
+
+  .ship-text a:hover { text-decoration-color: var(--color-black); }
+
+  /* ── Ruta: tres paradas y un punto que la recorre ── */
+  .ship-route { position: relative; }
+
+  .route-stops {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .route-track {
+    position: absolute;
+    top: 6px;
+    left: calc(100% / 6);
+    right: calc(100% / 6);
+    height: 1px;
+    background: var(--color-gray-200);
+  }
+
+  .route-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-accent);
+    transform-origin: left;
+    transform: scaleX(0);
+    animation: route-fill var(--route-time) ease-in-out infinite;
+  }
+
+  .route-dot {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 4px rgba(200, 169, 126, 0.22);
+    animation: route-dot var(--route-time) ease-in-out infinite;
+  }
+
+  .route-stop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: center;
+  }
+
+  .stop-mark {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1px solid var(--color-gray-300);
+    background: var(--color-white);
+    animation: var(--stop-anim) var(--route-time) ease-in-out infinite;
+  }
+
+  .stop-1 { --stop-anim: stop-1; }
+  .stop-2 { --stop-anim: stop-2; }
+  .stop-3 { --stop-anim: stop-3; }
+
+  .stop-label {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: var(--color-gray-600);
+  }
+
+  @keyframes route-dot {
+    0%   { left: 0;    opacity: 0; }
+    8%   { left: 0;    opacity: 1; }
+    75%  { left: 100%; opacity: 1; }
+    90%, 100% { left: 100%; opacity: 0; }
+  }
+
+  @keyframes route-fill {
+    0%, 8% { transform: scaleX(0); opacity: 1; }
+    75%    { transform: scaleX(1); opacity: 1; }
+    90%    { transform: scaleX(1); opacity: 1; }
+    100%   { transform: scaleX(1); opacity: 0; }
+  }
+
+  /* Cada parada se enciende cuando el punto pasa por ella (0 %, ~42 %, 75 %). */
+  @keyframes stop-1 {
+    0%, 94%  { border-color: var(--color-accent); background: var(--color-accent); }
+    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+  }
+
+  @keyframes stop-2 {
+    0%, 40%  { border-color: var(--color-gray-300); background: var(--color-white); }
+    44%, 94% { border-color: var(--color-accent); background: var(--color-accent); }
+    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+  }
+
+  @keyframes stop-3 {
+    0%, 73%  { border-color: var(--color-gray-300); background: var(--color-white); }
+    77%, 94% { border-color: var(--color-black); background: var(--color-black); }
+    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+  }
+
+  /* ── Cinta de ciudades ── */
+  .ship-cities {
+    margin-top: var(--space-12);
+    padding: var(--space-5) 0;
+    border-top: 1px solid var(--color-gray-100);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .cities-track {
+    display: flex;
+    width: max-content;
+    animation: cities 60s linear infinite;
+  }
+
+  .cities-track ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cities-track li {
+    display: flex;
+    align-items: center;
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-gray-400);
+    white-space: nowrap;
+  }
+
+  .cities-track li::after {
+    content: '';
+    width: 4px;
+    height: 4px;
+    margin: 0 var(--space-6);
+    border-radius: 50%;
+    background: var(--color-accent);
+    opacity: 0.6;
+  }
+
+  @keyframes cities {
+    to { transform: translateX(-50%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-dot { display: none; }
+    .route-fill,
+    .stop-mark,
+    .cities-track { animation: none; }
+    .route-fill { transform: scaleX(1); }
+    .stop-mark { border-color: var(--color-accent); background: var(--color-accent); }
+  }
+</style>
