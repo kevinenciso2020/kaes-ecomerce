@@ -34,8 +34,8 @@
 }
 
 .hero-symbol-wrapper {
-  width: 180px;
-  height: 180px;
+  width: 220px;
+  height: 220px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -544,7 +544,7 @@
 }
 
 @media (min-width: 480px) {
-  .hero-symbol-wrapper { width: 220px; height: 220px; }
+  .hero-symbol-wrapper { width: 260px; height: 260px; }
 }
 
 @media (min-width: 768px) {
@@ -554,7 +554,7 @@
     gap: var(--space-10);
     text-align: left;
   }
-  .hero-symbol-wrapper { width: 280px; height: 280px; }
+  .hero-symbol-wrapper { width: 340px; height: 340px; }
   .hero-right { align-items: flex-start; }
   .hero-actions { justify-content: flex-start; }
   .hero-subtitle { text-align: left; }
@@ -585,7 +585,7 @@
 }
 
 @media (min-width: 1024px) {
-  .hero-symbol-wrapper { width: 360px; height: 360px; }
+  .hero-symbol-wrapper { width: 440px; height: 440px; }
   .hero-wordmark { width: 460px; }
   .hero-inner { gap: var(--space-12); }
 }
