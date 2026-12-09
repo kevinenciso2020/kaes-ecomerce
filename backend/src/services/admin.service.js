@@ -3,6 +3,18 @@ import { prisma } from '../config/prisma.js'
 import { logger } from '../config/logger.js'
 import { sendAccountSecurityNotice } from './email.service.js'
 
+// Las fechas de vigencia llegan del formulario como «AAAA-MM-DD» (sin hora). Se
+// interpretan como el día completo en Colombia (UTC-5, sin horario de verano):
+// el inicio desde las 00:00 y el fin hasta las 23:59:59. Una fecha con hora se respeta.
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+const colombiaDay = (value, time) => {
+  if (!value) return null
+  const v = String(value).trim()
+  return new Date(DATE_ONLY.test(v) ? `${v}T${time}-05:00` : v)
+}
+export const toDayStart = (value) => colombiaDay(value, '00:00:00')
+export const toDayEnd = (value) => colombiaDay(value, '23:59:59.999')
+
 const httpError = (status, message) => Object.assign(new Error(message), { status })
 
 const isAdminRole = (role) => role === 'ADMIN' || role === 'SUPER_ADMIN'
@@ -206,8 +218,8 @@ export const createDiscount = async ({ name, type, value, startsAt, endsAt, prod
       name,
       type,
       value:    parseFloat(value),
-      startsAt: startsAt ? new Date(startsAt) : null,
-      endsAt:   endsAt   ? new Date(endsAt)   : null,
+      startsAt: toDayStart(startsAt),
+      endsAt:   toDayEnd(endsAt),
     }
   })
 
@@ -229,8 +241,8 @@ export const updateDiscount = async (id, { name, type, value, startsAt, endsAt, 
   if (name !== undefined)     data.name = name
   if (type !== undefined)     data.type = type
   if (value !== undefined)    data.value = parseFloat(value)
-  if (startsAt !== undefined) data.startsAt = startsAt ? new Date(startsAt) : null
-  if (endsAt !== undefined)   data.endsAt = endsAt ? new Date(endsAt) : null
+  if (startsAt !== undefined) data.startsAt = toDayStart(startsAt)
+  if (endsAt !== undefined)   data.endsAt = toDayEnd(endsAt)
   if (isActive !== undefined) data.isActive = isActive === true || isActive === 'true'
 
   const finalType = data.type ?? existing.type
@@ -270,8 +282,8 @@ export const createCoupon = async (data) => {
       value:       parseFloat(data.value),
       minPurchase: data.minPurchase ? parseFloat(data.minPurchase) : null,
       maxUses:     data.maxUses     ? parseInt(data.maxUses)       : null,
-      startsAt:    data.startsAt    ? new Date(data.startsAt)      : null,
-      endsAt:      data.endsAt      ? new Date(data.endsAt)        : null,
+      startsAt:    toDayStart(data.startsAt),
+      endsAt:      toDayEnd(data.endsAt),
       firstPurchaseOnly: data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true',
     }
   })
@@ -288,8 +300,8 @@ export const updateCoupon = async (id, data) => {
   if (data.value !== undefined) updateData.value = parseFloat(data.value)
   if (data.minPurchase !== undefined) updateData.minPurchase = data.minPurchase ? parseFloat(data.minPurchase) : null
   if (data.maxUses !== undefined)     updateData.maxUses     = data.maxUses ? parseInt(data.maxUses) : null
-  if (data.startsAt !== undefined)    updateData.startsAt    = data.startsAt ? new Date(data.startsAt) : null
-  if (data.endsAt !== undefined)      updateData.endsAt      = data.endsAt ? new Date(data.endsAt) : null
+  if (data.startsAt !== undefined)    updateData.startsAt    = toDayStart(data.startsAt)
+  if (data.endsAt !== undefined)      updateData.endsAt      = toDayEnd(data.endsAt)
   if (data.isActive !== undefined)    updateData.isActive    = Boolean(data.isActive)
   if (data.firstPurchaseOnly !== undefined) updateData.firstPurchaseOnly = data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true'
 
