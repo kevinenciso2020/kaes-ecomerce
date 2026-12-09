@@ -34,12 +34,7 @@ export const SITE_CONFIG = {
     sunday:   'Domingos: cerrado',
   },
 
-  // Redes sociales — dejar vacío para ocultar
-  social: {
-    instagram: '',
-    facebook:  '',
-    tiktok:    '',
-  },
+  // Redes sociales: se configuran en /admin/redes (tabla social_settings).
 
   // Última actualización de textos legales
   legalUpdatedAt: '7 de diciembre de 2026',
