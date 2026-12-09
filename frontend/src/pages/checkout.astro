@@ -303,7 +303,12 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     if (items.length === 0) return
     showError($('quote-error'), '')
     try {
-      const quote = await api.orders.quote({ items, couponCode: getCouponCode() || undefined })
+      const guestEmail = isGuest ? ($('guest-email')?.value || '').trim() : ''
+      const quote = await api.orders.quote({
+        items,
+        couponCode: getCouponCode() || undefined,
+        ...(guestEmail && $('guest-email')?.checkValidity() ? { email: guestEmail } : {}),
+      })
       renderQuote(quote)
       $('place-order-btn').disabled = false
     } catch (err) {
@@ -338,7 +343,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       const coupon = await api.coupons.validate(code, lastQuote?.subtotal || 0)
       applyCoupon(code, coupon)
       setCouponMessage(
-        coupon.type === 'PERCENTAGE' ? `${Number(coupon.value)}% de descuento aplicado` : `${money(coupon.value)} de descuento aplicado`,
+        (coupon.type === 'PERCENTAGE' ? `${Number(coupon.value)}% de descuento aplicado` : `${money(coupon.value)} de descuento aplicado`)
+          + (coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''),
         'success',
       )
       renderCouponState(code)
@@ -387,6 +393,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     if (isGuest) {
       $('guest-banner').hidden = false
       $('guest-email-group').hidden = false
+      // Con el correo se revisa si el cupón de primera compra aplica antes de pagar.
+      $('guest-email')?.addEventListener('change', () => { if (getCouponCode()) refreshQuote() })
     } else if ($('full-name') && !$('full-name').value) {
       $('full-name').value = user.name || ''
     }

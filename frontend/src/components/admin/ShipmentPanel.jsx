@@ -2,9 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../lib/api.js'
 
 /**
- * Envío de una orden en el admin: transportadora + guía (despacha la orden y
- * avisa al cliente), novedades del envío y, con Envia.com, consulta del rastreo.
+ * Envío de una orden: transportadora + guía (despacha la orden y avisa al
+ * cliente), novedades del envío y, con Envia.com, consulta del rastreo.
  * `onUpdated(order)` recibe la orden completa que devuelve el backend.
+ *
+ * Se usa en el admin y en el portal del equipo: `client` es `api.admin` o
+ * `api.staff` (mismos nombres de métodos). `canDeliver` permite la novedad
+ * «Entregado» y `canConfigure` muestra la ayuda de Envíos → Transportadoras.
  */
 
 export const SHIPMENT_STATUS = {
@@ -19,11 +23,13 @@ export const SHIPMENT_STATUS = {
 
 const SHIPPABLE = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 
-// Las transportadoras e integraciones cambian poco: una sola carga por página.
-let overviewPromise = null
-export const loadShippingOverview = (force = false) => {
-  if (force || !overviewPromise) overviewPromise = api.admin.shipping().catch((err) => { overviewPromise = null; throw err })
-  return overviewPromise
+// Las transportadoras e integraciones cambian poco: una sola carga por página (y por cliente).
+const overviewCache = new Map()
+export const loadShippingOverview = (force = false, client = api.admin) => {
+  if (force || !overviewCache.has(client)) {
+    overviewCache.set(client, client.shipping().catch((err) => { overviewCache.delete(client); throw err }))
+  }
+  return overviewCache.get(client)
 }
 
 const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
@@ -34,7 +40,7 @@ const trackingLink = (carrier, number) => {
   return carrier.trackingUrl.includes('{guia}') ? carrier.trackingUrl.replaceAll('{guia}', encodeURIComponent(number || '')) : carrier.trackingUrl
 }
 
-export default function ShipmentPanel({ order, onUpdated, showToast }) {
+export default function ShipmentPanel({ order, onUpdated, showToast, client = api.admin, canDeliver = true, canConfigure = true }) {
   const [overview, setOverview] = useState(null)
   const [form, setForm] = useState(() => ({
     carrierCode: order.carrierCode || '',
@@ -47,7 +53,7 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
 
   useEffect(() => {
     let alive = true
-    loadShippingOverview().then((o) => { if (alive) setOverview(o) })
+    loadShippingOverview(false, client).then((o) => { if (alive) setOverview(o) })
       .catch(() => showToast?.({ type: 'error', message: 'No se pudieron cargar las transportadoras' }))
     return () => { alive = false }
   }, [])
@@ -97,7 +103,7 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
 
   const saveShipment = (e) => {
     e.preventDefault()
-    run('ship', () => api.admin.setShipment(order.id, {
+    run('ship', () => client.setShipment(order.id, {
       carrierCode: form.carrierCode,
       trackingNumber: form.trackingNumber.trim() || null,
       estimatedDeliveryAt: form.estimatedDeliveryAt ? new Date(`${form.estimatedDeliveryAt}T12:00:00-05:00`).toISOString() : null,
@@ -107,7 +113,7 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
 
   const addEvent = (e) => {
     e.preventDefault()
-    run('event', () => api.admin.addShipmentEvent(order.id, {
+    run('event', () => client.addShipmentEvent(order.id, {
       status: eventForm.status,
       description: eventForm.description.trim() || SHIPMENT_STATUS[eventForm.status],
       location: eventForm.location.trim() || null,
@@ -117,8 +123,8 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
   const sync = async () => {
     setBusy('sync')
     try {
-      const r = await api.admin.syncShipment(order.id)
-      onUpdated?.(await api.admin.orderDetail(order.id))
+      const r = await client.syncShipment(order.id)
+      onUpdated?.(await client.orderDetail(order.id))
       showToast?.({ type: 'success', message: r.inserted ? `${r.inserted} novedad(es) nueva(s) de Envia.com` : 'Sin novedades nuevas' })
     } catch (err) {
       showToast?.({ type: 'error', message: err.message || 'No se pudo consultar Envia.com' })
@@ -130,6 +136,9 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
   return (
     <section className="detail-section shipment-panel">
       <style>{`
+        .shipment-panel { display: flex; flex-direction: column; gap: .75rem; }
+        .shipment-panel h3 { margin: 0; font-size: 1rem; }
+        .shipment-panel .muted { color: var(--color-gray-500); font-size: .85rem; margin: 0; }
         .shipment-panel .ship-summary { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .75rem 1rem; background: var(--color-gray-50); border: 1px solid var(--color-gray-200); border-radius: 8px; font-size: .875rem; }
         .shipment-panel .ship-badge { font-size: .75rem; padding: .15rem .6rem; border-radius: 999px; background: #111; color: #fff; }
         .shipment-panel .ship-badge.warn { background: #e5202f; }
@@ -209,7 +218,10 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
         </button>
       </form>
       {selected && !selected.trackingUrl && needsGuide && (
-        <p className="muted hint">{selected.name} no tiene enlace de rastreo configurado: el cliente verá la guía sin botón. Puedes añadirlo en Envíos → Transportadoras.</p>
+        <p className="muted hint">
+          {selected.name} no tiene enlace de rastreo configurado: el cliente verá la guía sin botón.
+          {canConfigure ? ' Puedes añadirlo en Envíos → Transportadoras.' : ' El administrador puede añadirlo.'}
+        </p>
       )}
 
       {(order.trackingNumber || order.carrierCode) && (
@@ -219,7 +231,7 @@ export default function ShipmentPanel({ order, onUpdated, showToast }) {
             <label>
               Estado
               <select value={eventForm.status} onChange={(e) => setEventForm({ ...eventForm, status: e.target.value })}>
-                {Object.entries(SHIPMENT_STATUS).filter(([k]) => k !== 'LABEL_CREATED').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {Object.entries(SHIPMENT_STATUS).filter(([k]) => k !== 'LABEL_CREATED' && (canDeliver || k !== 'DELIVERED')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
             <label>

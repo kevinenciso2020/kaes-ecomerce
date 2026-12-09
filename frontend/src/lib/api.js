@@ -309,6 +309,12 @@ export const api = {
     orders:         (params = {}) => request(`/staff/orders?${new URLSearchParams(params)}`),
     orderDetail:    (id)          => request(`/staff/orders/${encodeURIComponent(id)}`),
     updateOrder:    (id, status, note) => request(`/staff/orders/${encodeURIComponent(id)}/status`, { method: 'PUT', body: JSON.stringify({ status, note }) }),
+    // Envíos: mismos nombres que en api.admin para reutilizar ShipmentPanel/ShipmentBoard.
+    shipping:        ()            => request('/staff/shipping'),
+    shippingBoard:   (params = {}) => request(`/staff/shipping/orders?${new URLSearchParams(params)}`),
+    setShipment:     (orderId, data) => request(`/staff/orders/${encodeURIComponent(orderId)}/shipment`, { method: 'PUT', body: JSON.stringify(data) }),
+    addShipmentEvent: (orderId, data) => request(`/staff/orders/${encodeURIComponent(orderId)}/shipment/events`, { method: 'POST', body: JSON.stringify(data) }),
+    syncShipment:    (orderId)     => request(`/staff/orders/${encodeURIComponent(orderId)}/shipment/sync`, { method: 'POST' }),
     products:       (params = {}) => request(`/staff/products?${new URLSearchParams(params)}`),
     productDetail:  (id)          => request(`/staff/products/${encodeURIComponent(id)}`),
     updateStock:    (id, data)    => request(`/staff/products/${encodeURIComponent(id)}/stock`, { method: 'PATCH', body: JSON.stringify(data) }),

@@ -427,6 +427,8 @@ model Coupon {
   maxUses     Int?
   usedCount   Int          @default(0)
   isActive    Boolean      @default(true)
+  // Sólo para la primera compra pagada de la cuenta o del correo (una vez en la vida).
+  firstPurchaseOnly Boolean @default(false)
   startsAt    DateTime?
   endsAt      DateTime?
   createdAt   DateTime     @default(now())

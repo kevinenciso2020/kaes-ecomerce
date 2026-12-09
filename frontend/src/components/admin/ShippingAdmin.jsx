@@ -10,7 +10,7 @@ import ShipmentPanel, { SHIPMENT_STATUS, loadShippingOverview } from './Shipment
  *  - Integraciones: estado de Envia.com y pasos para conectarlo.
  */
 
-const VIEWS = [
+export const VIEWS = [
   { key: 'to_ship', label: 'Por despachar' },
   { key: 'in_transit', label: 'En camino' },
   { key: 'delivered', label: 'Entregados' },
@@ -55,7 +55,7 @@ export default function ShippingAdmin() {
 
   return (
     <div className="container shipping-admin">
-      <style>{STYLES}</style>
+      <style>{SHIPPING_STYLES}</style>
       <a href="/admin">← Panel</a>
       <h1>Envíos y rastreo</h1>
       <p className="lead">Despacha pedidos con su número de guía: el cliente recibe un correo y sigue el envío desde su pedido. Con Envia.com conectado, las novedades llegan solas.</p>
@@ -68,7 +68,7 @@ export default function ShippingAdmin() {
         ))}
       </nav>
 
-      {tab === 'board' && <Board showToast={showToast} />}
+      {tab === 'board' && <ShipmentBoard showToast={showToast} />}
       {tab === 'carriers' && <Carriers showToast={showToast} />}
       {tab === 'integrations' && <Integrations showToast={showToast} />}
 
@@ -83,7 +83,11 @@ export default function ShippingAdmin() {
 // Tablero de despachos
 // ─────────────────────────────────────────
 
-function Board({ showToast }) {
+/**
+ * Tablero de despachos. También lo usa el portal del equipo con `client={api.staff}`
+ * (mismos nombres de métodos), sus vistas permitidas y sus permisos.
+ */
+export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, canDeliver = true, canConfigure = true }) {
   const [view, setView] = useState('to_ship')
   const [search, setSearch] = useState('')
   const [data, setData] = useState(null)
@@ -94,7 +98,7 @@ function Board({ showToast }) {
     try {
       const params = { view, page: p, limit: 20 }
       if (search.trim()) params.search = search.trim()
-      setData(await api.admin.shippingBoard(params))
+      setData(await client.shippingBoard(params))
     } catch (err) {
       showToast({ type: 'error', message: err.message || 'No se pudieron cargar los pedidos' })
     }
@@ -107,7 +111,7 @@ function Board({ showToast }) {
   }, [view, search])
 
   const open = async (id) => {
-    try { setActive(await api.admin.orderDetail(id)) } catch (err) { showToast({ type: 'error', message: err.message }) }
+    try { setActive(await client.orderDetail(id)) } catch (err) { showToast({ type: 'error', message: err.message }) }
   }
 
   const orders = data?.orders || []
@@ -116,7 +120,7 @@ function Board({ showToast }) {
     <section>
       <div className="board-head">
         <div className="views">
-          {VIEWS.map((v) => (
+          {views.map((v) => (
             <button key={v.key} type="button" className={view === v.key ? 'active' : ''} onClick={() => setView(v.key)}>
               {v.label} <span className="count">{data?.counts?.[v.key] ?? '…'}</span>
             </button>
@@ -208,7 +212,7 @@ function Board({ showToast }) {
                   <li key={it.id}>{it.quantity} × {it.product?.name}{[it.size, it.color].filter(Boolean).length ? ` (${[it.size, it.color].filter(Boolean).join(' / ')})` : ''}</li>
                 ))}
               </ul>
-              <ShipmentPanel order={active} showToast={showToast} onUpdated={(o) => { setActive(o); load() }} />
+              <ShipmentPanel order={active} client={client} canDeliver={canDeliver} canConfigure={canConfigure} showToast={showToast} onUpdated={(o) => { setActive(o); load() }} />
             </div>
           </div>
         </div>
@@ -384,8 +388,9 @@ function Integrations({ showToast }) {
   )
 }
 
-const STYLES = `
+export const SHIPPING_STYLES = `
   .shipping-admin { padding: calc(60px + 2rem) 16px 4rem; max-width: 1100px; }
+  .shipping-admin.embedded { padding: 0; max-width: none; }
   .shipping-admin h1 { font-family: var(--font-serif); margin: .5rem 0 .25rem; }
   .shipping-admin .btn-sm { padding: .35rem .75rem; font-size: .8rem; }
   .shipping-admin .lead { color: var(--color-gray-600); max-width: 75ch; }

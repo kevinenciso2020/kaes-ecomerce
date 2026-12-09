@@ -122,6 +122,11 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </div>
         </div>
 
+        <label class="coupon-first" style="display:flex;gap:.5rem;align-items:flex-start;margin:.25rem 0 1rem;font-size:.9rem;cursor:pointer;">
+          <input type="checkbox" id="coupon-first" style="margin-top:.2rem;" />
+          <span><strong>Solo primera compra</strong><br /><small style="color:#666;">Vale una sola vez por cuenta o correo, y solo si nunca ha comprado en la tienda.</small></span>
+        </label>
+
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" id="cancel-coupon-btn">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar</button>
@@ -243,7 +248,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
     tbody.innerHTML = coupons.map(c => `
       <tr>
-        <td><code class="coupon-code">${escapeHtml(c.code)}</code></td>
+        <td><code class="coupon-code">${escapeHtml(c.code)}</code>${c.firstPurchaseOnly ? '<br><small>1.ª compra</small>' : ''}</td>
         <td>${c.type === 'PERCENTAGE' ? '%' : '$'}</td>
         <td>${Number(c.value)}${c.type === 'PERCENTAGE' ? '%' : ''}</td>
         <td>${c.minPurchase ? '$' + Number(c.minPurchase).toLocaleString('es-CO') : '—'}</td>
@@ -357,6 +362,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     ;(document.getElementById('coupon-max') as HTMLInputElement).value = c.maxUses || ''
     ;(document.getElementById('coupon-start') as HTMLInputElement).value = c.startsAt?.split('T')[0] || ''
     ;(document.getElementById('coupon-end') as HTMLInputElement).value = c.endsAt?.split('T')[0] || ''
+    ;(document.getElementById('coupon-first') as HTMLInputElement).checked = Boolean(c.firstPurchaseOnly)
 
     document.getElementById('coupon-modal')!.style.display = 'flex'
   }
@@ -400,6 +406,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       maxUses: (document.getElementById('coupon-max') as HTMLInputElement).value || null,
       startsAt: (document.getElementById('coupon-start') as HTMLInputElement).value || null,
       endsAt: (document.getElementById('coupon-end') as HTMLInputElement).value || null,
+      firstPurchaseOnly: (document.getElementById('coupon-first') as HTMLInputElement).checked,
     }
 
     try {

@@ -70,6 +70,9 @@ export const createCoupon = [
   body('endsAt')
     .optional()
     .isISO8601().withMessage('La fecha de fin debe ser una fecha válida (ISO 8601)'),
+  body('firstPurchaseOnly')
+    .optional()
+    .isBoolean().withMessage('firstPurchaseOnly debe ser un valor booleano'),
   body('code')
     .matches(/^[A-Za-z0-9_-]+$/).withMessage('El código solo puede tener letras, números, guion y guion bajo'),
   body('value').custom((v, { req }) => {
@@ -107,7 +110,10 @@ export const updateCoupon = [
     .isISO8601().withMessage('La fecha de fin debe ser una fecha válida (ISO 8601)'),
   body('isActive')
     .optional()
-    .isBoolean().withMessage('isActive debe ser un valor booleano')
+    .isBoolean().withMessage('isActive debe ser un valor booleano'),
+  body('firstPurchaseOnly')
+    .optional()
+    .isBoolean().withMessage('firstPurchaseOnly debe ser un valor booleano'),
 ]
 
 export const getAllUsers = [

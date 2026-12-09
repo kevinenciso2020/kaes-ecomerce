@@ -4,7 +4,7 @@ import React from 'react'
 
 vi.mock('../../src/lib/api.js', () => ({
   api: {
-    staff: { me: vi.fn(), orders: vi.fn(), orderDetail: vi.fn(), updateOrder: vi.fn(), products: vi.fn(), messages: vi.fn(), sales: vi.fn(), team: vi.fn(), coupons: vi.fn() },
+    staff: { me: vi.fn(), orders: vi.fn(), orderDetail: vi.fn(), updateOrder: vi.fn(), products: vi.fn(), messages: vi.fn(), sales: vi.fn(), team: vi.fn(), coupons: vi.fn(), shipping: vi.fn(), shippingBoard: vi.fn(), setShipment: vi.fn(), addShipmentEvent: vi.fn(), syncShipment: vi.fn() },
     admin: {},
     auth: { changePassword: vi.fn(), acceptInvitation: vi.fn() },
   },
@@ -46,25 +46,33 @@ describe('StaffPortal', () => {
     render(<StaffPortal />)
     expect(await screen.findByText('Hola, Ana')).toBeTruthy()
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent)
-    expect(tabs).toEqual(['Inicio', 'Pedidos', 'Mi cuenta'])
+    expect(tabs).toEqual(['Inicio', 'Pedidos', 'Envíos', 'Mi cuenta'])
     expect(screen.getByText(/Revocado el/)).toBeTruthy()
   })
 
-  it('el colaborador puede marcar un pedido pagado como enviado, pero no como entregado', async () => {
+  it('el colaborador despacha un pedido pagado con guía, pero no lo marca como entregado', async () => {
     bootstrapAuth.mockResolvedValue({ role: 'COLLABORATOR' })
     api.staff.me.mockResolvedValue(collaborator)
+    api.staff.shipping.mockResolvedValue({ carriers: [{ code: 'interrapidisimo', name: 'Interrapidísimo', trackingUrl: null, isActive: true }], integrations: { envia: { configured: false } } })
     api.staff.orders.mockResolvedValue({ orders: [{ id: 'ord_0000ABCD1234', status: 'CONFIRMED', total: 50000, createdAt: '2026-12-01T10:00:00Z', items: [{ quantity: 2 }], user: { name: 'Luis' } }], totalPages: 1 })
     api.staff.orderDetail.mockResolvedValue({ id: 'ord_0000ABCD1234', status: 'CONFIRMED', total: 50000, createdAt: '2026-12-01T10:00:00Z', items: [{ id: 'i1', quantity: 2, size: 'M', product: { name: 'Camisa' } }], shippingAddress: { fullName: 'Luis', street: 'Cra 1', city: 'Bogotá' } })
-    api.staff.updateOrder.mockResolvedValue({ id: 'ord_0000ABCD1234', status: 'SHIPPED', total: 50000, createdAt: '2026-12-01T10:00:00Z', items: [], shippingAddress: {} })
+    api.staff.setShipment.mockResolvedValue({ id: 'ord_0000ABCD1234', status: 'SHIPPED', total: 50000, createdAt: '2026-12-01T10:00:00Z', items: [], shippingAddress: {}, carrierCode: 'interrapidisimo', trackingNumber: '99', shipmentStatus: 'PICKED_UP', carrier: { name: 'Interrapidísimo' }, shipmentEvents: [] })
     render(<StaffPortal />)
     fireEvent.click(await screen.findByRole('tab', { name: 'Pedidos' }))
     fireEvent.click(await screen.findByText('#ABCD1234'))
     expect(await screen.findByText(/2 × Camisa — M/)).toBeTruthy()
     expect(screen.queryByText(/Entregado»/)).toBeNull()
-    fireEvent.change(screen.getByPlaceholderText(/Servientrega/), { target: { value: 'Guía 99' } })
-    fireEvent.click(screen.getByText('Marcar «Enviado»'))
-    await waitFor(() => expect(api.staff.updateOrder).toHaveBeenCalledWith('ord_0000ABCD1234', 'SHIPPED', 'Guía 99'))
-    expect(await screen.findByText(/marcado como «Enviado»/)).toBeTruthy()
+    expect(screen.queryByText('Marcar «Enviado»')).toBeNull()
+
+    const select = await screen.findByLabelText('Transportadora')
+    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2))
+    fireEvent.change(select, { target: { value: 'interrapidisimo' } })
+    fireEvent.change(screen.getByLabelText(/Número de guía/), { target: { value: '99' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Despachar pedido' }))
+    await waitFor(() => expect(api.staff.setShipment).toHaveBeenCalledWith('ord_0000ABCD1234', expect.objectContaining({ carrierCode: 'interrapidisimo', trackingNumber: '99' })))
+    expect(await screen.findByText(/le avisamos al cliente/)).toBeTruthy()
+    // Sin «Pedidos», la novedad «Entregado» no se ofrece.
+    expect(screen.queryByRole('option', { name: 'Entregado' })).toBeNull()
   })
 
   it('si el API dice que se perdió el permiso, recarga los permisos y avisa', async () => {

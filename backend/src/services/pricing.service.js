@@ -97,7 +97,7 @@ export const normalizeItems = (items) => {
  * options.includeCost: si true, cada ítem trae `unitCost` (costo de la prenda).
  *   Solo para crear la orden: la cotización pública NUNCA debe exponer costos.
  */
-export const buildQuote = async ({ items, couponCode }, { db = prisma, strictCoupon = false, includeCost = false } = {}) => {
+export const buildQuote = async ({ items, couponCode, customer = null }, { db = prisma, strictCoupon = false, includeCost = false } = {}) => {
   const lines = normalizeItems(items)
   const now = new Date()
 
@@ -175,7 +175,7 @@ export const buildQuote = async ({ items, couponCode }, { db = prisma, strictCou
   let appliedCoupon = null
   let couponError = null
   if (couponCode) {
-    const result = await validateCoupon(couponCode, subtotal, db)
+    const result = await validateCoupon(couponCode, subtotal, db, customer)
     if (result.valid) {
       discount = result.coupon.discount
       appliedCoupon = result.coupon

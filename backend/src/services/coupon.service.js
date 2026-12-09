@@ -26,11 +26,34 @@ export const computeCouponDiscount = (coupon, subtotal) => {
   return roundMoney(Math.max(0, Math.min(raw, subtotal)))
 }
 
+export const FIRST_PURCHASE_ERROR = 'Este cupón es solo para tu primera compra'
+
+/**
+ * ¿La cuenta o el correo ya tienen una compra pagada? Cuenta los pedidos con
+ * `paidAt` (aunque después se hayan cancelado o reembolsado: ya usaron su
+ * primera compra) hechos con la cuenta, como invitado con ese correo, o por
+ * una cuenta con ese correo.
+ */
+export const hasPaidPurchase = async ({ userId, email } = {}, db = prisma) => {
+  const mail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  const who = [
+    ...(userId ? [{ userId }] : []),
+    ...(mail ? [{ guestEmail: { equals: mail, mode: 'insensitive' } }, { user: { email: { equals: mail, mode: 'insensitive' } } }] : []),
+  ]
+  if (who.length === 0) return false
+  const order = await db.order.findFirst({ where: { paidAt: { not: null }, OR: who }, select: { id: true } })
+  return Boolean(order)
+}
+
 /**
  * Valida un cupón contra un subtotal. Nunca lanza por reglas de negocio:
  * devuelve { valid: false, error } para que el llamador decida.
+ *
+ * `customer` ({ userId, email }) sirve para los cupones de primera compra. Sin
+ * él (cotización anónima) el cupón se acepta y queda marcado
+ * `firstPurchaseOnly`: la comprobación definitiva es al crear la orden.
  */
-export const validateCoupon = async (code, subtotal = 0, db = prisma) => {
+export const validateCoupon = async (code, subtotal = 0, db = prisma, customer = null) => {
   const normalized = normalizeCouponCode(code)
   if (!normalized) {
     return { valid: false, error: 'Código de cupón requerido' }
@@ -48,6 +71,10 @@ export const validateCoupon = async (code, subtotal = 0, db = prisma) => {
     return { valid: false, error: 'Cupón alcanzado en límite de usos', message: 'Este cupón ya alcanzó su límite de usos' }
   }
 
+  if (coupon.firstPurchaseOnly && customer && await hasPaidPurchase(customer, db)) {
+    return { valid: false, error: FIRST_PURCHASE_ERROR, message: 'Ya hiciste una compra con esta cuenta o este correo' }
+  }
+
   if (coupon.minPurchase && subtotal < parseFloat(coupon.minPurchase)) {
     const min = Number(coupon.minPurchase).toLocaleString('es-CO')
     return {
@@ -63,6 +90,7 @@ export const validateCoupon = async (code, subtotal = 0, db = prisma) => {
       code: coupon.code,
       type: coupon.type,
       value: coupon.value,
+      firstPurchaseOnly: Boolean(coupon.firstPurchaseOnly),
       discount: computeCouponDiscount(coupon, subtotal),
     },
   }

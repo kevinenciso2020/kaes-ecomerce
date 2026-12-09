@@ -10,8 +10,8 @@ const badRequest = (message, extra = {}) =>
   Object.assign(new Error(message), { status: 400, ...extra })
 
 /** Resumen del checkout calculado por el servidor (no crea nada). */
-export const quoteOrder = async ({ items, couponCode }) =>
-  buildQuote({ items, couponCode }, { strictCoupon: false })
+export const quoteOrder = async ({ items, couponCode }, customer = null) =>
+  buildQuote({ items, couponCode, customer }, { strictCoupon: false })
 
 /** Datos del adquiriente para la factura electrónica (null = consumidor final). */
 export const buyerSnapshot = (buyer) => {
@@ -48,7 +48,9 @@ export const createOrder = async (userId, { items, couponCode, shippingAddressId
   }
 
   // Precios, descuentos, cupón, envío y stock calculados SIEMPRE desde la BD.
-  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true, includeCost: true })
+  // El correo se lee de la BD: el de primera compra se valida por cuenta y por correo.
+  const account = couponCode ? await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }) : null
+  const quote = await buildQuote({ items, couponCode, customer: { userId, email: account?.email } }, { strictCoupon: true, includeCost: true })
 
   if (!shippingAddressId && !address) {
     throw badRequest('La dirección de envío es requerida')
@@ -127,7 +129,7 @@ export const createGuestOrder = async ({ items, couponCode, notes, contact, addr
   }
   if (!address) throw badRequest('La dirección de envío es requerida')
 
-  const quote = await buildQuote({ items, couponCode }, { strictCoupon: true, includeCost: true })
+  const quote = await buildQuote({ items, couponCode, customer: { email: contact?.email } }, { strictCoupon: true, includeCost: true })
   const departamento = (address.departamento || address.department || '').trim()
   const municipio = (address.municipio || address.city || '').trim()
   const fullName = String(address.fullName || contact.name || '').trim()

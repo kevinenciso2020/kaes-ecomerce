@@ -29,6 +29,16 @@ export const isAuth = (req, res, next) => {
   }
 }
 
+// Sesión opcional: si llega un token válido pone req.user; si no, sigue sin él.
+// Para rutas públicas que afinan la respuesta con la cuenta (p. ej. cupones de primera compra).
+export const attachUserIfAny = (req, res, next) => {
+  const token = getTokenFromRequest(req)
+  if (token) {
+    try { req.user = jwt.verify(token, process.env.JWT_SECRET) } catch { /* sigue como anónimo */ }
+  }
+  next()
+}
+
 // Acepta una sesión normal O el token de invitado (cabecera x-guest-token) que
 // da acceso solo a la orden con la que se firmó. Pone req.user o req.guest.
 export const isAuthOrGuest = (req, res, next) => {
