@@ -150,7 +150,7 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
     const tx = setupTx(makeOrder({ status: 'CONFIRMED', stockDeducted: true, items: [] }))
     const res = await put({ status: 'SHIPPED', note: 'Guía 123' })
     expect(res.status).toBe(200)
-    expect(tx.order.update).toHaveBeenCalledWith({ where: { id: 'o1' }, data: { status: 'SHIPPED' } })
+    expect(tx.order.update).toHaveBeenCalledWith({ where: { id: 'o1' }, data: { status: 'SHIPPED', shippedAt: expect.any(Date) } })
     expect(tx.orderStatusLog.create).toHaveBeenCalledWith({
       data: { orderId: 'o1', fromStatus: 'CONFIRMED', toStatus: 'SHIPPED', changedById: 'a1', note: 'Guía 123' },
     })

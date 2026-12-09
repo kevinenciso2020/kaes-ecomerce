@@ -24,6 +24,7 @@ import contactRoutes  from './routes/contact.routes.js'
 import catalogRoutes  from './routes/catalog.routes.js'
 import settingsRoutes from './routes/settings.routes.js'
 import staffRoutes    from './routes/staff.routes.js'
+import shippingRoutes from './routes/shipping.routes.js'
 
 const app = express()
 
@@ -115,6 +116,8 @@ app.use(cookieParser())
 // cualquier content-type (MP a veces no manda application/json).
 app.use('/api/v1/payments/webhook', express.raw({ type: () => true, limit: '1mb' }))
 app.use('/api/v1/payments/wompi/webhook', express.raw({ type: () => true, limit: '1mb' }))
+// Envia.com firma el cuerpo exacto (HMAC): también llega crudo.
+app.use('/api/v1/shipping/webhooks', express.raw({ type: () => true, limit: '1mb' }))
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
@@ -129,6 +132,7 @@ app.use('/api/v1/coupons',  couponRoutes)
 app.use('/api/v1/contact',  contactRoutes)
 app.use('/api/v1/settings', settingsRoutes)
 app.use('/api/v1/staff',    staffRoutes)
+app.use('/api/v1/shipping', shippingRoutes)
 app.use('/api/v1',          catalogRoutes)   // /colors, /sizes — público
 
 // Health check para Railway y monitores de uptime. Responde rápido (una sola

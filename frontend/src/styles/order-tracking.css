@@ -1,0 +1,219 @@
+/* Rastreo del pedido (lib/order-tracking.js). Global porque el HTML se inyecta
+   por JS y no recibe el scope de Astro. Paleta de la tienda: negro, blanco y rojo. */
+
+.tracking-card {
+  --trk-red: #e5202f;
+  margin-bottom: 1.25rem;
+}
+
+.trk-head .card-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-gray-500);
+  margin: 0 0 0.5rem;
+}
+
+.trk-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
+  color: var(--color-black);
+  margin: 0;
+}
+
+.trk-eta {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--trk-red);
+  font-weight: 500;
+}
+
+/* ── Pasos ── */
+.trk-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 1.5rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Línea gris de fondo y tramo recorrido en rojo, entre el centro del primer y del último paso. */
+.trk-steps::before,
+.trk-steps::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: calc(100% / 12);
+  height: 2px;
+  background: var(--color-gray-200);
+  width: calc(100% - 100% / 6);
+}
+
+.trk-steps::after {
+  background: var(--trk-red);
+  width: calc((100% - 100% / 6) * var(--trk-progress, 0));
+  transition: width 600ms ease;
+}
+
+.trk-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.trk-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-white);
+  border: 2px solid var(--color-gray-300);
+}
+
+.trk-step.is-done .trk-dot {
+  background: var(--trk-red);
+  border-color: var(--trk-red);
+}
+
+.trk-step.is-current .trk-dot {
+  background: var(--color-black);
+  border-color: var(--color-black);
+  box-shadow: 0 0 0 4px rgba(229, 32, 47, 0.18);
+}
+
+.trk-label {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--color-gray-400);
+}
+
+.trk-step.is-done .trk-label { color: var(--color-gray-600); }
+.trk-step.is-current .trk-label { color: var(--color-black); font-weight: 600; }
+
+@media (max-width: 560px) {
+  /* En celular, sólo se rotulan el paso actual y los extremos. */
+  .trk-step:not(.is-current):not(:first-child):not(:last-child) .trk-label { visibility: hidden; }
+  .trk-label { font-size: 0.68rem; }
+}
+
+/* ── Novedad ── */
+.trk-alert {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--trk-red);
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.85rem;
+}
+
+/* ── Guía ── */
+.trk-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  background: var(--color-gray-50);
+}
+
+.trk-guide-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.trk-guide-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gray-500);
+}
+
+.trk-guide-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.trk-copy {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-gray-600);
+}
+
+.trk-copy:hover { border-color: var(--color-black); color: var(--color-black); }
+
+/* ── Novedades ── */
+.trk-events-title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-gray-500);
+}
+
+.trk-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trk-event {
+  position: relative;
+  display: flex;
+  gap: 0.85rem;
+  padding-bottom: 1rem;
+}
+
+/* Línea vertical que une las novedades. */
+.trk-event:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 14px;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-gray-200);
+}
+
+.trk-event-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--color-gray-300);
+}
+
+.trk-event.is-latest .trk-event-dot { background: var(--trk-red); }
+
+.trk-event-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-gray-600);
+}
+
+.trk-event.is-latest .trk-event-desc { color: var(--color-black); font-weight: 500; }
+
+.trk-event-meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-gray-400);
+}

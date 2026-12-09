@@ -281,7 +281,21 @@ model Order {
   guestPhone        String?          @db.VarChar(30)
   guestShipping     Json?
 
+  // Envío y rastreo. La guía la escribe el admin (MANUAL) o llega de un
+  // integrador como Envia.com (shipmentProvider = ENVIA), que además manda
+  // los eventos de la transportadora por webhook.
+  carrierCode         String?         @db.VarChar(40)
+  trackingNumber      String?         @db.VarChar(60)
+  shipmentProvider    String?         @db.VarChar(20)
+  shipmentStatus      ShipmentStatus?
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  estimatedDeliveryAt DateTime?
+  trackingSyncedAt    DateTime?
+
   user                User?                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  carrier             ShippingCarrier?     @relation(fields: [carrierCode], references: [code], onDelete: SetNull, onUpdate: Cascade)
+  shipmentEvents      ShipmentEvent[]
   items               OrderItem[]
   payment             Payment?
   shippingAddress     Address?             @relation(fields: [shippingAddressId], references: [id])
@@ -292,6 +306,8 @@ model Order {
   @@index([userId])
   @@index([createdAt])
   @@index([needsReview])
+  @@index([trackingNumber])
+  @@index([shipmentStatus])
   @@map("orders")
 }
 
@@ -627,4 +643,53 @@ model InvoiceSequence {
   updatedAt DateTime @updatedAt
 
   @@map("invoice_sequences")
+}
+
+// ── Envíos y rastreo ──────────────────────────────────────────
+
+enum ShipmentStatus {
+  LABEL_CREATED // guía creada, aún sin recoger
+  PICKED_UP // la transportadora recogió el paquete
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  EXCEPTION // novedad: dirección errada, intento fallido, retraso…
+  RETURNED
+}
+
+/// Transportadoras que el admin puede elegir al despachar. `trackingUrl` admite
+/// `{guia}`, que se reemplaza por el número de guía; `enviaCode` es el código
+/// de la transportadora en Envia.com (sólo si se despacha por ese integrador).
+model ShippingCarrier {
+  code        String   @id @db.VarChar(40)
+  name        String   @db.VarChar(80)
+  trackingUrl String?  @db.VarChar(300)
+  enviaCode   String?  @db.VarChar(40)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  orders Order[]
+
+  @@map("shipping_carriers")
+}
+
+/// Novedades del envío (las escribe el admin o llegan del integrador).
+/// `eventKey` evita duplicados cuando el integrador reintenta un webhook.
+model ShipmentEvent {
+  id          String         @id @default(cuid())
+  orderId     String
+  status      ShipmentStatus
+  description String         @db.VarChar(500)
+  location    String?        @db.VarChar(200)
+  occurredAt  DateTime
+  source      String         @db.VarChar(20)
+  eventKey    String?        @unique @db.VarChar(200)
+  createdById String?
+  createdAt   DateTime       @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, occurredAt])
+  @@map("shipment_events")
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import OrderStatusTimeline from './OrderStatusTimeline.jsx'
 import EinvoicePanel from './EinvoicePanel.jsx'
+import ShipmentPanel from './ShipmentPanel.jsx'
 import { cloudinaryUrl, ANCHO_MINIATURA } from '../../lib/images.js'
 
 const STATUS_LABELS = {
@@ -95,7 +96,7 @@ function TransferReview({ order, onReviewTransfer, showToast }) {
   )
 }
 
-export default function OrderDetailModal({ order, onClose, onStatusChange, onResolveReview, onReviewTransfer, showToast }) {
+export default function OrderDetailModal({ order, onClose, onStatusChange, onResolveReview, onReviewTransfer, onOrderUpdated, showToast }) {
   const allowed = ALLOWED_TRANSITIONS[order.status] || []
   const [newStatus, setNewStatus] = useState(allowed[0] || order.status)
   const [note, setNote]           = useState('')
@@ -258,6 +259,8 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
           </section>
 
           {order.profit && <ProfitSection profit={order.profit} status={order.status} />}
+
+          <ShipmentPanel order={order} onUpdated={onOrderUpdated} showToast={showToast} />
 
           <section className="detail-section">
             <h3>Cambiar estado</h3>

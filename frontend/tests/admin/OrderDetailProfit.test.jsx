@@ -3,7 +3,10 @@ import { render } from '@testing-library/react'
 import React from 'react'
 
 vi.mock('../../src/lib/api.js', () => ({
-  api: { admin: { einvoice: vi.fn().mockResolvedValue({ enabled: false, documents: [] }) } },
+  api: { admin: {
+    einvoice: vi.fn().mockResolvedValue({ enabled: false, documents: [] }),
+    shipping: vi.fn().mockResolvedValue({ carriers: [], integrations: { envia: { configured: false } } }),
+  } },
 }))
 vi.mock('../../src/components/admin/EinvoicePanel.jsx', () => ({ default: () => null }))
 

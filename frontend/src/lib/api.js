@@ -224,6 +224,15 @@ export const api = {
     resolveReview:  (id, note)    => request(`/admin/orders/${id}/resolve-review`, { method: 'PATCH', body: JSON.stringify({ note }) }),
     reviewTransfer: (id, approve, note) => request(`/admin/orders/${id}/transfer/review`, { method: 'POST', body: JSON.stringify({ approve, note }) }),
     einvoice:       (orderId)     => request(`/admin/orders/${orderId}/einvoice`),
+
+    // Envíos y rastreo (/admin/envios y el detalle de la orden).
+    shipping:        ()            => request('/admin/shipping'),
+    shippingBoard:   (params = {}) => request(`/admin/shipping/orders?${new URLSearchParams(params)}`),
+    enviaCarriers:   ()            => request('/admin/shipping/envia/carriers'),
+    updateCarrier:   (code, data)  => request(`/admin/shipping/carriers/${encodeURIComponent(code)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    setShipment:     (orderId, data) => request(`/admin/orders/${encodeURIComponent(orderId)}/shipment`, { method: 'PUT', body: JSON.stringify(data) }),
+    addShipmentEvent: (orderId, data) => request(`/admin/orders/${encodeURIComponent(orderId)}/shipment/events`, { method: 'POST', body: JSON.stringify(data) }),
+    syncShipment:    (orderId)     => request(`/admin/orders/${encodeURIComponent(orderId)}/shipment/sync`, { method: 'POST' }),
     retryEinvoice:  (docId)       => request(`/admin/einvoice/${docId}/retry`, { method: 'POST' }),
     downloadEinvoiceXml: (docId)  => downloadFile(`/admin/einvoice/${docId}/xml`, `${docId}.xml`),
     downloadEinvoicePdf: (docId)  => downloadFile(`/admin/einvoice/${docId}/pdf`, `${docId}.pdf`),

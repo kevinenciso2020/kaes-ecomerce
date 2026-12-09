@@ -1,5 +1,5 @@
 import * as AdminOrders from '../services/admin-orders.service.js'
-import { sendOrderCancelled, sendOrderConfirmation } from '../services/email.service.js'
+import { sendOrderCancelled, sendOrderConfirmation, sendOrderShipped } from '../services/email.service.js'
 import * as Einvoice from '../services/einvoice/einvoice.service.js'
 import * as BankTransfer from '../services/bank-transfer.service.js'
 
@@ -40,6 +40,10 @@ export const updateOrderStatus = async (req, res, next) => {
       // Pago manual confirmado por el admin: el cliente recibe su comprobante.
       Promise.resolve().then(() => sendOrderConfirmation(order.id)).catch((err) => req.log?.error({ err, orderId: order.id }, 'email.order_confirmation_failed'))
       Einvoice.triggerInvoice(order.id)
+    }
+    if (req.body.status === 'SHIPPED') {
+      // Despachado a mano (sin pasar por la guía): igual se avisa al cliente.
+      Promise.resolve().then(() => sendOrderShipped(order.id)).catch((err) => req.log?.error({ err, orderId: order.id }, 'email.order_shipped_failed'))
     }
     if (req.body.status === 'CANCELLED' || req.body.status === 'REFUNDED') {
       Einvoice.triggerCreditNote(order.id, req.body.status === 'REFUNDED' ? 'Devolución del pedido (reembolso)' : 'Pedido cancelado')

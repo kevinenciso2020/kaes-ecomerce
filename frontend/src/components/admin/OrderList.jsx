@@ -275,6 +275,7 @@ export default function OrderList() {
           onStatusChange={handleStatusChange}
           onResolveReview={handleResolveReview}
           onReviewTransfer={handleReviewTransfer}
+          onOrderUpdated={(updated) => { setActiveOrder(updated); loadOrders() }}
           showToast={showToast}
         />
       )}

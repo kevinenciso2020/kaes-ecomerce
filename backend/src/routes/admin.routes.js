@@ -59,6 +59,8 @@ import { updateTaxRate } from '../validators/tax.validator.js'
 import * as Social from '../controllers/social.controller.js'
 import { updateSocialLinks } from '../validators/social.validator.js'
 import * as AdminStaff from '../controllers/admin-staff.controller.js'
+import * as Shipping from '../controllers/shipping.controller.js'
+import * as ShippingValidators from '../validators/shipping.validator.js'
 import * as StaffValidators from '../validators/staff.validator.js'
 
 const router = Router()
@@ -147,6 +149,17 @@ router.put   ('/orders/:id/status',                 validate(adminUpdateOrderSta
 router.patch ('/orders/:id/resolve-review',         validate(adminOrderId),          AdminOrders.resolveReview)
 router.post  ('/orders/:id/transfer/review',       validate(adminReviewTransfer),   AdminOrders.reviewTransfer)
 router.get   ('/orders/:id/einvoice',               validate(adminOrderId),          AdminOrders.getOrderEinvoice)
+
+// ─────────────────────────────────────────
+// Envíos y rastreo — guía, novedades, transportadoras e integraciones
+// ─────────────────────────────────────────
+router.put   ('/orders/:id/shipment',               validate(ShippingValidators.setShipment),     Shipping.setShipment)
+router.post  ('/orders/:id/shipment/events',        validate(ShippingValidators.addShipmentEvent), Shipping.addEvent)
+router.post  ('/orders/:id/shipment/sync',          validate(adminOrderId),                       Shipping.sync)
+router.get   ('/shipping',                          Shipping.overview)
+router.get   ('/shipping/orders',                   validate(ShippingValidators.shipmentBoard),   Shipping.board)
+router.get   ('/shipping/envia/carriers',           Shipping.enviaCarriers)
+router.patch ('/shipping/carriers/:code',           validate(ShippingValidators.updateCarrier),   Shipping.updateCarrier)
 
 // Facturación electrónica DIAN
 router.post  ('/einvoice/:docId/retry',             validate(adminEinvoiceDocId),    AdminOrders.retryEinvoice)

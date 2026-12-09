@@ -1,5 +1,6 @@
 ---
 import ShopLayout from '../../../layouts/ShopLayout.astro'
+import '../../../styles/order-tracking.css'
 ---
 
 <ShopLayout title="Detalle de orden">
@@ -13,6 +14,8 @@ import ShopLayout from '../../../layouts/ShopLayout.astro'
       <p class="order-date">Fecha: <span id="order-date"></span></p>
       <span id="order-status" class="status-badge"></span>
     </div>
+
+    <section class="order-card tracking-card" id="order-tracking" aria-label="Seguimiento del pedido" hidden></section>
 
     <div class="order-grid">
       <div class="order-card">
@@ -71,6 +74,7 @@ import ShopLayout from '../../../layouts/ShopLayout.astro'
 <script>
   import { api, bootstrapAuth } from '../../../lib/api.js'
   import { escapeHtml } from '../../../lib/sanitize.js'
+  import { mountTracking } from '../../../lib/order-tracking.js'
 
   const orderId = decodeURIComponent(window.location.pathname.split('/perfil/ordenes/')[1] || '').replace(/\/$/, '')
   const params = new URLSearchParams(window.location.search)
@@ -169,6 +173,8 @@ import ShopLayout from '../../../layouts/ShopLayout.astro'
 
       document.getElementById('order-id').textContent = order.id.slice(-6).toUpperCase()
       document.getElementById('order-date').textContent = new Date(order.createdAt).toLocaleString('es-CO')
+
+      mountTracking(document.getElementById('order-tracking'), order)
 
       const statusEl = document.getElementById('order-status')
       const statusInfo = statusLabels[order.status]
