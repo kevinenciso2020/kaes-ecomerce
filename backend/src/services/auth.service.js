@@ -10,6 +10,8 @@ import {
   sendAccountSecurityNotice,
 } from './email.service.js'
 import { logger } from '../config/logger.js'
+import { isStaffRole } from '../config/staff-permissions.js'
+import { recordActivity } from './staff.service.js'
 
 const log = logger.child({ component: 'auth' })
 
@@ -112,6 +114,14 @@ export const loginUser = async ({ email, password }) => {
   }
   const tokens = generateTokens(safeUser)
   await storeRefreshToken(prisma, user.id, tokens.refreshToken)
+
+  // Último ingreso (métricas del equipo). No bloquea el login si falla.
+  try {
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } })
+  } catch (err) {
+    log.warn({ err, userId: user.id }, 'auth.last_login_update_failed')
+  }
+  if (isStaffRole(user.role)) await recordActivity(user.id, 'login')
 
   return { user: safeUser, ...tokens }
 }
@@ -504,5 +514,6 @@ export const changePassword = async (userId, { currentPassword, newPassword }) =
     .catch((err) => log.error({ err, context: 'password_change_notice' }, 'email.background_failed'))
 
   log.info({ userId: user.id }, 'auth.password_changed')
+  if (isStaffRole(user.role)) await recordActivity(user.id, 'password.changed')
   return { message: 'Contraseña actualizada. Inicia sesión de nuevo.' }
 }

@@ -15,6 +15,8 @@ import {
   changePassword,
 } from '../controllers/auth.controller.js'
 import { isAuth } from '../middleware/auth.middleware.js'
+import { acceptInvitation } from '../controllers/staff-invitation.controller.js'
+import { acceptInvitation as acceptInvitationValidator } from '../validators/staff.validator.js'
 import { validate } from '../middleware/validate.js'
 import {
   authLoginLimiter,
@@ -52,6 +54,8 @@ router.get('/verification-status',  isAuth,              checkVerification)
 
 // Recuperación de contraseña por OTP — público, rate-limited
 router.post('/forgot-password',     authIpLimiter, passwordResetRequestLimiter, validate(forgotPasswordValidator), forgotPassword)
+// Invitación al equipo (supervisores/colaboradores): crear la contraseña.
+router.post('/accept-invitation',   passwordResetConfirmLimiter, validate(acceptInvitationValidator), acceptInvitation)
 router.post('/reset-password',      passwordResetConfirmLimiter, validate(resetPasswordValidator),  resetPassword)
 
 // Cambios de la propia cuenta

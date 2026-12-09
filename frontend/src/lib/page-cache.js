@@ -11,7 +11,7 @@
 //
 // Ojo: la Cache API sólo funciona en un dominio propio, no en *.workers.dev.
 
-import { isAdminPath } from './security-headers.js'
+import { isAdminPath, isTeamPath } from './security-headers.js'
 
 export const CACHE_STATUS_HEADER = 'x-kaes-cache'
 // Guarda el Cache-Control original de la página: a la Cache API se le da un
@@ -26,7 +26,7 @@ export const sMaxAge = (cacheControl) => {
 }
 
 export const isCacheableRequest = (request, url) =>
-  request.method === 'GET' && !request.headers.has('range') && !isAdminPath(url.pathname)
+  request.method === 'GET' && !request.headers.has('range') && !isAdminPath(url.pathname) && !isTeamPath(url.pathname)
 
 export const isCacheableResponse = (response) =>
   response.status === 200 &&

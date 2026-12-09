@@ -611,3 +611,29 @@ export const sendAccountSecurityNotice = async ({ name, email }, message) => {
     return false
   }
 }
+
+/** Invitación a un supervisor o colaborador: enlace para crear su contraseña. */
+export const sendStaffInvitation = async ({ name, email, roleLabel }, token) => {
+  try {
+    const url = `${(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/equipo/activar?token=${token}`
+    await emailTransporter.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: email,
+      subject: `Te invitaron al equipo de ${FROM_NAME}`,
+      html: simpleLayout(`
+        <h2 style="color: #333; margin-top: 0;">Bienvenido al equipo</h2>
+        <p>Hola <strong>${escapeHtml(name)}</strong>,</p>
+        <p>Te crearon una cuenta de <strong>${escapeHtml(roleLabel)}</strong> en ${FROM_NAME}. Crea tu contraseña con el botón y después entra con este correo (<strong>${escapeHtml(email)}</strong>).</p>
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${escapeHtml(url)}" style="display: inline-block; background: #1a1a1a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600;">Crear mi contraseña</a>
+        </div>
+        <p style="font-size: 14px;">El enlace expira en <strong>48 horas</strong>. Si no esperabas este correo, ignóralo.</p>
+        <p style="font-size: 12px; color: #999; word-break: break-all;">${escapeHtml(url)}</p>`),
+    })
+    log.info({ to: email }, 'email.staff_invitation_sent')
+    return true
+  } catch (error) {
+    log.error({ err: error, to: email }, 'email.staff_invitation_failed')
+    return false
+  }
+}

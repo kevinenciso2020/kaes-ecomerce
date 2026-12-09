@@ -25,6 +25,9 @@ export const ADMIN_HEADERS = {
 
 export const isAdminPath = (pathname) => pathname === '/admin' || pathname.startsWith('/admin/')
 
+// Portal del equipo (supervisores/colaboradores): tampoco se cachea ni se indexa.
+export const isTeamPath = (pathname) => pathname === '/equipo' || pathname.startsWith('/equipo/')
+
 // Devuelve la respuesta con `headers` aplicadas. Las respuestas que vienen de
 // fetch() o de la Cache API tienen cabeceras inmutables: en ese caso se copia.
 export const withHeaders = (response, headers) => {
@@ -40,4 +43,4 @@ export const withHeaders = (response, headers) => {
 }
 
 export const applySecurityHeaders = (response, pathname) =>
-  withHeaders(response, isAdminPath(pathname) ? { ...SECURITY_HEADERS, ...ADMIN_HEADERS } : SECURITY_HEADERS)
+  withHeaders(response, isAdminPath(pathname) || isTeamPath(pathname) ? { ...SECURITY_HEADERS, ...ADMIN_HEADERS } : SECURITY_HEADERS)

@@ -95,7 +95,7 @@ import ShopLayout from '../layouts/ShopLayout.astro'
       infoEl.innerHTML = `
         <div class="info-row"><span class="info-label">Nombre</span><span>${escapeHtml(user.name)}</span></div>
         <div class="info-row"><span class="info-label">Email</span><span>${escapeHtml(user.email)}</span></div>
-        <div class="info-row"><span class="info-label">Rol</span><span>${user.role === 'SUPER_ADMIN' ? 'Super administrador' : user.role === 'ADMIN' ? 'Administrador' : 'Cliente'}</span></div>
+        <div class="info-row"><span class="info-label">Rol</span><span>${({ SUPER_ADMIN: 'Super administrador', ADMIN: 'Administrador', SUPERVISOR: 'Supervisor', COLLABORATOR: 'Colaborador' })[user.role] || 'Cliente'}</span></div>
       `
     }
 

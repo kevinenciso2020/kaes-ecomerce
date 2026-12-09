@@ -145,6 +145,20 @@ export default function DashboardOverview() {
             </a>
           )}
           {isSuper && (
+            <a href="/admin/supervisores" className="action-card">
+              <span className="action-icon">🧑‍💼</span>
+              <h3>Supervisores</h3>
+              <p>Cuentas, permisos y métricas</p>
+            </a>
+          )}
+          {isSuper && (
+            <a href="/admin/colaboradores" className="action-card">
+              <span className="action-icon">🤝</span>
+              <h3>Colaboradores</h3>
+              <p>Cuentas, permisos y métricas</p>
+            </a>
+          )}
+          {isSuper && (
             <a href="/admin/redes" className="action-card">
               <span className="action-icon">📣</span>
               <h3>Redes sociales</h3>

@@ -1,0 +1,8 @@
+---
+import ShopLayout from '../../layouts/ShopLayout.astro'
+import StaffPortal from '../../components/staff/StaffPortal.jsx'
+---
+
+<ShopLayout title="Panel del equipo">
+  <StaffPortal client:only="react" />
+</ShopLayout>

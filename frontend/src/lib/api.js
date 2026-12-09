@@ -160,6 +160,8 @@ export const api = {
     changeEmail:     (data)  => request('/auth/change-email',     { method: 'POST', body: JSON.stringify(data) }),
     confirmEmailChange: (token) => request('/auth/confirm-email-change', { method: 'POST', body: JSON.stringify({ token }) }),
     changePassword:  (data)  => request('/auth/change-password',  { method: 'POST', body: JSON.stringify(data) }),
+    // Invitación al equipo: crear la contraseña con el token del correo.
+    acceptInvitation: (token, password) => request('/auth/accept-invitation', { method: 'POST', body: JSON.stringify({ token, password }) }),
   },
   products: {
     list:   (params = {}) => request(`/products?${new URLSearchParams(params)}`),
@@ -206,6 +208,15 @@ export const api = {
     social:          ()     => request('/admin/social'),
     // Guarda sólo las redes que vengan (p. ej. { tiktok: 'https://…' }); '' quita la red.
     setSocial:       (links) => request('/admin/social', { method: 'PATCH', body: JSON.stringify(links) }),
+    // Equipo (supervisores y colaboradores) — sólo SUPER_ADMIN.
+    staffList:       (role)  => request(`/admin/staff?role=${encodeURIComponent(role)}`),
+    staffMember:     (id)    => request(`/admin/staff/${encodeURIComponent(id)}`),
+    inviteStaff:     (data)  => request('/admin/staff', { method: 'POST', body: JSON.stringify(data) }),
+    updateStaff:     (id, data) => request(`/admin/staff/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    // duration: { unlimited: true } | { days: n } | { until: ISO }
+    setStaffPermission: (id, permission, active, duration) =>
+      request(`/admin/staff/${encodeURIComponent(id)}/permissions/${encodeURIComponent(permission)}`, { method: 'PUT', body: JSON.stringify({ active, ...(active ? { duration } : {}) }) }),
+    resendStaffInvitation: (id) => request(`/admin/staff/${encodeURIComponent(id)}/resend-invitation`, { method: 'POST' }),
 
     orders:         (params = {}) => request(`/admin/orders?${new URLSearchParams(params)}`),
     orderDetail:    (id)          => request(`/admin/orders/${id}`),
@@ -281,6 +292,34 @@ export const api = {
   },
   contact: {
     send: (data) => request('/contact', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  // Portal del equipo (/equipo). Los métodos de productos se llaman igual que en
+  // api.admin para reutilizar ProductList/ProductFormModal con `client={api.staff}`.
+  staff: {
+    me:             ()            => request('/staff/me'),
+    orders:         (params = {}) => request(`/staff/orders?${new URLSearchParams(params)}`),
+    orderDetail:    (id)          => request(`/staff/orders/${encodeURIComponent(id)}`),
+    updateOrder:    (id, status, note) => request(`/staff/orders/${encodeURIComponent(id)}/status`, { method: 'PUT', body: JSON.stringify({ status, note }) }),
+    products:       (params = {}) => request(`/staff/products?${new URLSearchParams(params)}`),
+    productDetail:  (id)          => request(`/staff/products/${encodeURIComponent(id)}`),
+    updateStock:    (id, data)    => request(`/staff/products/${encodeURIComponent(id)}/stock`, { method: 'PATCH', body: JSON.stringify(data) }),
+    createProduct:  (formData)    => request('/staff/products', { method: 'POST', body: formData, headers: {} }),
+    updateProduct:  (id, formData)=> request(`/staff/products/${encodeURIComponent(id)}`, { method: 'PUT', body: formData, headers: {} }),
+    deleteProductImage: (productId, imageId) => request(`/staff/products/${productId}/images/${imageId}`, { method: 'DELETE' }),
+    setMainImage:   (productId, imageId) => request(`/staff/products/${productId}/images/${imageId}/main`, { method: 'PATCH' }),
+    categories:     ()            => request('/staff/categories'),
+    colors:         ()            => request('/staff/colors'),
+    sizes:          (scale)       => request(`/staff/sizes${scale ? `?scale=${scale}` : ''}`),
+    createCategory: (data)        => request('/staff/categories', { method: 'POST', body: JSON.stringify(data) }),
+    createColor:    (data)        => request('/staff/colors', { method: 'POST', body: JSON.stringify(data) }),
+    tax:            ()            => request('/staff/tax'),
+    messages:       (params = {}) => request(`/staff/messages?${new URLSearchParams(params)}`),
+    markMessageRead:(id, isRead = true) => request(`/staff/messages/${encodeURIComponent(id)}/read`, { method: 'PUT', body: JSON.stringify({ isRead }) }),
+    coupons:        ()            => request('/staff/coupons'),
+    createCoupon:   (data)        => request('/staff/coupons', { method: 'POST', body: JSON.stringify(data) }),
+    sales:          ()            => request('/staff/sales/summary'),
+    team:           ()            => request('/staff/team'),
+    teamMember:     (id)          => request(`/staff/team/${encodeURIComponent(id)}`),
   },
   // Ajustes públicos de la tienda (footer, contacto).
   settings: {
