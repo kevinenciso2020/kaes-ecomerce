@@ -1,6 +1,6 @@
 ---
 // Anuncio "Envíos a todo Colombia" que va justo antes del footer (ver ShopLayout).
-// Sólo HTML y CSS: la "ruta" con el punto dorado y la cinta de ciudades se
+// Sólo HTML y CSS: la "ruta" con el punto rojo y la cinta de ciudades se
 // animan con @keyframes y se detienen con prefers-reduced-motion.
 
 const cities = [
@@ -53,6 +53,8 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
 <style>
   .ship-banner {
     --route-time: 6s;
+    /* Rojo de la marca (mismo del banner del cupón en la home). */
+    --ship-red: #e5202f;
     margin-top: var(--space-16);
     padding-top: var(--space-16);
     border-top: 1px solid var(--color-gray-200);
@@ -90,7 +92,7 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     content: '';
     width: 28px;
     height: 1px;
-    background: var(--color-accent);
+    background: var(--ship-red);
   }
 
   .ship-title {
@@ -106,7 +108,7 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
 
   .ship-title em {
     font-style: italic;
-    color: var(--color-accent-dark);
+    color: var(--ship-red);
   }
 
   .ship-text {
@@ -119,7 +121,7 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
   .ship-text a {
     color: var(--color-black);
     text-decoration: underline;
-    text-decoration-color: var(--color-accent);
+    text-decoration-color: var(--ship-red);
     text-underline-offset: 3px;
     transition: text-decoration-color var(--transition);
   }
@@ -149,7 +151,7 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
   .route-fill {
     position: absolute;
     inset: 0;
-    background: var(--color-accent);
+    background: var(--ship-red);
     transform-origin: left;
     transform: scaleX(0);
     animation: route-fill var(--route-time) ease-in-out infinite;
@@ -163,8 +165,8 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     height: 9px;
     margin-left: -4.5px;
     border-radius: 50%;
-    background: var(--color-accent);
-    box-shadow: 0 0 0 4px rgba(200, 169, 126, 0.22);
+    background: var(--ship-red);
+    box-shadow: 0 0 0 4px rgba(229, 32, 47, 0.18);
     animation: route-dot var(--route-time) ease-in-out infinite;
   }
 
@@ -212,13 +214,13 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
 
   /* Cada parada se enciende cuando el punto pasa por ella (0 %, ~42 %, 75 %). */
   @keyframes stop-1 {
-    0%, 94%  { border-color: var(--color-accent); background: var(--color-accent); }
+    0%, 94%  { border-color: var(--ship-red); background: var(--ship-red); }
     100%     { border-color: var(--color-gray-300); background: var(--color-white); }
   }
 
   @keyframes stop-2 {
     0%, 40%  { border-color: var(--color-gray-300); background: var(--color-white); }
-    44%, 94% { border-color: var(--color-accent); background: var(--color-accent); }
+    44%, 94% { border-color: var(--ship-red); background: var(--ship-red); }
     100%     { border-color: var(--color-gray-300); background: var(--color-white); }
   }
 
@@ -266,8 +268,8 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     height: 4px;
     margin: 0 var(--space-6);
     border-radius: 50%;
-    background: var(--color-accent);
-    opacity: 0.6;
+    background: var(--ship-red);
+    opacity: 0.7;
   }
 
   @keyframes cities {
@@ -280,6 +282,6 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     .stop-mark,
     .cities-track { animation: none; }
     .route-fill { transform: scaleX(1); }
-    .stop-mark { border-color: var(--color-accent); background: var(--color-accent); }
+    .stop-mark { border-color: var(--ship-red); background: var(--ship-red); }
   }
 </style>
