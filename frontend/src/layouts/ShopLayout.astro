@@ -2,6 +2,7 @@
 import BaseLayout from './BaseLayout.astro'
 import Header from '../components/ui/Header.astro'
 import Footer from '../components/ui/Footer.astro'
+import ShippingBanner from '../components/sections/ShippingBanner.astro'
 import '../styles/components.css'
 
 interface Props {
@@ -11,9 +12,16 @@ interface Props {
   type?:       'website' | 'product'
   noindex?:    boolean
   jsonLd?:     Record<string, unknown>
+  hideShippingBanner?: boolean
 }
 
-const { title, description, image, type, noindex, jsonLd } = Astro.props
+const { title, description, image, type, noindex, jsonLd, hideShippingBanner } = Astro.props
+
+// El anuncio de envíos sólo va en páginas de tienda: no en el pago ni en paneles internos.
+const SIN_ANUNCIO = ['/admin', '/equipo', '/checkout', '/auth']
+const path = Astro.url.pathname
+const showShippingBanner =
+  !hideShippingBanner && !SIN_ANUNCIO.some((p) => path === p || path.startsWith(`${p}/`))
 ---
 
 <BaseLayout title={title} description={description} image={image} type={type} noindex={noindex} jsonLd={jsonLd}>
@@ -21,5 +29,6 @@ const { title, description, image, type, noindex, jsonLd } = Astro.props
   <main id="main-content" class="main-content">
     <slot />
   </main>
+  {showShippingBanner && <ShippingBanner />}
   <Footer />
 </BaseLayout>
