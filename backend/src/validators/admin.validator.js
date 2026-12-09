@@ -11,7 +11,7 @@ export const createDiscount = [
     .isIn(['PERCENTAGE', 'FIXED']).withMessage('Tipo de descuento inválido'),
   body('value')
     .notEmpty().withMessage('El valor del descuento es requerido')
-    .isFloat({ min: 0 }).withMessage('El valor debe ser un número positivo'),
+    .isFloat({ min: 0, max: 99999999 }).withMessage('El valor debe estar entre 0 y 99.999.999'),
   body('startsAt')
     .optional()
     .isISO8601().withMessage('La fecha de inicio debe ser una fecha válida (ISO 8601)'),
@@ -34,7 +34,7 @@ export const updateDiscount = [
   param('id').trim().notEmpty().withMessage('ID de descuento inválido'),
   body('name').optional().trim().isLength({ min: 2, max: 100 }).withMessage('El nombre debe tener entre 2 y 100 caracteres'),
   body('type').optional().trim().isIn(['PERCENTAGE', 'FIXED']).withMessage('Tipo de descuento inválido'),
-  body('value').optional().isFloat({ min: 0 }).withMessage('El valor debe ser un número positivo'),
+  body('value').optional().isFloat({ min: 0, max: 99999999 }).withMessage('El valor debe estar entre 0 y 99.999.999'),
   body('startsAt').optional({ nullable: true, values: 'falsy' }).isISO8601().withMessage('La fecha de inicio debe ser una fecha válida (ISO 8601)'),
   body('endsAt').optional({ nullable: true, values: 'falsy' }).isISO8601().withMessage('La fecha de fin debe ser una fecha válida (ISO 8601)'),
   body('isActive').optional().isBoolean().withMessage('isActive debe ser true o false'),
@@ -57,18 +57,18 @@ export const createCoupon = [
     .isIn(['PERCENTAGE', 'FIXED']).withMessage('Tipo de cupón inválido'),
   body('value')
     .notEmpty().withMessage('El valor del cupón es requerido')
-    .isFloat({ min: 0 }).withMessage('El valor debe ser un número positivo'),
+    .isFloat({ min: 0, max: 99999999 }).withMessage('El valor debe estar entre 0 y 99.999.999'),
   body('minPurchase')
-    .optional()
-    .isFloat({ min: 0 }).withMessage('La compra mínima debe ser un número positivo'),
+    .optional({ values: 'falsy' })
+    .isFloat({ min: 0, max: 99999999 }).withMessage('La compra mínima debe estar entre 0 y 99.999.999'),
   body('maxUses')
-    .optional()
-    .isInt({ min: 1 }).withMessage('El número máximo de usos debe ser un entero positivo'),
+    .optional({ values: 'falsy' })
+    .isInt({ min: 1, max: 1000000 }).withMessage('Usos máximos debe ser un número entre 1 y 1.000.000. Déjalo vacío para usos ilimitados'),
   body('startsAt')
-    .optional()
+    .optional({ values: 'falsy' })
     .isISO8601().withMessage('La fecha de inicio debe ser una fecha válida (ISO 8601)'),
   body('endsAt')
-    .optional()
+    .optional({ values: 'falsy' })
     .isISO8601().withMessage('La fecha de fin debe ser una fecha válida (ISO 8601)'),
   body('firstPurchaseOnly')
     .optional()
@@ -95,18 +95,18 @@ export const updateCoupon = [
     .isIn(['PERCENTAGE', 'FIXED']).withMessage('Tipo de cupón inválido'),
   body('value')
     .optional()
-    .isFloat({ min: 0 }).withMessage('El valor debe ser un número positivo'),
+    .isFloat({ min: 0, max: 99999999 }).withMessage('El valor debe estar entre 0 y 99.999.999'),
   body('minPurchase')
-    .optional({ nullable: true })
-    .isFloat({ min: 0 }).withMessage('La compra mínima debe ser un número positivo'),
+    .optional({ values: 'falsy' })
+    .isFloat({ min: 0, max: 99999999 }).withMessage('La compra mínima debe estar entre 0 y 99.999.999'),
   body('maxUses')
-    .optional({ nullable: true })
-    .isInt({ min: 1 }).withMessage('El número máximo de usos debe ser un entero positivo'),
+    .optional({ values: 'falsy' })
+    .isInt({ min: 1, max: 1000000 }).withMessage('Usos máximos debe ser un número entre 1 y 1.000.000. Déjalo vacío para usos ilimitados'),
   body('startsAt')
-    .optional({ nullable: true })
+    .optional({ values: 'falsy' })
     .isISO8601().withMessage('La fecha de inicio debe ser una fecha válida (ISO 8601)'),
   body('endsAt')
-    .optional({ nullable: true })
+    .optional({ values: 'falsy' })
     .isISO8601().withMessage('La fecha de fin debe ser una fecha válida (ISO 8601)'),
   body('isActive')
     .optional()
