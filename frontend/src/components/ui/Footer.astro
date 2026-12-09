@@ -24,15 +24,15 @@ const socials = [
 
 const visibleSocials = socials.filter((s) => s.href && !s.href.startsWith('['))
 
-// Medios que acepta Mercado Pago en Colombia (logos en public/pagos/)
+// Medios que acepta Mercado Pago en Colombia (logos oficiales en public/pagos/)
 const paymentMethods = [
-  { key: 'visa', label: 'Visa' },
-  { key: 'mastercard', label: 'Mastercard' },
-  { key: 'amex', label: 'American Express' },
-  { key: 'diners', label: 'Diners Club' },
-  { key: 'pse', label: 'PSE' },
-  { key: 'efecty', label: 'Efecty' },
-  { key: 'mercadopago', label: 'Mercado Pago' },
+  { file: 'visa.svg', label: 'Visa' },
+  { file: 'mastercard.svg', label: 'Mastercard' },
+  { file: 'amex.svg', label: 'American Express' },
+  { file: 'diners.svg', label: 'Diners Club' },
+  { file: 'pse.png', label: 'PSE' },
+  { file: 'efecty.svg', label: 'Efecty' },
+  { file: 'mercadopago.svg', label: 'Mercado Pago' },
 ]
 ---
 
@@ -89,7 +89,7 @@ const paymentMethods = [
       <ul aria-label="Medios de pago aceptados">
         {paymentMethods.map((m) => (
           <li title={m.label}>
-            <img src={`/pagos/${m.key}.svg`} alt={m.label} width="32" height="20" loading="lazy" decoding="async" />
+            <img src={`/pagos/${m.file}`} alt={m.label} width="32" height="20" loading="lazy" decoding="async" />
           </li>
         ))}
       </ul>
