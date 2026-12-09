@@ -19,6 +19,7 @@ const WEBHOOK_PATHS = [
   '/api/v1/payments/webhook',
   '/api/v1/payments/wompi/webhook',
   '/api/v1/payments/addi/callback',
+  '/api/v1/shipping/webhooks/envia',
 ]
 
 export const isWebhookPath = (path) => WEBHOOK_PATHS.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`))

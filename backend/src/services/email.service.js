@@ -637,3 +637,59 @@ export const sendStaffInvitation = async ({ name, email, roleLabel }, token) => 
     return false
   }
 }
+
+/**
+ * "Tu pedido va en camino": transportadora, guía y enlace para seguirlo.
+ * Se envía una vez, cuando la orden pasa a SHIPPED.
+ */
+export const sendOrderShipped = async (orderId) => {
+  try {
+    const order = withGuestCustomer(await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        user: { select: { name: true, email: true } },
+        carrier: { select: { name: true, trackingUrl: true } },
+      },
+    }))
+    if (!order?.user?.email) return false
+
+    const orderNumber = order.id.slice(-8).toUpperCase()
+    const base = (process.env.FRONTEND_URL || '').replace(/\/$/, '')
+    const orderLink = order.userId ? `${base}/perfil/ordenes/${encodeURIComponent(order.id)}` : guestOrderLink(order.id)
+    const tpl = order.carrier?.trackingUrl
+    const carrierLink = tpl && order.trackingNumber
+      ? (tpl.includes('{guia}') ? tpl.replaceAll('{guia}', encodeURIComponent(order.trackingNumber)) : tpl)
+      : null
+    const eta = order.estimatedDeliveryAt
+      ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }).format(order.estimatedDeliveryAt)
+      : null
+
+    const guide = order.trackingNumber
+      ? `<p style="margin: 16px 0; padding: 16px; background: #fafafa; border-left: 3px solid #e5202f;">
+           Transportadora: <strong>${escapeHtml(order.carrier?.name || '—')}</strong><br>
+           Número de guía: <strong style="font-size: 18px; color: #1a1a1a; letter-spacing: 1px;">${escapeHtml(order.trackingNumber)}</strong>
+           ${eta ? `<br>Entrega estimada: <strong>${escapeHtml(eta)}</strong>` : ''}
+         </p>`
+      : (order.carrier?.name ? `<p>Lo lleva: <strong>${escapeHtml(order.carrier.name)}</strong>.</p>` : '')
+
+    await emailTransporter.sendMail({
+      from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+      to: order.user.email,
+      subject: `Tu pedido #${orderNumber} va en camino - ${FROM_NAME}`,
+      html: simpleLayout(`
+        <h2 style="color: #1a1a1a; margin-top: 0;">¡Tu pedido va en camino!</h2>
+        <p>Hola <strong>${escapeHtml(order.user.name || '')}</strong>, despachamos tu pedido #${orderNumber}.</p>
+        ${guide}
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(orderLink)}" style="background: #1a1a1a; color: #fff; padding: 12px 20px; border-radius: 6px; text-decoration: none; display: inline-block;">Seguir mi pedido</a>
+        </p>
+        ${carrierLink ? `<p>También puedes rastrearlo en la página de la transportadora: <a href="${escapeHtml(carrierLink)}">${escapeHtml(carrierLink)}</a></p>` : ''}
+        <p>Si tienes dudas, responde este correo.</p>`),
+    })
+    log.info({ orderId, to: order.user.email }, 'email.order_shipped_sent')
+    return true
+  } catch (error) {
+    log.error({ err: error, orderId }, 'email.order_shipped_failed')
+    return false
+  }
+}

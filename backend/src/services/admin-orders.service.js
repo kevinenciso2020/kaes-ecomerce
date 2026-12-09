@@ -30,6 +30,8 @@ const ORDER_INCLUDE = {
     orderBy: { createdAt: 'asc' },
     include: { changedBy: { select: { id: true, name: true, email: true, role: true } } },
   },
+  carrier: true,
+  shipmentEvents: { orderBy: { occurredAt: 'desc' } },
 }
 
 // Orden para el admin: datos del invitado + ganancia calculada.
@@ -57,6 +59,7 @@ const buildListWhere = ({ status, statusIn, userId, dateFrom, dateTo, search, ne
       { guestEmail: { contains: search, mode: 'insensitive' } },
       { guestName:  { contains: search, mode: 'insensitive' } },
       { notes: { contains: search, mode: 'insensitive' } },
+      { trackingNumber: { contains: search, mode: 'insensitive' } },
     ]
   }
 
@@ -186,6 +189,14 @@ export const updateOrderStatus = async (orderId, toStatus, { changedById, note }
 
     if (toStatus === 'CANCELLED' || toStatus === 'REFUNDED' || toStatus === 'DELIVERED') {
       data.needsReview = false
+    }
+
+    // Fechas del envío para el rastreo del cliente (si la guía no las puso ya).
+    if (toStatus === 'SHIPPED' && !order.shippedAt) data.shippedAt = new Date()
+    if (toStatus === 'DELIVERED') {
+      data.deliveredAt = order.deliveredAt ?? new Date()
+      data.shipmentStatus = 'DELIVERED'
+      if (!order.shippedAt) data.shippedAt = data.deliveredAt
     }
 
     await tx.order.update({ where: { id: orderId }, data })

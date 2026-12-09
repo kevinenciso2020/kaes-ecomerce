@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js'
+import { CUSTOMER_TRACKING_INCLUDE, withCustomerTracking } from './shipping.service.js'
 import { buildQuote } from './pricing.service.js'
 import { computeNitDv } from './einvoice/nit.js'
 import { signGuestToken, withGuestCustomer } from './guest.service.js'
@@ -167,10 +168,11 @@ export const getGuestOrderById = async (orderId) => {
       items:   { include: { product: { include: { images: true } } } },
       payment: true,
       electronicDocuments: { where: { status: 'ACCEPTED' }, select: { type: true, fullNumber: true } },
+      ...CUSTOMER_TRACKING_INCLUDE,
     },
   })
   if (!order) throw Object.assign(new Error('Orden no encontrada'), { status: 404 })
-  return withGuestCustomer(order)
+  return withCustomerTracking(withGuestCustomer(order))
 }
 
 export const getOrders = async (userId) => {
@@ -193,6 +195,8 @@ export const getOrderById = async (userId, orderId) => {
       shippingAddress: true,
       // Solo documentos validados por la DIAN (para el botón "Descargar factura").
       electronicDocuments: { where: { status: 'ACCEPTED' }, select: { type: true, fullNumber: true } },
+      // Envío: transportadora, guía y novedades (ver shipping.service.js).
+      ...CUSTOMER_TRACKING_INCLUDE,
     },
   })
 
@@ -202,5 +206,5 @@ export const getOrderById = async (userId, orderId) => {
     throw err
   }
 
-  return order
+  return withCustomerTracking(order)
 }

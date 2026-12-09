@@ -127,6 +127,11 @@ export default function DashboardOverview() {
             <h3>Órdenes</h3>
             <p>Gestionar pedidos</p>
           </a>
+          <a href="/admin/envios" className="action-card">
+            <span className="action-icon">🚚</span>
+            <h3>Envíos</h3>
+            <p>Despachos, guías y rastreo</p>
+          </a>
           <a href="/admin/descuentos" className="action-card">
             <span className="action-icon">🏷️</span>
             <h3>Descuentos</h3>

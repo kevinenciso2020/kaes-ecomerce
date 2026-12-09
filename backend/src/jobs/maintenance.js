@@ -4,6 +4,7 @@ import { captureError } from '../config/sentry.js'
 import { checkTaxRate } from '../services/tax-check.service.js'
 import { expireStaleOrders, purgeAbandonedOrders } from '../services/payment.service.js'
 import { processPending as processPendingEinvoices } from '../services/einvoice/einvoice.service.js'
+import { syncActiveShipments } from '../services/shipping.service.js'
 
 const log = logger.child({ component: 'maintenance' })
 
@@ -54,6 +55,16 @@ export const runMaintenance = async () => {
   } catch (err) {
     log.error({ err }, 'maintenance.einvoice_failed')
     captureError(err, { job: 'maintenance', step: 'einvoice' })
+  }
+
+  // Rastreo de Envia.com (sin efecto si no está configurado): respaldo por si un
+  // webhook no llegó. Cada envío se consulta como mucho cada 2 horas.
+  try {
+    const result = await syncActiveShipments()
+    if (result.checked) log.info(result, 'maintenance.shipping_sync_done')
+  } catch (err) {
+    log.error({ err }, 'maintenance.shipping_sync_failed')
+    captureError(err, { job: 'maintenance', step: 'shipping-sync' })
   }
 }
 

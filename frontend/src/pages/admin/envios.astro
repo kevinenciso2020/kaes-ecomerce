@@ -1,0 +1,9 @@
+---
+import ShopLayout from '../../layouts/ShopLayout.astro'
+import ShippingAdmin from '../../components/admin/ShippingAdmin.jsx'
+import '../../styles/admin.css'
+---
+
+<ShopLayout title="Admin - Envíos y rastreo">
+  <ShippingAdmin client:only="react" />
+</ShopLayout>
