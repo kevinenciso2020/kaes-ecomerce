@@ -493,6 +493,20 @@ enum DiscountType {
   FIXED
 }
 
+/// Enlaces a las redes sociales de la tienda (footer y contacto). Una sola fila (id = 1).
+/// null = la red no se muestra.
+model SocialSetting {
+  id          Int      @id @default(1)
+  instagram   String?
+  facebook    String?
+  tiktok      String?
+  x           String?
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+
+  @@map("social_settings")
+}
+
 /// Configuración global del IVA. Una sola fila (id = 1).
 model TaxSetting {
   id              Int       @id @default(1)

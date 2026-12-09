@@ -56,6 +56,8 @@ import { isAuth, isAdmin } from '../middleware/auth.middleware.js'
 import { canManageAdmins, authorizeRole } from '../middleware/authorization.middleware.js'
 import * as Tax from '../controllers/tax.controller.js'
 import { updateTaxRate } from '../validators/tax.validator.js'
+import * as Social from '../controllers/social.controller.js'
+import { updateSocialLinks } from '../validators/social.validator.js'
 
 const router = Router()
 
@@ -100,6 +102,12 @@ router.get ('/tax',               Tax.getTax)
 router.put ('/tax',               authorizeRole('SUPER_ADMIN'), validate(updateTaxRate), Tax.updateRate)
 router.post('/tax/apply-pending', authorizeRole('SUPER_ADMIN'), Tax.applyPending)
 router.post('/tax/check',         authorizeRole('SUPER_ADMIN'), Tax.checkNow)
+
+// ─────────────────────────────────────────
+// Redes sociales — enlaces del footer y de contacto (los cambia el SUPER_ADMIN)
+// ─────────────────────────────────────────
+router.get  ('/social', Social.getLinks)
+router.patch('/social', authorizeRole('SUPER_ADMIN'), validate(updateSocialLinks), Social.updateLinks)
 
 // ─────────────────────────────────────────
 // Products — CRUD admin

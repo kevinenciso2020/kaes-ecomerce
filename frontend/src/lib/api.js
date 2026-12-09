@@ -203,6 +203,9 @@ export const api = {
     setTaxRate:      (rate) => request('/admin/tax', { method: 'PUT', body: JSON.stringify({ rate }) }),
     applyPendingTax: ()     => request('/admin/tax/apply-pending', { method: 'POST' }),
     checkTax:        ()     => request('/admin/tax/check', { method: 'POST' }),
+    social:          ()     => request('/admin/social'),
+    // Guarda sólo las redes que vengan (p. ej. { tiktok: 'https://…' }); '' quita la red.
+    setSocial:       (links) => request('/admin/social', { method: 'PATCH', body: JSON.stringify(links) }),
 
     orders:         (params = {}) => request(`/admin/orders?${new URLSearchParams(params)}`),
     orderDetail:    (id)          => request(`/admin/orders/${id}`),
@@ -278,6 +281,10 @@ export const api = {
   },
   contact: {
     send: (data) => request('/contact', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  // Ajustes públicos de la tienda (footer, contacto).
+  settings: {
+    social: (options = {}) => request('/settings/social', options),
   },
   // Catálogo canónico — público (sin auth), usado por la tienda.
   // Equivale a `api.admin.colors()` / `api.admin.sizes()` pero accesible

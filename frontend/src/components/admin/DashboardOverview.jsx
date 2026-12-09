@@ -144,6 +144,13 @@ export default function DashboardOverview() {
               <p>Tasa e impuestos</p>
             </a>
           )}
+          {isSuper && (
+            <a href="/admin/redes" className="action-card">
+              <span className="action-icon">📣</span>
+              <h3>Redes sociales</h3>
+              <p>Instagram, Facebook, TikTok y X</p>
+            </a>
+          )}
         </div>
       </section>
 
