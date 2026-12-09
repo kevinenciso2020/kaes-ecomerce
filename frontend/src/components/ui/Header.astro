@@ -1,11 +1,12 @@
 ---
 import Icon from './Icon.astro'
+import BrandLogo from './BrandLogo.astro'
 ---
 
 <header class="header">
   <div class="header-inner">
 
-    <a href="/" class="logo" aria-label="Kaes - Inicio">KAES</a>
+    <a href="/" class="logo" aria-label="Kaes - Inicio"><BrandLogo id="header" /></a>
 
     <nav class="nav-desktop" aria-label="Navegación principal">
       <a href="/productos" class="nav-link">Colección</a>
@@ -67,7 +68,7 @@ import Icon from './Icon.astro'
   inert
 >
   <div class="drawer-header">
-    <span class="drawer-logo">KAES</span>
+    <span class="drawer-logo" role="img" aria-label="Kaes"><BrandLogo id="drawer" /></span>
     <button
       class="icon-btn"
       id="menu-close-btn"
@@ -326,7 +327,7 @@ import Icon from './Icon.astro'
     gap:             0.75rem;
   }
 
-  /* Una sola fila: KAES | buscador | acciones */
+  /* Una sola fila: logo | buscador | acciones */
   .header-search {
     flex:        1;
     min-width:   0;
@@ -366,12 +367,12 @@ import Icon from './Icon.astro'
   }
   .header-search-input::-webkit-search-cancel-button { filter: invert(1); }
 
+  /* Alto fijo: el ancho del logo sale de su proporción (≈3,9:1) */
   .logo {
-    font-size:      1rem;
-    font-weight:    700;
-    letter-spacing: 0.2em;
-    color:          var(--color-white);
-    text-transform: uppercase;
+    display:     flex;
+    align-items: center;
+    flex-shrink: 0;
+    height:      34px;
   }
 
   .nav-desktop {
@@ -593,9 +594,8 @@ import Icon from './Icon.astro'
     margin-bottom:   1.5rem;
   }
   .drawer-logo {
-    font-weight:    700;
-    letter-spacing: 0.2em;
-    font-size:      1rem;
+    display: flex;
+    height:  30px;
   }
 
   .drawer-nav {
@@ -662,7 +662,7 @@ import Icon from './Icon.astro'
   }
 
   @media (max-width: 480px) {
-    .logo { font-size: 0.85rem; }
+    .logo { height: 26px; }
     .header-inner { gap: 0.5rem; }
   }
 
