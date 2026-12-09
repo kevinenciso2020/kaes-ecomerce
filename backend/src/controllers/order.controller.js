@@ -3,7 +3,8 @@ import { getCustomerInvoicePdf, getGuestInvoicePdf as getGuestInvoicePdfService 
 
 export const quoteOrder = async (req, res, next) => {
   try {
-    const quote = await OrderService.quoteOrder(req.body)
+    const customer = req.user ? { userId: req.user.id, email: req.user.email } : (req.body.email ? { email: req.body.email } : null)
+    const quote = await OrderService.quoteOrder(req.body, customer)
     res.json(quote)
   } catch (err) { next(err) }
 }

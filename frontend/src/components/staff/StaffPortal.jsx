@@ -4,6 +4,7 @@ import { isAdminRole, isStaffRole } from '../../lib/roles.js'
 import { permissionStatusText, SWITCH_CSS } from '../../lib/staff.js'
 import ProductList from '../admin/ProductList.jsx'
 import StaffOrders from './StaffOrders.jsx'
+import StaffShipping from './StaffShipping.jsx'
 import StaffStock from './StaffStock.jsx'
 import StaffMessages from './StaffMessages.jsx'
 import StaffCoupons from './StaffCoupons.jsx'
@@ -15,6 +16,7 @@ import StaffAccount from './StaffAccount.jsx'
 const TABS = [
   { key: 'inicio',    label: 'Inicio',        perms: null },
   { key: 'pedidos',   label: 'Pedidos',       perms: ['orders.manage', 'orders.prepare'] },
+  { key: 'envios',    label: 'Envíos',        perms: ['orders.manage', 'orders.prepare'] },
   { key: 'productos', label: 'Productos',     perms: ['products.manage', 'stock.update', 'products.view'] },
   { key: 'mensajes',  label: 'Mensajes',      perms: ['messages.read'] },
   { key: 'cupones',   label: 'Cupones',       perms: ['coupons.create'] },
@@ -115,6 +117,7 @@ export default function StaffPortal() {
 
       {current === 'inicio' && <StaffHome me={me} visible={visible} go={go} />}
       {current === 'pedidos' && <StaffOrders canManage={can('orders.manage')} {...common} />}
+      {current === 'envios' && <StaffShipping canManage={can('orders.manage')} {...common} />}
       {current === 'productos' && (can('products.manage')
         ? <ProductList client={api.staff} staffMode />
         : <StaffStock canEdit={can('stock.update')} {...common} />)}

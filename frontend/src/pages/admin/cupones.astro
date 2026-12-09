@@ -95,6 +95,11 @@ import '../../styles/admin.css'
           </div>
         </div>
 
+        <label class="coupon-first" style="display:flex;gap:.5rem;align-items:flex-start;margin:.25rem 0 1rem;font-size:.9rem;cursor:pointer;">
+          <input type="checkbox" id="coupon-first" style="margin-top:.2rem;" />
+          <span><strong>Solo primera compra</strong><br /><small style="color:#666;">Vale una sola vez por cuenta o correo, y solo si nunca ha comprado en la tienda.</small></span>
+        </label>
+
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" id="cancel-coupon-btn">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar</button>
@@ -172,7 +177,7 @@ import '../../styles/admin.css'
 
       return (
         '<tr>' +
-          '<td><code class="coupon-code">' + code + '</code></td>' +
+          '<td><code class="coupon-code">' + code + '</code>' + (c.firstPurchaseOnly ? '<br><small>1.ª compra</small>' : '') + '</td>' +
           '<td>' + (c.type === 'PERCENTAGE' ? 'Porcentaje' : 'Valor fijo') + '</td>' +
           '<td>' + valueDisplay + '</td>' +
           '<td>' + minDisplay + '</td>' +
@@ -232,6 +237,7 @@ import '../../styles/admin.css'
     document.getElementById('coupon-max').value = c.maxUses || ''
     document.getElementById('coupon-start').value = c.startsAt ? c.startsAt.split('T')[0] : ''
     document.getElementById('coupon-end').value   = c.endsAt   ? c.endsAt.split('T')[0]   : ''
+    document.getElementById('coupon-first').checked = Boolean(c.firstPurchaseOnly)
 
     document.getElementById('coupon-modal').style.display = 'flex'
   }
@@ -252,6 +258,7 @@ import '../../styles/admin.css'
       maxUses:     document.getElementById('coupon-max').value || null,
       startsAt:    document.getElementById('coupon-start').value || null,
       endsAt:      document.getElementById('coupon-end').value   || null,
+      firstPurchaseOnly: document.getElementById('coupon-first').checked,
     }
 
     try {

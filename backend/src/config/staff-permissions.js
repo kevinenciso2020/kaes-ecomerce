@@ -24,8 +24,8 @@ const P = STAFF_PERMISSIONS
 
 /** Etiqueta y descripción para el admin y el portal. */
 export const STAFF_PERMISSION_INFO = {
-  [P.ORDERS_MANAGE]:   { label: 'Pedidos', description: 'Ver todos los pedidos y pasarlos a Preparando, Enviado o Entregado. No confirma pagos, no cancela ni reembolsa.' },
-  [P.ORDERS_PREPARE]:  { label: 'Preparar pedidos', description: 'Ver los pedidos pagados y marcarlos como Preparando o Enviado (con número de guía).' },
+  [P.ORDERS_MANAGE]:   { label: 'Pedidos', description: 'Ver todos los pedidos, pasarlos a Preparando, Enviado o Entregado, y despacharlos con número de guía y novedades de envío. No confirma pagos, no cancela ni reembolsa.' },
+  [P.ORDERS_PREPARE]:  { label: 'Preparar pedidos', description: 'Ver los pedidos pagados, marcarlos como Preparando y despacharlos con número de guía y novedades de envío (no los marca como entregados).' },
   [P.PRODUCTS_MANAGE]: { label: 'Productos y stock', description: 'Crear y editar productos, fotos, tallas y existencias. No ve el costo.' },
   [P.STOCK_UPDATE]:    { label: 'Actualizar stock', description: 'Cambiar las existencias de productos y tallas, sin tocar precios.' },
   [P.PRODUCTS_VIEW]:   { label: 'Ver productos', description: 'Consultar el catálogo y las existencias, sin editar.' },

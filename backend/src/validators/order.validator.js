@@ -145,6 +145,12 @@ export const quoteOrder = [
     .optional({ nullable: true })
     .trim()
     .isLength({ max: 50 }).withMessage('El código del cupón no puede superar los 50 caracteres'),
+  // Correo del invitado (opcional): valida los cupones de primera compra antes de pagar.
+  body('email')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isEmail().withMessage('Correo inválido')
+    .isLength({ max: 254 }),
 ]
 
 export const getOrderById = [

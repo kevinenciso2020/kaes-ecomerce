@@ -122,3 +122,21 @@ describe('validateCoupon', () => {
     expect(prisma.coupon.findFirst).not.toHaveBeenCalled()
   })
 })
+describe('validateCoupon — primera compra', () => {
+  it('sin datos del cliente (cotización anónima) lo acepta marcado y no consulta pedidos', async () => {
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ firstPurchaseOnly: true }))
+    prisma.order = { findFirst: vi.fn() }
+    const r = await validateCoupon('TRINITY', 100000)
+    expect(r.valid).toBe(true)
+    expect(r.coupon.firstPurchaseOnly).toBe(true)
+    expect(prisma.order.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('con una compra pagada previa lo rechaza', async () => {
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ firstPurchaseOnly: true }))
+    prisma.order = { findFirst: vi.fn().mockResolvedValue({ id: 'o1' }) }
+    const r = await validateCoupon('TRINITY', 100000, prisma, { userId: 'u1', email: 'a@b.co' })
+    expect(r).toMatchObject({ valid: false, error: 'Este cupón es solo para tu primera compra' })
+    expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ paidAt: { not: null } }) }))
+  })
+})

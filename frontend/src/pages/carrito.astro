@@ -191,7 +191,7 @@ import Icon from '../components/ui/Icon.astro'
         ? `${coupon.value}%`
         : `$${Number(coupon.discount).toLocaleString('es-CO')}`
 
-      showCouponMessage(`Cupón aplicado: -${discountFormatted}`, 'success')
+      showCouponMessage(`Cupón aplicado: -${discountFormatted}${coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''}`, 'success')
 
       const newTotal = subtotal - coupon.discount
       const totalEl = document.getElementById('summary-total')

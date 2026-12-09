@@ -5,6 +5,9 @@ import * as AdminService from '../services/admin.service.js'
 import * as Contact from '../services/contact.service.js'
 import * as Dashboard from '../services/dashboard.service.js'
 import { getCurrentRate } from '../services/tax-settings.service.js'
+import * as Shipping from '../services/shipping.service.js'
+import { isEnviaConfigured } from '../config/envia.js'
+import { sendOrderShipped } from '../services/email.service.js'
 import {
   STAFF_PERMISSIONS as P, STAFF_ORDER_TARGETS, PREPARE_VISIBLE_STATUSES,
 } from '../config/staff-permissions.js'
@@ -66,8 +69,75 @@ export const updateOrderStatus = async (req, res, next) => {
     const order = await AdminOrders.updateOrderStatus(req.params.id, target, { changedById: req.user.id, note: req.body.note })
     if (order.changed) {
       await activity(req, 'order.status_changed', { entityType: 'order', entityId: order.id, meta: { from: before.status, to: target, note: req.body.note || null } })
+      if (target === 'SHIPPED') notifyShipped(req, order.id)
     }
     res.json(presentOrder(order))
+  } catch (err) { next(err) }
+}
+
+// ── Envíos ──────────────────────────────────────────
+// Con «Pedidos» o «Preparar pedidos»: despachar con guía, agregar novedades y
+// consultar Envia. Las transportadoras y las integraciones las configura el admin.
+
+const notifyShipped = (req, orderId) => {
+  Promise.resolve().then(() => sendOrderShipped(orderId))
+    .catch((err) => req.log?.error({ err, orderId }, 'email.order_shipped_failed'))
+}
+
+export const shippingOverview = async (req, res, next) => {
+  try {
+    res.json({
+      carriers: await Shipping.listCarriers({ activeOnly: true }),
+      integrations: { envia: { configured: isEnviaConfigured() } },
+    })
+  } catch (err) { next(err) }
+}
+
+export const shippingBoard = async (req, res, next) => {
+  try {
+    // «Preparar pedidos» no ve los entregados (igual que en la lista de pedidos).
+    if (prepareOnly(req) && req.query.view === 'delivered') throw httpError(403, 'No tienes acceso a los pedidos entregados.')
+    const result = await Shipping.listShipmentBoard(req.query)
+    if (prepareOnly(req)) delete result.counts.delivered
+    res.json(result)
+  } catch (err) { next(err) }
+}
+
+export const setShipment = async (req, res, next) => {
+  try {
+    await loadVisibleOrder(req)
+    const { order, shippedNow } = await Shipping.setShipment(req.params.id, req.body, { userId: req.user.id })
+    await activity(req, 'shipment.updated', {
+      entityType: 'order', entityId: order.id,
+      meta: { carrier: order.carrierCode, trackingNumber: order.trackingNumber, shipped: shippedNow },
+    })
+    if (shippedNow) notifyShipped(req, order.id)
+    res.json(presentOrder(order))
+  } catch (err) { next(err) }
+}
+
+export const addShipmentEvent = async (req, res, next) => {
+  try {
+    // Marcar «Entregado» cierra el pedido: sólo con el permiso «Pedidos».
+    if (req.body.status === 'DELIVERED' && !has(req, P.ORDERS_MANAGE)) {
+      throw httpError(403, 'Marcar un envío como entregado requiere el permiso «Pedidos». Pídeselo al administrador.')
+    }
+    await loadVisibleOrder(req)
+    const { order, shippedNow } = await Shipping.addShipmentEvent(req.params.id, req.body, { userId: req.user.id })
+    await activity(req, 'shipment.event_added', {
+      entityType: 'order', entityId: order.id, meta: { status: req.body.status, location: req.body.location || null },
+    })
+    if (shippedNow) notifyShipped(req, order.id)
+    res.json(presentOrder(order))
+  } catch (err) { next(err) }
+}
+
+export const syncShipment = async (req, res, next) => {
+  try {
+    await loadVisibleOrder(req)
+    const result = await Shipping.syncShipment(req.params.id)
+    if (result.shippedNow) notifyShipped(req, req.params.id)
+    res.json(result)
   } catch (err) { next(err) }
 }
 

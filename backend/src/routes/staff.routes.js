@@ -16,6 +16,7 @@ import {
 } from '../validators/admin-products.validator.js'
 import { createCoupon as createCouponValidator } from '../validators/admin.validator.js'
 import { catalogSizes } from '../validators/dashboard.validator.js'
+import * as ShippingValidators from '../validators/shipping.validator.js'
 
 /**
  * Portal del equipo (/equipo): supervisores y colaboradores. Cada ruta exige un
@@ -33,6 +34,13 @@ const ORDERS = [P.ORDERS_MANAGE, P.ORDERS_PREPARE]
 router.get('/orders',            can(...ORDERS), validate(staffListOrders),  Staff.listOrders)
 router.get('/orders/:id',        can(...ORDERS), validate(getStaff),         Staff.getOrder)
 router.put('/orders/:id/status', can(...ORDERS), validate(staffOrderStatus), Staff.updateOrderStatus)
+
+// Envíos (mismos permisos que pedidos; transportadoras e integraciones sólo el admin)
+router.get ('/shipping',                   can(...ORDERS), Staff.shippingOverview)
+router.get ('/shipping/orders',            can(...ORDERS), validate(ShippingValidators.shipmentBoard),   Staff.shippingBoard)
+router.put ('/orders/:id/shipment',        can(...ORDERS), validate(ShippingValidators.setShipment),     Staff.setShipment)
+router.post('/orders/:id/shipment/events', can(...ORDERS), validate(ShippingValidators.addShipmentEvent), Staff.addShipmentEvent)
+router.post('/orders/:id/shipment/sync',   can(...ORDERS), validate(getStaff),                           Staff.syncShipment)
 
 // Productos: ver / existencias / gestión completa (supervisor)
 const VIEW_PRODUCTS = [P.PRODUCTS_VIEW, P.STOCK_UPDATE, P.PRODUCTS_MANAGE]

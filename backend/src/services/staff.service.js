@@ -135,6 +135,8 @@ export const recordActivity = async (userId, action, { entityType, entityId, met
 export const ACTIVITY_LABELS = {
   'login': 'Inició sesión',
   'order.status_changed': 'Cambió el estado de un pedido',
+  'shipment.updated': 'Registró la guía de un pedido',
+  'shipment.event_added': 'Agregó una novedad de envío',
   'product.created': 'Creó un producto',
   'product.updated': 'Editó un producto',
   'product.images_changed': 'Cambió fotos de un producto',

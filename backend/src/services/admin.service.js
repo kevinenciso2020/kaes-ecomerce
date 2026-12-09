@@ -272,6 +272,7 @@ export const createCoupon = async (data) => {
       maxUses:     data.maxUses     ? parseInt(data.maxUses)       : null,
       startsAt:    data.startsAt    ? new Date(data.startsAt)      : null,
       endsAt:      data.endsAt      ? new Date(data.endsAt)        : null,
+      firstPurchaseOnly: data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true',
     }
   })
 }
@@ -290,6 +291,7 @@ export const updateCoupon = async (id, data) => {
   if (data.startsAt !== undefined)    updateData.startsAt    = data.startsAt ? new Date(data.startsAt) : null
   if (data.endsAt !== undefined)      updateData.endsAt      = data.endsAt ? new Date(data.endsAt) : null
   if (data.isActive !== undefined)    updateData.isActive    = Boolean(data.isActive)
+  if (data.firstPurchaseOnly !== undefined) updateData.firstPurchaseOnly = data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true'
 
   try {
     return await prisma.coupon.update({

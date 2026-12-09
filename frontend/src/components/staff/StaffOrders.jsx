@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api.js'
 import { ORDER_STATUS_LABELS, formatDateTime, money, staffCall } from '../../lib/staff.js'
+import ShipmentPanel from '../admin/ShipmentPanel.jsx'
 
 const shortId = (id) => `#${String(id).slice(-8).toUpperCase()}`
 
 /** Siguientes estados que puede poner el equipo, según el estado actual y sus permisos. */
+// «Enviado» se marca desde el panel de envío, con transportadora y guía.
 const nextStatuses = (status, canManage) => {
   const map = {
-    CONFIRMED: ['PROCESSING', 'SHIPPED'],
-    PROCESSING: ['SHIPPED'],
+    CONFIRMED: ['PROCESSING'],
     SHIPPED: canManage ? ['DELIVERED'] : [],
   }
   return map[status] || []
@@ -104,7 +105,6 @@ function OrderDetail({ id, canManage, onBack, onPermissionLost }) {
   }, [id, onPermissionLost])
 
   const change = async (to) => {
-    if (to === 'SHIPPED' && !note.trim() && !confirm('¿Marcar como enviado sin número de guía?')) return
     setBusy(true); setMsg(null)
     try {
       const updated = await staffCall(() => api.staff.updateOrder(id, to, note.trim() || undefined), onPermissionLost)
@@ -153,8 +153,8 @@ function OrderDetail({ id, canManage, onBack, onPermissionLost }) {
       {actions.length > 0 && (
         <div style={{ marginTop: '1rem', borderTop: '1px solid #f0f0f0', paddingTop: '1rem' }}>
           <label style={{ display: 'grid', gap: '.25rem', fontSize: '.85rem', maxWidth: 420 }}>
-            Nota (p. ej. transportadora y número de guía)
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Servientrega 123456789" />
+            Nota interna (opcional)
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ej. empacado, falta etiqueta" />
           </label>
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', marginTop: '.75rem' }}>
             {actions.map((to) => (
@@ -164,6 +164,17 @@ function OrderDetail({ id, canManage, onBack, onPermissionLost }) {
         </div>
       )}
       {msg && <p className={msg.type === 'error' ? 'team-err' : 'team-ok'} role="status">{msg.text}</p>}
+
+      <div style={{ marginTop: '1.25rem', borderTop: '1px solid #f0f0f0', paddingTop: '1rem' }}>
+        <ShipmentPanel
+          order={order}
+          client={api.staff}
+          canDeliver={canManage}
+          canConfigure={false}
+          onUpdated={setOrder}
+          showToast={({ type, message }) => setMsg({ type: type === 'error' ? 'error' : 'ok', text: message })}
+        />
+      </div>
 
       {order.statusLogs?.length > 0 && (
         <>

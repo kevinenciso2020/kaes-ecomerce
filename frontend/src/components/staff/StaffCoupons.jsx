@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api.js'
 import { formatDate, money, staffCall } from '../../lib/staff.js'
 
-const EMPTY = { code: '', type: 'PERCENTAGE', value: '', minPurchase: '', maxUses: '', endsAt: '' }
+const EMPTY = { code: '', type: 'PERCENTAGE', value: '', minPurchase: '', maxUses: '', endsAt: '', firstPurchaseOnly: false }
 
 export default function StaffCoupons({ onPermissionLost }) {
   const [coupons, setCoupons] = useState(null)
@@ -26,6 +26,7 @@ export default function StaffCoupons({ onPermissionLost }) {
       const body = { code: form.code.trim().toUpperCase(), type: form.type, value: Number(form.value) }
       if (form.minPurchase) body.minPurchase = Number(form.minPurchase)
       if (form.maxUses) body.maxUses = Number.parseInt(form.maxUses, 10)
+      if (form.firstPurchaseOnly) body.firstPurchaseOnly = true
       if (form.endsAt) body.endsAt = new Date(`${form.endsAt}T23:59:59-05:00`).toISOString()
       const c = await staffCall(() => api.staff.createCoupon(body), onPermissionLost)
       setForm(EMPTY)
@@ -56,6 +57,9 @@ export default function StaffCoupons({ onPermissionLost }) {
             <input type="number" min="1" step="1" value={form.maxUses} onChange={set('maxUses')} /></label>
           <label style={{ display: 'grid', gap: '.2rem', fontSize: '.85rem' }}>Vence
             <input type="date" min={today} value={form.endsAt} onChange={set('endsAt')} /></label>
+          <label style={{ display: 'flex', gap: '.4rem', alignItems: 'center', fontSize: '.85rem' }}>
+            <input type="checkbox" checked={form.firstPurchaseOnly} onChange={(e) => setForm((f) => ({ ...f, firstPurchaseOnly: e.target.checked }))} />
+            Solo primera compra</label>
           <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear cupón'}</button>
         </form>
         {msg && <p className={msg.type === 'error' ? 'team-err' : 'team-ok'} role="status">{msg.text}</p>}
@@ -69,7 +73,7 @@ export default function StaffCoupons({ onPermissionLost }) {
               <tbody>
                 {coupons.map((c) => (
                   <tr key={c.id}>
-                    <td><strong>{c.code}</strong></td>
+                    <td><strong>{c.code}</strong>{c.firstPurchaseOnly && <><br /><small>1.ª compra</small></>}</td>
                     <td>{fmt(c)}</td>
                     <td className="hide-sm">{c.minPurchase ? money(c.minPurchase) : '—'}</td>
                     <td>{c.usedCount}{c.maxUses ? ` / ${c.maxUses}` : ''}</td>
