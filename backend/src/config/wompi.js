@@ -22,10 +22,26 @@ const apiBaseUrl = () => {
   return env === 'production' ? 'https://production.wompi.co/v1' : 'https://sandbox.wompi.co/v1'
 }
 
-export const eventsSecret = () => process.env.WOMPI_EVENTS_SECRET || process.env.WOMPI_WEBHOOK_SECRET
+// Valores de ejemplo que han estado en archivos públicos del repositorio
+// (.env.example, documentación). Quien los conozca podría firmar eventos
+// falsos, así que cuentan como "sin configurar".
+const PLACEHOLDER = /(^|[_-])(x{3,}|your|tu|example|ejemplo|changeme|placeholder)([_-]|$)|^\s*$/i
 
+/** Devuelve el valor de la variable o null si falta o es un valor de ejemplo. */
+const realValue = (name) => {
+  const value = (process.env[name] || '').trim()
+  return value && !PLACEHOLDER.test(value) ? value : null
+}
+
+export const eventsSecret = () => realValue('WOMPI_EVENTS_SECRET') || realValue('WOMPI_WEBHOOK_SECRET')
+
+/**
+ * Wompi solo se activa con las tres llaves reales. Sin ellas no aparece en el
+ * checkout y su webhook se ignora: así se puede dejar apagado sin riesgo y
+ * encenderlo después solo con poner las variables en Railway.
+ */
 export const isWompiConfigured = () =>
-  Boolean(process.env.WOMPI_PUBLIC_KEY && process.env.WOMPI_INTEGRITY_SECRET && eventsSecret())
+  Boolean(/^pub_(test|prod)_/.test(realValue('WOMPI_PUBLIC_KEY') || '') && realValue('WOMPI_INTEGRITY_SECRET') && eventsSecret())
 
 const sha256 = (value) => crypto.createHash('sha256').update(value, 'utf8').digest('hex')
 

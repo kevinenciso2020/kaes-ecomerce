@@ -192,13 +192,66 @@ describe('POST /api/v1/payments/wompi/webhook', () => {
   const send = (event) =>
     request(app).post('/api/v1/payments/wompi/webhook').set('Content-Type', 'application/json').send(JSON.stringify(event))
 
+  beforeEach(() => {
+    // La API de Wompi es la fuente de verdad: por defecto confirma lo mismo que el evento.
+    mocks.getTransaction.mockResolvedValue(tx)
+  })
+
   it('procesa un evento firmado (sin Origin: exento de CSRF) y responde 200', async () => {
     const res = await send(signedEvent(tx))
     expect(res.status).toBe(200)
+    expect(mocks.getTransaction).toHaveBeenCalledWith('tx-1')
     expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
       provider: 'WOMPI', orderId: 'ord1', providerPaymentId: 'tx-1', status: 'APPROVED', amount: 64900, source: 'webhook',
     }))
   })
+
+  it('usa el estado y el monto que da la API de Wompi, no los del evento', async () => {
+    mocks.getTransaction.mockResolvedValueOnce({ ...tx, status: 'DECLINED', amount_in_cents: 100 })
+    const res = await send(signedEvent(tx))
+    expect(res.status).toBe(200)
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      providerPaymentId: 'tx-1', status: 'DECLINED', amount: 1,
+    }))
+  })
+
+  it('no procesa si la transacción de la API es de otra orden', async () => {
+    mocks.getTransaction.mockResolvedValueOnce({ ...tx, reference: 'KAES-otraorden-abc' })
+    const res = await send(signedEvent(tx))
+    expect(res.status).toBe(200)
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it('500 sin procesar si la API de Wompi no responde (Wompi reintenta)', async () => {
+    mocks.getTransaction.mockRejectedValueOnce(new Error('timeout'))
+    const res = await send(signedEvent(tx))
+    expect(res.status).toBe(500)
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it('con Wompi apagado ignora el evento aunque la firma sea válida', async () => {
+    delete process.env.WOMPI_PUBLIC_KEY
+    delete process.env.WOMPI_INTEGRITY_SECRET
+    const res = await send(signedEvent(tx))
+    expect(res.status).toBe(200)
+    expect(mocks.getTransaction).not.toHaveBeenCalled()
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it.each(['your-webhook-secret', 'tu_webhook_secret_wompi', 'test_events_xxxxxxxxxxxxx'])(
+    'un secreto de ejemplo (%s) cuenta como Wompi apagado',
+    async (placeholder) => {
+      delete process.env.WOMPI_EVENTS_SECRET
+      process.env.WOMPI_WEBHOOK_SECRET = placeholder
+      try {
+        const res = await send(signedEvent(tx, placeholder))
+        expect(res.status).toBe(200)
+        expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+      } finally {
+        delete process.env.WOMPI_WEBHOOK_SECRET
+      }
+    },
+  )
 
   it('401 con firma inválida o evento alterado', async () => {
     const event = signedEvent(tx)

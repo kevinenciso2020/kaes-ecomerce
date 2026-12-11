@@ -128,6 +128,13 @@ router.post('/wompi/webhook', async (req, res) => {
     return res.status(400).json({ error: 'JSON inválido' })
   }
 
+  // Wompi apagado (o con llaves de ejemplo): no se procesa nada. Se responde
+  // 200 para que Wompi no reintente.
+  if (!wompi.isWompiConfigured()) {
+    req.log?.warn({ provider: 'wompi' }, 'payment.webhook.provider_disabled')
+    return res.sendStatus(200)
+  }
+
   const check = wompi.verifyEventChecksum(event, req.headers['x-event-checksum'])
   if (!check.valid) {
     req.log?.warn({ provider: 'wompi', reason: check.reason }, 'payment.webhook.signature_invalid')
@@ -136,14 +143,23 @@ router.post('/wompi/webhook', async (req, res) => {
 
   if (event.event !== 'transaction.updated') return res.sendStatus(200)
 
-  const tx = event.data?.transaction
-  const orderId = wompi.orderIdFromReference(tx?.reference)
-  if (!tx?.id || !orderId) {
-    req.log?.warn({ provider: 'wompi', reference: tx?.reference }, 'payment.webhook.unknown_reference')
+  const eventTx = event.data?.transaction
+  const orderId = wompi.orderIdFromReference(eventTx?.reference)
+  if (!eventTx?.id || !orderId) {
+    req.log?.warn({ provider: 'wompi', reference: eventTx?.reference }, 'payment.webhook.unknown_reference')
     return res.sendStatus(200)
   }
 
   try {
+    // El evento solo avisa: el estado y el monto reales se consultan a la API
+    // de Wompi (igual que con MercadoPago). Así un evento falso, aunque traiga
+    // una firma válida, no puede confirmar un pedido sin pago.
+    const tx = await wompi.getTransaction(String(eventTx.id))
+    if (!tx?.id || wompi.orderIdFromReference(tx.reference) !== orderId) {
+      req.log?.warn({ provider: 'wompi', orderId, transactionId: eventTx.id }, 'payment.webhook.transaction_mismatch')
+      return res.sendStatus(200)
+    }
+
     const result = await processPaymentUpdate({
       provider: 'WOMPI',
       orderId,
@@ -158,8 +174,8 @@ router.post('/wompi/webhook', async (req, res) => {
     return res.sendStatus(200)
   } catch (err) {
     // 500 → Wompi reintenta. Es seguro porque el procesamiento es idempotente.
-    req.log?.error({ err, provider: 'wompi', orderId, transactionId: tx.id }, 'payment.webhook.processing_failed')
-    captureError(err, { provider: 'wompi', orderId, transactionId: tx.id })
+    req.log?.error({ err, provider: 'wompi', orderId, transactionId: eventTx.id }, 'payment.webhook.processing_failed')
+    captureError(err, { provider: 'wompi', orderId, transactionId: eventTx.id })
     return res.status(500).json({ error: 'Error procesando el evento' })
   }
 })
