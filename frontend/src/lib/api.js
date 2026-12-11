@@ -52,7 +52,7 @@ const fetchWithRetry = async (url, config, maxRetries = 3, baseDelay = 1000) => 
          err.message.includes('Connection'))
       if (!isNetworkError || attempt === maxRetries) throw err
       const delay = baseDelay * Math.pow(2, attempt - 1)
-      console.log(`[API] Network error, retry ${attempt}/${maxRetries} in ${delay}ms...`)
+      console.warn(`[API] Network error, retry ${attempt}/${maxRetries} in ${delay}ms...`)
       await new Promise(r => setTimeout(r, delay))
     }
   }
