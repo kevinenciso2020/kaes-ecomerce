@@ -64,7 +64,7 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       <ul>
         <li>Crear y gestionar la cuenta del usuario.</li>
         <li>Procesar, despachar y entregar pedidos.</li>
-        <li>Gestionar pagos a través de las pasarelas MercadoPago y Wompi.</li>
+        <li>Gestionar pagos a través de las pasarelas habilitadas (hoy, MercadoPago).</li>
         <li>
           Enviar comunicaciones relacionadas con la compra, incluyendo confirmaciones, guías de envío y atención al
           cliente.
@@ -118,6 +118,14 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> indicando su solicitud, nombre completo,
         documento de identidad y el derecho que desea ejercer.
       </p>
+      <p>
+        <strong>Plazos de respuesta</strong> (Ley 1581 de 2012, arts. 14 y 15): las <strong>consultas</strong> se
+        responden en un máximo de <strong>diez (10) días hábiles</strong>, prorrogables por cinco (5) días hábiles más
+        avisándole antes al titular; los <strong>reclamos</strong> (corrección, actualización, supresión o revocatoria)
+        se responden en un máximo de <strong>quince (15) días hábiles</strong>, prorrogables por ocho (8) días hábiles
+        más con aviso previo. Si el reclamo está incompleto, se le pedirá al titular completarlo dentro de los cinco (5)
+        días siguientes.
+      </p>
     </section>
 
     <section class="legal-section">
@@ -129,19 +137,22 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       </p>
       <ul>
         <li>
-          <strong>MercadoPago</strong> — pasarela de pagos.
+          <strong>MercadoPago</strong> — pasarela de pagos (y otras pasarelas, como Wompi o Addi, solo si se habilitan).
         </li>
         <li>
-          <strong>Wompi</strong> — pasarela de pagos.
+          <strong>Cloudinary</strong> — almacenamiento de imágenes del sitio y de comprobantes de transferencia.
         </li>
         <li>
-          <strong>Cloudinary</strong> — almacenamiento de imágenes del sitio.
+          <strong>Resend</strong> — envío de correos (confirmaciones de pedido, códigos de verificación y recuperación).
         </li>
         <li>
           <strong>Empresa transportadora</strong> — para la entrega de pedidos.
         </li>
         <li>
-          <strong>Proveedor de hosting y base de datos</strong> — infraestructura técnica.
+          <strong>Cloudflare, Railway y Neon</strong> — alojamiento del sitio, del servidor y de la base de datos.
+        </li>
+        <li>
+          <strong>Sentry</strong> — registro de errores técnicos del sitio, sin datos de pago.
         </li>
       </ul>
     </section>
@@ -162,9 +173,11 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>8. Cookies</h2>
       <p>
-        Este sitio utiliza cookies propias y de terceros para mejorar la experiencia de navegación, recordar el carrito
-        de compras y analizar el tráfico. Puede gestionar o deshabilitar las cookies desde la configuración de su
-        navegador. Algunas funcionalidades del sitio podrían verse afectadas si las deshabilita.
+        Este sitio usa únicamente cookies propias y necesarias para mantener la sesión iniciada de forma segura, y
+        guarda el carrito de compras en el propio navegador. No usamos cookies de publicidad ni herramientas de
+        analítica de terceros. Las pasarelas de pago pueden usar sus propias cookies cuando el cliente paga en sus
+        páginas. Puede borrar o bloquear las cookies desde la configuración de su navegador, pero sin ellas no podrá
+        iniciar sesión.
       </p>
     </section>
 

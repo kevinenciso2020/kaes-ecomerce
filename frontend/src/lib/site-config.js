@@ -37,7 +37,7 @@ export const SITE_CONFIG = {
   // Redes sociales: se configuran en /admin/redes (tabla social_settings).
 
   // Última actualización de textos legales
-  legalUpdatedAt: '7 de diciembre de 2026',
+  legalUpdatedAt: '11 de diciembre de 2026',
 
   // Plazo de cambios por talla/color (días calendario desde la entrega).
   // Se usa en la ficha de producto y en la política de devoluciones: deben
