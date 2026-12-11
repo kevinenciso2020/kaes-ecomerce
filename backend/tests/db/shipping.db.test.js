@@ -28,8 +28,12 @@ const paidOrder = async (status = 'CONFIRMED') => {
   return prisma.order.create({ data: { userId: user.id, status, subtotal: 50000, total: 50000, stockDeducted: true, paidAt: new Date() } })
 }
 
+// Hora de Colombia (como la envía Envia), un minuto después de "ahora": la novedad
+// debe ser posterior a la de la guía. Una fecha fija caduca y rompe el test.
+const colombiaNow = () => new Date(Date.now() + 60_000 - 5 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
+
 const webhook = (trackingNumber, status, id) => {
-  const body = JSON.stringify({ type: 'tracking.simple', created_at: '2026-12-09 10:00:00', data: { trackingNumber, status, location: 'Pasto' } })
+  const body = JSON.stringify({ type: 'tracking.simple', created_at: colombiaNow(), data: { trackingNumber, status, location: 'Pasto' } })
   const ts = String(Date.now())
   const sig = `v1=${crypto.createHmac('sha256', SECRET).update(`${ts}.tracking.simple.${body}`).digest('hex')}`
   return handleEnviaWebhook({
