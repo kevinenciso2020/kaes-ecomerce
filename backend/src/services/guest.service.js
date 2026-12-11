@@ -62,9 +62,9 @@ export const withGuestCustomer = (order) => {
       phone: ship.phone || order.guestPhone,
       street: ship.street,
       departamento: ship.departamento,
-      department: ship.departamento,
       municipio: ship.municipio,
-      city: ship.municipio,
+      departamentoCode: ship.departamentoCode ?? null,
+      municipioCode: ship.municipioCode ?? null,
       zipCode: ship.zipCode || null,
     },
   }

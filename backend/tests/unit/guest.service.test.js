@@ -63,6 +63,8 @@ describe('withGuestCustomer', () => {
         street: 'Calle 1',
         departamento: 'Antioquia',
         municipio: 'Medellín',
+        departamentoCode: '05',
+        municipioCode: '05001',
       },
     })
     expect(o.user).toEqual({ name: 'Ana', email: 'a@b.co', phone: '3001112233' })
@@ -70,8 +72,11 @@ describe('withGuestCustomer', () => {
       fullName: 'Ana P',
       street: 'Calle 1',
       municipio: 'Medellín',
-      city: 'Medellín',
+      departamentoCode: '05',
+      municipioCode: '05001',
     })
+    // city/department son obsoletas: ya no se exponen.
+    expect(o.shippingAddress).not.toHaveProperty('city')
   })
 
   it('no toca órdenes de cuentas ni null', () => {

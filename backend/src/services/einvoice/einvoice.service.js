@@ -19,7 +19,7 @@ import { computeCufe, computeCude, softwareSecurityCode, qrUrl } from './cufe.js
 import { buildInvoiceXml, buildCreditNoteXml, buildAttachedDocument, normalizeBuyer } from './ubl-builder.js'
 import { signUblXml, colombiaDateTime } from './signer.js'
 import { createDianClient, dianFileName, zipBase64, DianSoapError } from './dian-client.js'
-import { resolveLocation } from './divipola.js'
+import { locationFromCodes, resolveLocation } from './divipola.js'
 import { renderPdf } from './pdf.js'
 import { zipSync, strToU8 } from 'fflate'
 
@@ -156,7 +156,12 @@ const describeItem = (item) => {
 
 export const buyerFromOrder = (order) => {
   const addr = order.shippingAddress
-  const location = addr ? resolveLocation(addr.departamento || addr.department, addr.municipio || addr.city) : null
+  // Primero los códigos DANE guardados; las direcciones antiguas sin códigos se
+  // resuelven por nombre (y, si aún no se migró, por las columnas viejas).
+  const location = addr
+    ? (locationFromCodes(addr.departamentoCode, addr.municipioCode) ??
+      resolveLocation(addr.departamento || addr.department, addr.municipio || addr.city))
+    : null
   if (addr && !location)
     log.warn(
       { orderId: order.id, departamento: addr.departamento, municipio: addr.municipio },

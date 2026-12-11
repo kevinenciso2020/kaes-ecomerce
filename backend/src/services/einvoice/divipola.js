@@ -107,3 +107,28 @@ export const resolveLocation = (departamento, municipio) => {
     cityName: mun.name,
   }
 }
+
+const departmentByCode = new Map(Object.entries(data.departamentos).map(([code, name]) => [code, name]))
+const municipalityByCode = new Map(data.municipios.map(([code, name]) => [code, name]))
+
+/**
+ * Ubicación oficial a partir de los códigos DANE guardados en la dirección.
+ * Misma forma que resolveLocation; null si los códigos no existen o no encajan.
+ */
+export const locationFromCodes = (departmentCode, cityCode) => {
+  const depName = departmentByCode.get(String(departmentCode ?? ''))
+  const munName = municipalityByCode.get(String(cityCode ?? ''))
+  if (!depName || !munName || !String(cityCode).startsWith(String(departmentCode))) return null
+  return {
+    departmentCode: String(departmentCode),
+    departmentName: depName,
+    cityCode: String(cityCode),
+    cityName: munName,
+  }
+}
+
+/** Códigos DANE para guardar en una dirección. Si no se reconoce el lugar, quedan en null. */
+export const divipolaCodes = (departamento, municipio) => {
+  const location = resolveLocation(departamento, municipio)
+  return { departamentoCode: location?.departmentCode ?? null, municipioCode: location?.cityCode ?? null }
+}

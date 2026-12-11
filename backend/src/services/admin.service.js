@@ -89,7 +89,7 @@ export const getUserById = async (id) => {
         take: 10,
       },
       addresses: {
-        select: { id: true, label: true, street: true, city: true },
+        select: { id: true, label: true, street: true, departamento: true, municipio: true },
       },
     },
   })

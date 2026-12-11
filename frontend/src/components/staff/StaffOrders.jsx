@@ -229,7 +229,7 @@ function OrderDetail({ id, canManage, onBack, onPermissionLost }) {
             <br />
             {addr.street}
             <br />
-            {[addr.city || addr.municipio, addr.department || addr.departamento].filter(Boolean).join(', ')}
+            {[addr.municipio || addr.city, addr.departamento || addr.department].filter(Boolean).join(', ')}
             <br />
             Tel: {addr.phone || order.user?.phone || '—'}
           </p>

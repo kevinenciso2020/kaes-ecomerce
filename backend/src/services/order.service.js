@@ -2,6 +2,7 @@ import { prisma } from '../config/prisma.js'
 import { CUSTOMER_TRACKING_INCLUDE, withCustomerTracking } from './shipping.service.js'
 import { buildQuote } from './pricing.service.js'
 import { computeNitDv } from './einvoice/nit.js'
+import { divipolaCodes } from './einvoice/divipola.js'
 import { signGuestToken, withGuestCustomer } from './guest.service.js'
 
 export const PRIVACY_POLICY_VERSION = process.env.PRIVACY_POLICY_VERSION || '2026-09-21'
@@ -77,12 +78,10 @@ export const createOrder = async (
           userId,
           label: address.label || 'Casa',
           street: address.street,
-          // city/department se mantienen sincronizados por compatibilidad con
-          // pantallas antiguas; la fuente canónica es departamento/municipio.
-          city: municipio,
-          department: departamento,
+          // city/department son obsoletas: ya no se escriben (se borrarán).
           departamento,
           municipio,
+          ...divipolaCodes(departamento, municipio),
           zipCode: address.zipCode || null,
           fullName: address.fullName || null,
           phone: address.phone || null,
@@ -153,6 +152,7 @@ export const createGuestOrder = async ({ items, couponCode, notes, contact, addr
         street: String(address.street).trim(),
         departamento,
         municipio,
+        ...divipolaCodes(departamento, municipio),
         zipCode: address.zipCode ? String(address.zipCode).trim() : null,
       },
       subtotal: quote.subtotal,

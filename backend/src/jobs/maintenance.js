@@ -5,6 +5,7 @@ import { checkTaxRate } from '../services/tax-check.service.js'
 import { expireStaleOrders, purgeAbandonedOrders } from '../services/payment.service.js'
 import { processPending as processPendingEinvoices } from '../services/einvoice/einvoice.service.js'
 import { syncActiveShipments } from '../services/shipping.service.js'
+import { backfillDivipolaCodes } from '../services/address.service.js'
 
 const log = logger.child({ component: 'maintenance' })
 
@@ -68,6 +69,15 @@ export const runMaintenance = async () => {
   } catch (err) {
     log.error({ err }, 'maintenance.shipping_sync_failed')
     captureError(err, { job: 'maintenance', step: 'shipping-sync' })
+  }
+
+  // Códigos DANE de direcciones antiguas (se agota solo: luego no hace nada).
+  try {
+    const result = await backfillDivipolaCodes()
+    if (result.checked) log.info(result, 'maintenance.divipola_backfill_done')
+  } catch (err) {
+    log.error({ err }, 'maintenance.divipola_backfill_failed')
+    captureError(err, { job: 'maintenance', step: 'divipola-backfill' })
   }
 }
 
