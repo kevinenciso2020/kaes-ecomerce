@@ -38,6 +38,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint)
+        run: pnpm run lint
+      - name: Formato (Prettier)
+        run: pnpm run format:check
       - name: Validar schema de Prisma (variables ficticias)
         run: pnpm exec prisma validate
         env:
@@ -82,6 +86,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint)
+        run: pnpm run lint
+      - name: Formato (Prettier)
+        run: pnpm run format:check
+      # Informativo: astro check marca ~170 avisos de tipos del DOM sin fallos reales.
+      # Cuando se limpien, quitar continue-on-error para que bloquee.
+      - name: Tipos (astro check, informativo)
+        run: pnpm run check
+        continue-on-error: true
       - run: pnpm test
       - run: pnpm run build
         env:
