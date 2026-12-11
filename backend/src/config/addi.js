@@ -186,10 +186,14 @@ const safeEqual = (a, b) => {
 }
 
 /** Valida el header Authorization: Basic … que envía Addi en el callback. */
+export const MIN_CALLBACK_PASSWORD_LENGTH = 24
+
 export const verifyCallbackAuth = (authorization) => {
   const user = process.env.ADDI_CALLBACK_USER
   const password = process.env.ADDI_CALLBACK_PASSWORD
   if (!user || !password) return { valid: false, reason: 'callback_credentials_missing' }
+  // Una contraseña corta se adivina: es lo único que protege el callback.
+  if (password.length < MIN_CALLBACK_PASSWORD_LENGTH) return { valid: false, reason: 'callback_password_weak' }
 
   const match = /^Basic\s+(.+)$/i.exec(authorization || '')
   if (!match) return { valid: false, reason: 'authorization_missing' }

@@ -585,7 +585,7 @@ const setAddiEnv = () => {
   process.env.ADDI_CLIENT_SECRET = 'csecret'
   process.env.ADDI_ALLY_SLUG = 'kaes'
   process.env.ADDI_CALLBACK_USER = 'addi'
-  process.env.ADDI_CALLBACK_PASSWORD = 'clave-larga'
+  process.env.ADDI_CALLBACK_PASSWORD = 'clave-larga-de-prueba-addi-2026'
 }
 const clearAddiEnv = () => {
   for (const k of ['ADDI_CLIENT_ID', 'ADDI_CLIENT_SECRET', 'ADDI_ALLY_SLUG', 'ADDI_CALLBACK_USER', 'ADDI_CALLBACK_PASSWORD']) delete process.env[k]
@@ -643,7 +643,7 @@ describe('POST /api/v1/payments/addi/callback', () => {
   it('procesa el resultado (sin Origin: exento de CSRF) y responde con el mismo cuerpo', async () => {
     const res = await request(app)
       .post('/api/v1/payments/addi/callback')
-      .set('Authorization', basicAuth('addi', 'clave-larga'))
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
       .send(payload)
 
     expect(res.status).toBe(200)
@@ -665,7 +665,7 @@ describe('POST /api/v1/payments/addi/callback', () => {
   it('400 si falta orderId o applicationId', async () => {
     const res = await request(app)
       .post('/api/v1/payments/addi/callback')
-      .set('Authorization', basicAuth('addi', 'clave-larga'))
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
       .send({ status: 'APPROVED' })
     expect(res.status).toBe(400)
   })
@@ -674,9 +674,49 @@ describe('POST /api/v1/payments/addi/callback', () => {
     mocks.processPaymentUpdate.mockRejectedValueOnce(new Error('db'))
     const res = await request(app)
       .post('/api/v1/payments/addi/callback')
-      .set('Authorization', basicAuth('addi', 'clave-larga'))
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
       .send(payload)
     expect(res.status).toBe(500)
+  })
+
+  it('una aprobación sin monto no confirma el pedido', async () => {
+    const { approvedAmount, ...sinMonto } = payload
+    const res = await request(app)
+      .post('/api/v1/payments/addi/callback')
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
+      .send(sinMonto)
+    expect(res.status).toBe(400)
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it('un rechazo sin monto sí se registra (no confirma nada)', async () => {
+    const { approvedAmount, ...rechazo } = { ...payload, status: 'REJECTED' }
+    const res = await request(app)
+      .post('/api/v1/payments/addi/callback')
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
+      .send(rechazo)
+    expect(res.status).toBe(200)
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'DECLINED' }))
+  })
+
+  it('con Addi apagado ignora el aviso aunque las credenciales coincidan', async () => {
+    delete process.env.ADDI_CLIENT_ID
+    const res = await request(app)
+      .post('/api/v1/payments/addi/callback')
+      .set('Authorization', basicAuth('addi', 'clave-larga-de-prueba-addi-2026'))
+      .send(payload)
+    expect(res.status).toBe(200)
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it('401 si la contraseña del callback es corta (menos de 24 caracteres)', async () => {
+    process.env.ADDI_CALLBACK_PASSWORD = 'corta'
+    const res = await request(app)
+      .post('/api/v1/payments/addi/callback')
+      .set('Authorization', basicAuth('addi', 'corta'))
+      .send(payload)
+    expect(res.status).toBe(401)
+    expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
   })
 })
 

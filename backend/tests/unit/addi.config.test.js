@@ -20,7 +20,7 @@ beforeEach(() => {
   process.env.ADDI_CLIENT_SECRET = 'csecret'
   process.env.ADDI_ALLY_SLUG = 'kaes-ecommerce'
   process.env.ADDI_CALLBACK_USER = 'addi'
-  process.env.ADDI_CALLBACK_PASSWORD = 'clave-larga'
+  process.env.ADDI_CALLBACK_PASSWORD = 'clave-larga-de-prueba-addi-2026'
   delete process.env.ADDI_ENV
 })
 
@@ -105,14 +105,14 @@ describe('buildApplicationBody', () => {
 
 describe('verifyCallbackAuth', () => {
   it('acepta el usuario y la clave configurados', () => {
-    expect(verifyCallbackAuth(basic('addi', 'clave-larga'))).toEqual({ valid: true })
+    expect(verifyCallbackAuth(basic('addi', 'clave-larga-de-prueba-addi-2026'))).toEqual({ valid: true })
   })
 
   it.each([
     [undefined, 'authorization_missing'],
     ['Bearer x', 'authorization_missing'],
     [basic('addi', 'otra'), 'authorization_invalid'],
-    [basic('otro', 'clave-larga'), 'authorization_invalid'],
+    [basic('otro', 'clave-larga-de-prueba-addi-2026'), 'authorization_invalid'],
   ])('rechaza %s', (header, reason) => {
     expect(verifyCallbackAuth(header)).toEqual({ valid: false, reason })
   })
@@ -120,6 +120,11 @@ describe('verifyCallbackAuth', () => {
   it('rechaza todo si no hay credenciales configuradas', () => {
     delete process.env.ADDI_CALLBACK_USER
     expect(verifyCallbackAuth(basic('', '')).valid).toBe(false)
+  })
+
+  it('rechaza todo si la contraseña configurada es corta', () => {
+    process.env.ADDI_CALLBACK_PASSWORD = 'corta'
+    expect(verifyCallbackAuth(basic('addi', 'corta'))).toEqual({ valid: false, reason: 'callback_password_weak' })
   })
 })
 

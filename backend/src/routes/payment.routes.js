@@ -16,6 +16,7 @@ import {
   mapMercadoPagoStatus,
   mapWompiStatus,
   mapAddiStatus,
+  PAY,
 } from '../services/payment.service.js'
 import * as BankTransfer from '../services/bank-transfer.service.js'
 import { canAccessOrder, withGuestCustomer } from '../services/guest.service.js'
@@ -354,6 +355,12 @@ router.post('/addi/callback', async (req, res) => {
     return res.status(401).json({ error: 'No autorizado' })
   }
 
+  // Addi apagado (falta alguna credencial): no se procesa nada.
+  if (!addi.isAddiConfigured()) {
+    req.log?.warn({ provider: 'addi' }, 'payment.webhook.provider_disabled')
+    return res.sendStatus(200)
+  }
+
   const body = req.body || {}
   const orderId = typeof body.orderId === 'string' ? body.orderId : null
   const applicationId = body.applicationId != null ? String(body.applicationId) : null
@@ -365,6 +372,12 @@ router.post('/addi/callback', async (req, res) => {
   try {
     const status = mapAddiStatus(body.status)
     const approvedAmount = Number(body.approvedAmount)
+    // Addi no tiene API para consultar la solicitud: una aprobación sin monto
+    // no se puede comparar con el total del pedido, así que no se confirma.
+    if (status === PAY.APPROVED && !(Number.isFinite(approvedAmount) && approvedAmount > 0)) {
+      req.log?.warn({ provider: 'addi', orderId, applicationId }, 'payment.webhook.amount_missing')
+      return res.status(400).json({ error: 'approvedAmount es requerido para una aprobación' })
+    }
     const result = await processPaymentUpdate({
       provider: 'ADDI',
       orderId,
