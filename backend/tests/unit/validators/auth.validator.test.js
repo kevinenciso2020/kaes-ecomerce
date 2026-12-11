@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { register, login, forgotPassword } from '../../../src/validators/auth.validator.js'
-import { validate } from '../../../src/middleware/validate.js'
 
 const run = async (validators, body) => {
   const req = { body }
-  const errors = []
   for (const v of validators) {
     await v.run(req)
   }

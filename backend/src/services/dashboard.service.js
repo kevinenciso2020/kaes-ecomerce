@@ -1,9 +1,7 @@
 import { withGuestCustomer } from './guest.service.js'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../config/prisma.js'
-import { logger } from '../config/logger.js'
 
-const log = logger.child({ component: 'dashboard' })
 
 /**
  * Devuelve un timestamp (Date) en UTC truncado al inicio del bucket.

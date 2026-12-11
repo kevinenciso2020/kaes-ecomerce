@@ -37,7 +37,7 @@ const noopLog = { error() {}, warn() {}, info() {}, debug() {}, child: () => noo
 
 // Middleware global de manejo de errores
 // Captura cualquier error que llegue aquí desde los controladores
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   const log = req.log || logger
   const ctx = {
     reqId: req.id,

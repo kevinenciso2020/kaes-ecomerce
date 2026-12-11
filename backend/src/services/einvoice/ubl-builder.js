@@ -134,7 +134,7 @@ const customerParty = (buyer) => {
   )
 }
 
-const dianExtensions = ({ config, fullNumber, securityCode, qr, withInvoiceControl }) => {
+const dianExtensions = ({ config, securityCode, qr, withInvoiceControl }) => {
   const { resolution, software, issuer } = config
   return (
     '<ext:UBLExtension><ext:ExtensionContent><sts:DianExtensions>' +

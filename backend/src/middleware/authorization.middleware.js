@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken'
 
 const PERMISSIONS = {
   USER_CREATE_ADMIN: 'user:create_admin',
