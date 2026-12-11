@@ -1,6 +1,6 @@
 # Auditoría prelanzamiento — Kaes Store
 
-> Rama `auditoria-prelanzamiento` (28 commits sobre `main` en `af8d669`). Hecha del 2026-12-10 al 2026-12-11.
+> Rama `auditoria-prelanzamiento` (sobre `main` en `af8d669`). Hecha del 2026-12-10 al 2026-12-11.
 > Nada de esta rama está desplegado: subirla y desplegarla es decisión del dueño (sección 9).
 
 ## 1. Veredicto
@@ -146,7 +146,7 @@ Fuentes: [DUR 1625, art. 1.6.1.4.3](https://estatuto.co/dur/1.6.1.4.3), [Gerenci
 ## 7. Checklist manual
 
 **Ya, antes de todo**
-- [ ] **Cloudinary** → Settings → API Keys: **borra la clave que pegaste en el chat** el 2026-12-10 (la que empieza por `7827…`).
+- [ ] **Cloudinary** → Settings → API Keys: **borra la clave que pegaste en el chat** el 2026-12-10.
 - [ ] **Wompi** → soporte (formulario o correo): avisa que la llave `prv_prod` se publicó en GitHub en mayo de 2026 y pide que la anulen. Tu cuenta no te deja entrar: pide también que la desbloqueen.
 
 **Para desplegar esta rama** (en este orden)
@@ -207,7 +207,7 @@ Al actualizar Astro u otra dependencia del frontend, el CI ahora arranca el Work
 
 ## 9. Resumen de commits (para decidir la fusión)
 
-Los 28 commits están separados por tema: cualquiera se puede revertir con `git revert <commit>`. `main` no ha cambiado desde que empezó la rama, así que la fusión no tiene conflictos.
+Los commits están separados por tema: cualquiera se puede revertir con `git revert <commit>`. `main` no ha cambiado desde que empezó la rama, así que la fusión no tiene conflictos.
 
 | Tema | Commits |
 |---|---|
