@@ -1,17 +1,26 @@
 # Auditoría prelanzamiento — Kaes Store
 
-> Documento vivo: se completa fase por fase en la rama `auditoria-prelanzamiento`.
-> Fecha de inicio: 2026-12-10. Las secciones marcadas *pendiente* se llenan en las fases 3 a 5.
+> Rama `auditoria-prelanzamiento` (28 commits sobre `main` en `af8d669`). Hecha del 2026-12-10 al 2026-12-11.
+> Nada de esta rama está desplegado: subirla y desplegarla es decisión del dueño (sección 9).
 
 ## 1. Veredicto
 
-*Pendiente (fase 5).* Avance hasta ahora: los dos riesgos críticos encontrados (claves publicadas en
-GitHub y avisos de pago falsos de Wompi) ya están mitigados en producción por el dueño, y el
-arreglo de código de Wompi está en esta rama.
+**Lista para vender con MercadoPago una vez fusionada y desplegada esta rama, tras cargar productos reales y hacer las tareas manuales de la sección 7.**
+
+Los dos riesgos críticos (llaves publicadas en GitHub y avisos de pago falsos de Wompi) están resueltos: el dueño rotó las llaves y el código está en esta rama. Los pagos, el stock y los permisos resistieron todas las pruebas, incluidos 200 clientes simultáneos y una carrera por la última unidad. Lo que falta es de negocio y legal: productos reales, revisión de un abogado y la decisión sobre la factura con tu contador.
 
 ## 2. Preparación estimada
 
-*Pendiente (fase 5).*
+| | Antes (2026-12-10) | Después (esta rama desplegada) |
+|---|---|---|
+| Seguridad | 55 % — llaves públicas en GitHub, webhook de Wompi falsificable, multer vulnerable | 95 % — quedan mejoras menores (S11, S12, S14) |
+| Pagos y stock | 85 % — ya eran idempotentes y con bloqueo | 95 % — probados bajo carga y en carrera |
+| Calidad y pruebas | 60 % — sin lint, una prueba caducada | 90 % — lint, formato y prueba de humo del Worker en el CI, 754 + 92 + 253 pruebas |
+| Operación | 50 % — `.env` local con llaves reales, base equivocada en Railway | 85 % — el backend se niega a arrancar mal configurado; guía al día |
+| Legal | 70 % — textos buenos pero con aviso de borrador y datos desactualizados | 85 % — falta la revisión de un abogado y quitar el aviso |
+| **Total** | **≈ 60 %** | **≈ 90 %** |
+
+El 10 % restante no se puede hacer desde el código: productos reales, revisión legal, decisión sobre la facturación y las casillas de la sección 7.
 
 ## 3. Hallazgos de seguridad
 
@@ -22,7 +31,7 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | # | Sev. | Qué era | Cómo lo explotaría alguien | Cómo se arregla | Estado |
 |---|------|---------|----------------------------|-----------------|--------|
 | S1 | CRÍTICO | Los commits públicos `1117c77` y `87d781c` (4–5 may 2026) pusieron en `backend/.env.example` llaves reales: base de datos Neon, `JWT_*`, Cloudinary, MercadoPago, Wompi `prv_prod`, Stripe `sk_live`. | Lee el historial en GitHub y entra a la base de datos o fabrica una sesión de admin. | Rotar todas las llaves. Reescribir el historial no sirve: ya pudo copiarse. | **Mitigado** 2026-12-10 (el dueño rotó todo). Pendiente: avisar a soporte de Wompi. |
-| S2 | CRÍTICO | El webhook de Wompi confiaba en el contenido del evento y aceptaba eventos aunque Wompi estuviera apagado. En Railway el secreto tenía un valor de ejemplo que es público en el historial. | Firma un evento falso con el secreto de ejemplo y marca su pedido como pagado sin pagar. | El estado y el monto se consultan a la API de Wompi; los secretos de ejemplo cuentan como "sin configurar"; con Wompi apagado se ignora el webhook. | **Corregido** `e9ff250` + variables `WOMPI_*` borradas en Railway. Falta desplegar el código. |
+| S2 | CRÍTICO | El webhook de Wompi confiaba en el contenido del evento y aceptaba eventos aunque Wompi estuviera apagado. En Railway el secreto tenía un valor de ejemplo que es público en el historial. | Firma un evento falso con el secreto de ejemplo y marca su pedido como pagado sin pagar. | El estado y el monto se consultan a la API de Wompi; los secretos de ejemplo cuentan como "sin configurar"; con Wompi apagado se ignora el webhook. | **Corregido** `e9ff250` + variables `WOMPI_*` borradas en Railway. Se activa al desplegar esta rama. |
 | S3 | ALTO | `backend/.git`: un repositorio escondido con un commit que guardaba `.env.bak` con llaves de producción. | Si esa carpeta se sube o se comparte, se filtran las llaves. | Borrar la carpeta. | **Corregido** (borrada 2026-12-10). |
 | S4 | ALTO | `backend/.env` local tenía `NODE_ENV=production`, llaves reales de pago y la base de producción. | Un `pnpm run dev` "de prueba" cobra de verdad o toca datos reales. | Mover las llaves reales a `~/kaes-secretos/` y dejar un `.env` solo local. | **Corregido** 2026-12-10 (fuera del repositorio). |
 | S5 | ALTO | `multer` 1.4.5-lts.2: los avisos públicos CVE-2025-47935 y CVE-2025-47944 afectan a multer < 2.0.1. | Envía una subida malformada al comprobante de transferencia y tumba el API. | Actualizar a multer 2.x y responder 400 a subidas malformadas. | **Corregido** `4d8820c` (multer 2.5, con tests del multer real). |
@@ -117,19 +126,96 @@ Google califica como "bueno" un LCP de 2,5 s o menos y un CLS de 0,1 o menos. Lo
 
 ## 6. Pendiente o que necesita tu decisión
 
-*Pendiente (fase 5).*
+**Legal (Ley 1480 y Ley 1581)** — revisado contra los artículos 47, 50 y 51 de la Ley 1480 y la Ley 1581 con el Decreto 1377. Se agregaron a la privacidad los plazos de respuesta (10 y 15 días hábiles), los proveedores reales y el uso real de cookies (`e2af956`). Ya cumplían: retracto de 5 días hábiles, reversión del pago, garantía legal, datos del vendedor, casilla de aceptación **sin marcar** con enlaces a las tres políticas, y total con envío antes de pagar.
+1. **Aviso "Borrador — pendiente de revisión legal"** visible en las tres páginas legales. Recomendación: que un abogado las lea (una consulta corta basta) y luego quitar el aviso. Quitarlo sin revisión es tu decisión.
+2. **Retracto y costo del envío original:** la política dice que en el retracto no se devuelve el envío original. El artículo 47 pide devolver "el dinero pagado" sin descuentos; pregúntale al abogado si eso incluye el envío.
+3. **Plazos de negocio** en `site-config.js`: cambios en 30 días, despacho en 1 a 3 días hábiles y aviso de defectos en 30 días. Confírmalos: lo que diga la página te obliga.
+
+**Facturación electrónica (DIAN)** — el sistema está listo y apagado. Como persona natural no responsable de IVA, en principio no estás obligado a facturar mientras cumplas las condiciones del artículo 437 del Estatuto Tributario. Si decides facturar, la DIAN te trata como obligado, y algunas fuentes indican que pasar de 3.500 UVT de ingresos te obliga. **Pregúntale a tu contador** antes de encenderlo. Mientras siga apagado, el checkout ya no ofrece "factura a tu nombre" (`7db857b`).
+Fuentes: [DUR 1625, art. 1.6.1.4.3](https://estatuto.co/dur/1.6.1.4.3), [Gerencie: personas naturales obligadas a facturar electrónicamente](https://www.gerencie.com/personas-naturales-obligadas-a-facturar-electronicamente.html).
+
+**Negocio:**
+- Cargar productos reales. Hoy el único producto en producción es "producto de prueba", desactivado.
+- Cargar el **costo** de cada producto, para que el panel de ganancias sea real.
+- Crear el cupón **TRINITY** en producción (10 %, solo primera compra) con su fecha de fin. El anuncio de la tienda lo promete.
+- Crear las redes sociales y pegarlas en `/admin/redes`.
+- Medios de pago: MercadoPago cubre tarjetas, PSE y efectivo, que es el estándar en Colombia. Como respaldo, la **transferencia manual** ya está programada; solo hay que llenar las variables `BANK_TRANSFER_*`.
+
+**Técnico (puede esperar):** paso B de direcciones (una semana después del despliegue), CSP con `script-src` (S11), Prisma 6 y Express 5 (S14), Sentry en el frontend (dijiste "después"), y un índice para el cupón por correo cuando haya decenas de miles de pedidos.
 
 ## 7. Checklist manual
 
-*Pendiente (fase 5).* Ya anotado:
-- [ ] Cloudinary → Settings → API Keys: **borrar la clave que se pegó en el chat** el 2026-12-10 (la que empieza por `7827…`).
-- [ ] Neon → Branches → crear una copia (`antes-auditoria-AAAA-MM-DD`) **antes** de desplegar esta rama: al arrancar, Railway aplica la migración de direcciones.
-- [ ] Una semana después: paso B de direcciones (`docs/MIGRACION-DIRECCIONES-PASO-B.md`).
-- [ ] Cada vez que cambies la clave de Neon: en Railway → Variables, confirmar que `DATABASE_URL` y `DIRECT_URL` terminan en `/neondb` (el 2026-12-11 quedaron apuntando a una base vacía y nadie podía entrar).
-- [ ] Una semana después del lanzamiento: Cloudflare → Workers → kaes-frontend → Metrics → *CPU time* bajo 10 ms.
-- [ ] Con los productos reales cargados: pasar la tienda por pagespeed.web.dev.
-- [ ] Soporte de Wompi: avisar que la llave `prv_prod` se publicó en mayo de 2026 y pedir que la anulen.
+**Ya, antes de todo**
+- [ ] **Cloudinary** → Settings → API Keys: **borra la clave que pegaste en el chat** el 2026-12-10 (la que empieza por `7827…`).
+- [ ] **Wompi** → soporte (formulario o correo): avisa que la llave `prv_prod` se publicó en GitHub en mayo de 2026 y pide que la anulen. Tu cuenta no te deja entrar: pide también que la desbloqueen.
+
+**Para desplegar esta rama** (en este orden)
+- [ ] **Neon** → proyecto → Branches → *Create branch* desde `main`, con el nombre `antes-auditoria-2026-12-XX`. Es la copia de seguridad.
+- [ ] **GitHub** → kevinenciso2020/kaes-ecomerce → *Pull requests* → *New* → base `main`, compare `auditoria-prelanzamiento`. Espera a que el CI quede verde y luego *Merge*. Al fusionar, Cloudflare despliega el frontend solo.
+- [ ] **Railway** → proyecto → servicio `kaes-ecomerce` → *Deployments* → *Deploy* (o pídemelo: `railway up` desde una copia limpia de `main`). Al arrancar aplica dos migraciones pequeñas que no borran nada.
+- [ ] Comprueba: la tienda abre, `/admin` te deja entrar, y en Railway → Logs no hay `env.insecure` ni errores.
+- [ ] **Railway** → Settings → Source: reconecta el repositorio si quieres que se despliegue solo (hoy no lo hace).
+
+**Cloudflare**
+- [ ] Workers & Pages → `kaes-frontend` → *Deployments*: el último build de `main` debe estar verde.
+- [ ] Una semana después: Metrics → *CPU time*. La mediana debe quedar bajo 10 ms; si no, avísame.
+
+**Railway**
+- [ ] Variables: cada vez que cambies la clave de Neon, confirma que `DATABASE_URL` y `DIRECT_URL` terminan en `/neondb`. Si no, el backend ahora no arranca y te enteras enseguida.
+- [ ] Observability o Logs: una vez por semana, busca `payment.needs_review` y `level: error`.
+
+**Neon**
+- [ ] Settings → revisa cuántos días de historial para restaurar te da tu plan, y crea una rama de respaldo antes de cada cambio grande.
+- [ ] Una semana después del despliegue: paso B de direcciones (`docs/MIGRACION-DIRECCIONES-PASO-B.md`).
+
+**MercadoPago**
+- [ ] Tus integraciones → `kaes-store` → Webhooks: la URL debe ser `https://api.kaes-simplyeternal.co/api/v1/payments/webhook`, con el evento *Pagos*.
+- [ ] Haz una compra real pequeña después del despliegue y reembólsala. Comprueba que la orden pase a "Pagado" y luego a "Reembolsada" y que el stock vuelva. **No** inicies sesión en MercadoPago con tu propia cuenta al pagar.
+
+**Addi y transferencia** (opcionales)
+- [ ] Addi: solo si firmas con ellos. La contraseña del callback debe tener 24 caracteres o más, o el aviso se rechaza.
+- [ ] Transferencia: llena `BANK_TRANSFER_*` en Railway y pon `BANK_TRANSFER_ENABLED=true`.
+
+**Sentry**
+- [ ] Alerts → crea una alerta por correo para "nuevo problema" en el proyecto del backend. Los pagos que necesitan revisión llegan ahí.
+
+**GitHub**
+- [ ] Settings → Branches → *Add rule* para `main`: exigir que el CI pase antes de fusionar. Así un error como el de astro 7.4.14 no llega a la tienda.
+- [ ] Settings → Code security → activa *Secret scanning* y *Push protection*: GitHub bloquea un push que traiga llaves.
+
+**DIAN** (solo si tu contador dice que factures)
+- [ ] Sigue `docs/FACTURACION_ELECTRONICA.md`: RUT con responsabilidad 52, certificado de firma, registro del software, set de pruebas y resolución de numeración.
+
+**Después de cargar productos**
+- [ ] pagespeed.web.dev con la página de inicio y una de producto: revisa el peso de las fotos.
 
 ## 8. Plan de mantenimiento
 
-*Pendiente (fase 5).*
+| Cada | Qué | Dónde |
+|---|---|---|
+| Día | Pedidos con "Necesita revisión" (pagos sin stock, reembolsos) | Admin → Órdenes → filtro |
+| Semana | Errores nuevos | Sentry |
+| Semana | Que el CI de `main` esté verde | GitHub → Actions |
+| Mes | Actualizaciones de seguridad: `pnpm audit --prod` en `backend/` y `frontend/` (o pídemelo) | Terminal |
+| Mes | Que exista una rama de respaldo reciente | Neon → Branches |
+| Trimestre | Revisar las páginas legales y la fecha de "última actualización" | `site-config.js` |
+| Año | Rotar `JWT_SECRET`, `JWT_REFRESH_SECRET` y `SSR_API_KEY`. Cierra todas las sesiones; `SSR_API_KEY` debe cambiar a la vez en Railway y en Cloudflare. | Railway, Cloudflare |
+| Año | Con tu contador: si tus ingresos te obligan a facturar | DIAN |
+| Cada cambio de clave de Neon | Confirmar `/neondb` en las variables de Railway | Railway |
+
+Al actualizar Astro u otra dependencia del frontend, el CI ahora arranca el Worker y pide una página: si queda en rojo, **no fusiones**.
+
+## 9. Resumen de commits (para decidir la fusión)
+
+Los 28 commits están separados por tema: cualquiera se puede revertir con `git revert <commit>`. `main` no ha cambiado desde que empezó la rama, así que la fusión no tiene conflictos.
+
+| Tema | Commits |
+|---|---|
+| Seguridad de pagos | `e9ff250` Wompi · `95e08a3` Addi · `6bd7474` IVA 0 % por defecto |
+| Seguridad general | `4d8820c` multer · `488655c` Docker sin root · `ffb34f1` arranque seguro en producción · `622374a` errores |
+| Frontend | `0ff5806` → `dea162f` astro 7.4.8 · `7db857b` factura solo si está activa |
+| Base de datos | `f0ca4a6` direcciones DIVIPOLA (paso A) · `944ab13` índice de direcciones |
+| Calidad y CI | `9205896`, `fab0afd` ESLint y Prettier · `407f8fa` formato · `18ff449` blame · `3775e96` CI · `8d3d540` prueba caducada |
+| Limpieza y documentación | `307dc15` · `ec58b05` · `e2af956` legal · `84e67df` guía y variables · `32ec8b4` paso B · `8818ac9`, `4d62645`, `f42186a`, `4bafc81` y este informe |
+
+**Riesgos al fusionar:** dos migraciones pequeñas, que solo agregan columnas y un índice y no borran nada; haz antes la copia de Neon. Además, el backend ahora **se niega a arrancar** con una configuración insegura; la configuración actual de Railway se verificó y cumple todas las reglas.
