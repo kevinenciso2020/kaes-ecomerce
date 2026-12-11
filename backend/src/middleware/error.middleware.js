@@ -24,6 +24,10 @@ const CUSTOM_UPLOAD_STATUS = {
   INVALID_FILE_CONTENT: 400,
 }
 
+// Errores del lector multipart (busboy, dentro de multer 2): llegan como Error
+// simple, sin código. Son culpa del cliente (subida cortada o mal armada): 400.
+const MALFORMED_MULTIPART = /^(Unexpected end of form|Multipart: Boundary not found|Malformed part header|Malformed urlencoded form)/
+
 const resolveMulterMessage = (err) => {
   const factory = MULTER_MESSAGES[err.code]
   return factory ? factory(err) : `Error al procesar el archivo (${err.code}).`
@@ -46,6 +50,11 @@ export const errorHandler = (err, req, res, next) => {
     const status = MULTER_STATUS[err.code] ?? MULTER_FALLBACK_STATUS
     log.warn({ ...ctx, code: err.code, status }, 'request.upload_multer_error')
     return res.status(status).json({ error: resolveMulterMessage(err) })
+  }
+
+  if (!err.status && !err.statusCode && MALFORMED_MULTIPART.test(err.message || '')) {
+    log.warn({ ...ctx, status: 400 }, 'request.upload_malformed')
+    return res.status(400).json({ error: 'El archivo no llegó completo. Intenta subirlo de nuevo.' })
   }
 
   // Códigos personalizados del upload.middleware.js (no son MulterError nativos)
