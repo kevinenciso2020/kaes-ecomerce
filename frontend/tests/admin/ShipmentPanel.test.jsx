@@ -3,13 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import React from 'react'
 
 vi.mock('../../src/lib/api.js', () => ({
-  api: { admin: {
-    shipping: vi.fn(),
-    setShipment: vi.fn(),
-    addShipmentEvent: vi.fn(),
-    syncShipment: vi.fn(),
-    orderDetail: vi.fn(),
-  } },
+  api: {
+    admin: {
+      shipping: vi.fn(),
+      setShipment: vi.fn(),
+      addShipmentEvent: vi.fn(),
+      syncShipment: vi.fn(),
+      orderDetail: vi.fn(),
+    },
+  },
 }))
 
 import { api } from '../../src/lib/api.js'
@@ -47,9 +49,14 @@ describe('ShipmentPanel', () => {
     fireEvent.change(screen.getByLabelText(/Número de guía/), { target: { value: ' 7000 1234 ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Despachar pedido' }))
 
-    await waitFor(() => expect(api.admin.setShipment).toHaveBeenCalledWith('o1', {
-      carrierCode: 'interrapidisimo', trackingNumber: '70001234', estimatedDeliveryAt: null, provider: 'MANUAL',
-    }))
+    await waitFor(() =>
+      expect(api.admin.setShipment).toHaveBeenCalledWith('o1', {
+        carrierCode: 'interrapidisimo',
+        trackingNumber: '70001234',
+        estimatedDeliveryAt: null,
+        provider: 'MANUAL',
+      }),
+    )
     await waitFor(() => expect(onUpdated).toHaveBeenCalledWith({ id: 'o1', status: 'SHIPPED' }))
     expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
   })
@@ -57,9 +64,22 @@ describe('ShipmentPanel', () => {
   it('con guía muestra el resumen, el enlace y deja agregar novedades', async () => {
     api.admin.addShipmentEvent.mockResolvedValue({ id: 'o1', status: 'DELIVERED' })
     const order = {
-      id: 'o1', status: 'SHIPPED', carrierCode: 'interrapidisimo', trackingNumber: 'AB1', shipmentStatus: 'IN_TRANSIT',
-      shipmentProvider: 'MANUAL', carrier: carriers[0],
-      shipmentEvents: [{ id: 'e1', status: 'PICKED_UP', description: 'Entregado a Inter', occurredAt: '2026-12-09T15:00:00Z', source: 'MANUAL' }],
+      id: 'o1',
+      status: 'SHIPPED',
+      carrierCode: 'interrapidisimo',
+      trackingNumber: 'AB1',
+      shipmentStatus: 'IN_TRANSIT',
+      shipmentProvider: 'MANUAL',
+      carrier: carriers[0],
+      shipmentEvents: [
+        {
+          id: 'e1',
+          status: 'PICKED_UP',
+          description: 'Entregado a Inter',
+          occurredAt: '2026-12-09T15:00:00Z',
+          source: 'MANUAL',
+        },
+      ],
     }
     render(<ShipmentPanel order={order} onUpdated={vi.fn()} showToast={vi.fn()} />)
     expect(screen.getByRole('link', { name: /Abrir rastreo/ }).getAttribute('href')).toBe('https://inter.co/r/AB1')
@@ -68,8 +88,12 @@ describe('ShipmentPanel', () => {
     fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'DELIVERED' } })
     fireEvent.change(screen.getByLabelText(/Ciudad/), { target: { value: 'Pasto' } })
     fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
-    await waitFor(() => expect(api.admin.addShipmentEvent).toHaveBeenCalledWith('o1', {
-      status: 'DELIVERED', description: 'Entregado', location: 'Pasto',
-    }))
+    await waitFor(() =>
+      expect(api.admin.addShipmentEvent).toHaveBeenCalledWith('o1', {
+        status: 'DELIVERED',
+        description: 'Entregado',
+        location: 'Pasto',
+      }),
+    )
   })
 })

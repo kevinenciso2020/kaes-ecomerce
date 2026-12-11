@@ -57,25 +57,25 @@ const assertNoObsoleteVariants = (variants) => {
 const taxRateRule = () =>
   body('taxRate')
     .optional({ nullable: true })
-    .isFloat({ min: 0, max: 30 }).withMessage('La tasa de IVA debe estar entre 0 y 30')
+    .isFloat({ min: 0, max: 30 })
+    .withMessage('La tasa de IVA debe estar entre 0 y 30')
     .bail()
-    .isDecimal({ decimal_digits: '0,2' }).withMessage(MSG_DECIMALES)
+    .isDecimal({ decimal_digits: '0,2' })
+    .withMessage(MSG_DECIMALES)
 
 export const adminListProducts = [
-  query('page')
-    .optional()
-    .isInt({ min: 1 }).withMessage('La página debe ser un entero positivo'),
-  query('limit')
-    .optional()
-    .isInt({ min: 1, max: 100 }).withMessage('El límite debe estar entre 1 y 100'),
+  query('page').optional().isInt({ min: 1 }).withMessage('La página debe ser un entero positivo'),
+  query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('El límite debe estar entre 1 y 100'),
   query('search')
     .optional()
     .trim()
-    .isLength({ max: 200 }).withMessage('La búsqueda no puede superar los 200 caracteres'),
+    .isLength({ max: 200 })
+    .withMessage('La búsqueda no puede superar los 200 caracteres'),
   query('category')
     .optional()
     .trim()
-    .isLength({ max: 100 }).withMessage('La categoría no puede superar los 100 caracteres'),
+    .isLength({ max: 100 })
+    .withMessage('La categoría no puede superar los 100 caracteres'),
   query('isActive')
     .optional()
     .custom((v) => v === 'true' || v === 'false' || typeof v === 'boolean')
@@ -88,27 +88,35 @@ export const adminListProducts = [
 
 export const adminProductId = [
   param('id')
-    .isString().notEmpty().withMessage('ID requerido')
-    .isLength({ min: 1, max: 100 }).withMessage('ID inválido'),
+    .isString()
+    .notEmpty()
+    .withMessage('ID requerido')
+    .isLength({ min: 1, max: 100 })
+    .withMessage('ID inválido'),
 ]
 
 export const adminImageId = [
   param('imageId')
-    .isString().notEmpty().withMessage('imageId requerido')
-    .isLength({ min: 1, max: 100 }).withMessage('imageId inválido'),
+    .isString()
+    .notEmpty()
+    .withMessage('imageId requerido')
+    .isLength({ min: 1, max: 100 })
+    .withMessage('imageId inválido'),
 ]
 
 export const adminCreateProduct = [
   body('name')
-    .trim().notEmpty().withMessage('El nombre es requerido')
-    .isLength({ min: 2, max: 200 }).withMessage('El nombre debe tener entre 2 y 200 caracteres'),
+    .trim()
+    .notEmpty()
+    .withMessage('El nombre es requerido')
+    .isLength({ min: 2, max: 200 })
+    .withMessage('El nombre debe tener entre 2 y 200 caracteres'),
   body('description')
     .optional({ nullable: true })
     .trim()
-    .isLength({ max: 5000 }).withMessage('La descripción no puede superar los 5000 caracteres'),
-  body('basePrice')
-    .notEmpty().withMessage('El precio sin IVA es requerido')
-    .custom(checkBasePrice),
+    .isLength({ max: 5000 })
+    .withMessage('La descripción no puede superar los 5000 caracteres'),
+  body('basePrice').notEmpty().withMessage('El precio sin IVA es requerido').custom(checkBasePrice),
   taxRateRule(),
   body('costPrice')
     .optional({ values: 'null' })
@@ -121,17 +129,17 @@ export const adminCreateProduct = [
     }),
   rejectObsoletePrice(),
   imageUrlsRule(),
-  body('stock')
-    .optional({ nullable: true })
-    .isInt({ min: 0 }).withMessage('El stock debe ser entero positivo'),
+  body('stock').optional({ nullable: true }).isInt({ min: 0 }).withMessage('El stock debe ser entero positivo'),
   body('lowStockThreshold')
     .optional({ nullable: true })
-    .isInt({ min: 0 }).withMessage('lowStockThreshold debe ser entero positivo'),
+    .isInt({ min: 0 })
+    .withMessage('lowStockThreshold debe ser entero positivo'),
   body('categoryId').optional().isString().withMessage('categoryId debe ser texto'),
   body('categorySlug').optional().isString().withMessage('categorySlug debe ser texto'),
   body('gender')
     .optional({ values: 'falsy' })
-    .isIn(['HOMBRE', 'MUJER']).withMessage('El género debe ser HOMBRE o MUJER'),
+    .isIn(['HOMBRE', 'MUJER'])
+    .withMessage('El género debe ser HOMBRE o MUJER'),
   body('categoryId').custom((value, { req }) => {
     if (!value && !req.body.categorySlug) {
       throw new Error('La categoría es requerida (categoryId o categorySlug)')
@@ -151,7 +159,11 @@ export const adminCreateProduct = [
     .custom((v) => {
       let parsed = v
       if (typeof v === 'string') {
-        try { parsed = JSON.parse(v) } catch { throw new Error('variants debe ser JSON válido') }
+        try {
+          parsed = JSON.parse(v)
+        } catch {
+          throw new Error('variants debe ser JSON válido')
+        }
       } else if (!Array.isArray(v)) {
         throw new Error('variants debe ser array')
       }
@@ -165,7 +177,11 @@ export const adminCreateProduct = [
     .optional({ nullable: true })
     .custom((v) => {
       if (typeof v === 'string') {
-        try { JSON.parse(v) } catch { throw new Error('sizeIds debe ser JSON válido') }
+        try {
+          JSON.parse(v)
+        } catch {
+          throw new Error('sizeIds debe ser JSON válido')
+        }
       } else if (!Array.isArray(v)) {
         throw new Error('sizeIds debe ser array')
       }
@@ -176,11 +192,15 @@ export const adminCreateProduct = [
 export const adminUpdateProduct = [
   ...adminProductId,
   body('name')
-    .optional().trim()
-    .isLength({ min: 2, max: 200 }).withMessage('El nombre debe tener entre 2 y 200 caracteres'),
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 200 })
+    .withMessage('El nombre debe tener entre 2 y 200 caracteres'),
   body('description')
-    .optional({ nullable: true }).trim()
-    .isLength({ max: 5000 }).withMessage('La descripción no puede superar los 5000 caracteres'),
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ max: 5000 })
+    .withMessage('La descripción no puede superar los 5000 caracteres'),
   body('basePrice').optional().custom(checkBasePrice),
   taxRateRule(),
   body('costPrice')
@@ -198,11 +218,16 @@ export const adminUpdateProduct = [
   body('lowStockThreshold').optional().isInt({ min: 0 }).withMessage('lowStockThreshold debe ser entero positivo'),
   body('categoryId').optional().isString(),
   body('categorySlug').optional().isString(),
-  body('gender').optional({ values: 'falsy' }).isIn(['HOMBRE', 'MUJER']).withMessage('El género debe ser HOMBRE o MUJER'),
-  body('isFeatured').optional()
+  body('gender')
+    .optional({ values: 'falsy' })
+    .isIn(['HOMBRE', 'MUJER'])
+    .withMessage('El género debe ser HOMBRE o MUJER'),
+  body('isFeatured')
+    .optional()
     .custom((v) => v === 'true' || v === 'false' || typeof v === 'boolean')
     .withMessage('isFeatured debe ser boolean'),
-  body('isActive').optional()
+  body('isActive')
+    .optional()
     .custom((v) => v === 'true' || v === 'false' || typeof v === 'boolean')
     .withMessage('isActive debe ser boolean'),
   body('variants')
@@ -210,7 +235,11 @@ export const adminUpdateProduct = [
     .custom((v) => {
       let parsed = v
       if (typeof v === 'string') {
-        try { parsed = JSON.parse(v) } catch { throw new Error('variants debe ser JSON válido') }
+        try {
+          parsed = JSON.parse(v)
+        } catch {
+          throw new Error('variants debe ser JSON válido')
+        }
       } else if (!Array.isArray(v)) {
         throw new Error('variants debe ser array')
       }
@@ -224,7 +253,11 @@ export const adminUpdateProduct = [
     .optional({ nullable: true })
     .custom((v) => {
       if (typeof v === 'string') {
-        try { JSON.parse(v) } catch { throw new Error('sizeIds debe ser JSON válido') }
+        try {
+          JSON.parse(v)
+        } catch {
+          throw new Error('sizeIds debe ser JSON válido')
+        }
       } else if (!Array.isArray(v)) {
         throw new Error('sizeIds debe ser array')
       }
@@ -235,7 +268,8 @@ export const adminUpdateProduct = [
 export const adminUpsertVariants = [
   ...adminProductId,
   body('variants')
-    .notEmpty().withMessage('variants es requerido')
+    .notEmpty()
+    .withMessage('variants es requerido')
     .custom((v) => {
       const parsed = typeof v === 'string' ? JSON.parse(v) : v
       if (!Array.isArray(parsed)) throw new Error('variants debe ser array')
@@ -250,10 +284,7 @@ export const adminUpsertVariants = [
     }),
 ]
 
-export const adminAddImages = [
-  ...adminProductId,
-  imageUrlsRule(),
-]
+export const adminAddImages = [...adminProductId, imageUrlsRule()]
 
 export const adminDeleteProduct = [
   ...adminProductId,
@@ -263,31 +294,49 @@ export const adminDeleteProduct = [
 const hexRule = () =>
   body('hex')
     .trim()
-    .matches(/^#[0-9A-Fa-f]{6}$/).withMessage('El color debe ser un hex como #1A2B3C')
+    .matches(/^#[0-9A-Fa-f]{6}$/)
+    .withMessage('El color debe ser un hex como #1A2B3C')
 
-const idParam = () =>
-  param('id').isString().isLength({ min: 1, max: 100 }).withMessage('ID inválido')
+const idParam = () => param('id').isString().isLength({ min: 1, max: 100 }).withMessage('ID inválido')
 
 export const adminCreateColor = [
-  body('name').trim().isLength({ min: 2, max: 40 }).withMessage('El nombre del color debe tener entre 2 y 40 caracteres'),
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 40 })
+    .withMessage('El nombre del color debe tener entre 2 y 40 caracteres'),
   hexRule(),
 ]
 
 export const adminUpdateColor = [
   idParam(),
-  body('name').optional().trim().isLength({ min: 2, max: 40 }).withMessage('El nombre del color debe tener entre 2 y 40 caracteres'),
-  body('hex').optional().trim().matches(/^#[0-9A-Fa-f]{6}$/).withMessage('El color debe ser un hex como #1A2B3C'),
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 40 })
+    .withMessage('El nombre del color debe tener entre 2 y 40 caracteres'),
+  body('hex')
+    .optional()
+    .trim()
+    .matches(/^#[0-9A-Fa-f]{6}$/)
+    .withMessage('El color debe ser un hex como #1A2B3C'),
 ]
 
 export const adminIdParam = [idParam()]
 
 export const adminCreateCategory = [
-  body('name').trim().isLength({ min: 2, max: 60 }).withMessage('El nombre de la categoría debe tener entre 2 y 60 caracteres'),
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 60 })
+    .withMessage('El nombre de la categoría debe tener entre 2 y 60 caracteres'),
   body('description').optional({ nullable: true }).trim().isLength({ max: 300 }).withMessage('Máximo 300 caracteres'),
 ]
 
 export const adminUpdateCategory = [
   idParam(),
-  body('name').optional().trim().isLength({ min: 2, max: 60 }).withMessage('El nombre de la categoría debe tener entre 2 y 60 caracteres'),
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 60 })
+    .withMessage('El nombre de la categoría debe tener entre 2 y 60 caracteres'),
   body('description').optional({ nullable: true }).trim().isLength({ max: 300 }).withMessage('Máximo 300 caracteres'),
 ]

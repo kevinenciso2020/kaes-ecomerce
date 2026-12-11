@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Area, AreaChart,
-} from 'recharts'
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Area, AreaChart } from 'recharts'
 import { api } from '../../lib/api.js'
 
 const RANGE_OPTIONS = [
-  { value: '7d',  label: 'Últimos 7 días' },
+  { value: '7d', label: 'Últimos 7 días' },
   { value: '30d', label: 'Últimos 30 días' },
   { value: '90d', label: 'Últimos 90 días' },
   { value: '12m', label: 'Último año' },
 ]
 
 const COLORS = {
-  line:   '#000000',
-  area:   '#000000',
-  grid:   '#e5e7eb',
+  line: '#000000',
+  area: '#000000',
+  grid: '#e5e7eb',
   tooltip: '#1f2937',
 }
 
@@ -32,7 +30,7 @@ function formatCOP(n) {
 
 export default function SalesChart() {
   const [range, setRange] = useState('30d')
-  const [data, setData]   = useState(null)
+  const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -40,10 +38,23 @@ export default function SalesChart() {
     let cancelled = false
     setLoading(true)
     setError(null)
-    api.admin.dashboard.sales({ range })
-      .then((res) => { if (!cancelled) { setData(res); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .sales({ range })
+      .then((res) => {
+        if (!cancelled) {
+          setData(res)
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [range])
 
   const total = data?.series?.reduce((sum, d) => sum + (d.revenue || 0), 0) || 0
@@ -62,7 +73,11 @@ export default function SalesChart() {
           )}
         </div>
         <select value={range} onChange={(e) => setRange(e.target.value)} className="range-select">
-          {RANGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {RANGE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -78,7 +93,7 @@ export default function SalesChart() {
             <AreaChart data={data.series} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
               <defs>
                 <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%"   stopColor={COLORS.area} stopOpacity={0.15} />
+                  <stop offset="0%" stopColor={COLORS.area} stopOpacity={0.15} />
                   <stop offset="100%" stopColor={COLORS.area} stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -90,22 +105,23 @@ export default function SalesChart() {
                 stroke="#ccc"
               />
               <YAxis
-                tickFormatter={(v) => v >= 1000 ? `${Math.round(v / 1000)}k` : v}
+                tickFormatter={(v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : v)}
                 tick={{ fontSize: 11, fill: '#888' }}
                 stroke="#ccc"
               />
               <Tooltip
                 contentStyle={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 6, fontSize: 12 }}
-                labelFormatter={(v) => new Date(v).toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                formatter={(value, name) => name === 'revenue' ? [formatCOP(value), 'Ingresos'] : [value, 'Órdenes']}
+                labelFormatter={(v) =>
+                  new Date(v).toLocaleDateString('es-CO', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })
+                }
+                formatter={(value, name) => (name === 'revenue' ? [formatCOP(value), 'Ingresos'] : [value, 'Órdenes'])}
               />
-              <Area
-                type="monotone"
-                dataKey="revenue"
-                stroke={COLORS.line}
-                strokeWidth={2}
-                fill="url(#salesGrad)"
-              />
+              <Area type="monotone" dataKey="revenue" stroke={COLORS.line} strokeWidth={2} fill="url(#salesGrad)" />
             </AreaChart>
           </ResponsiveContainer>
         )}

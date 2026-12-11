@@ -7,9 +7,24 @@ describe('mpFees (comisión de MercadoPago)', () => {
     const payment = {
       fee_details: [{ amount: 1069.6, fee_payer: 'collector', type: 'mercadopago_fee' }],
       charges_details: [
-        { name: 'mercadopago_fee', type: 'fee', amounts: { original: 1069.6, refunded: 0 }, accounts: { from: 'collector', to: 'mp' } },
-        { name: 'tax_withholding-ica_bogota', type: 'tax', amounts: { original: 12.42, refunded: 0 }, accounts: { from: 'collector', to: 'mp' } },
-        { name: 'tax_withholding-fuente', type: 'tax', amounts: { original: 45, refunded: 0 }, accounts: { from: 'collector', to: 'mp' } },
+        {
+          name: 'mercadopago_fee',
+          type: 'fee',
+          amounts: { original: 1069.6, refunded: 0 },
+          accounts: { from: 'collector', to: 'mp' },
+        },
+        {
+          name: 'tax_withholding-ica_bogota',
+          type: 'tax',
+          amounts: { original: 12.42, refunded: 0 },
+          accounts: { from: 'collector', to: 'mp' },
+        },
+        {
+          name: 'tax_withholding-fuente',
+          type: 'tax',
+          amounts: { original: 45, refunded: 0 },
+          accounts: { from: 'collector', to: 'mp' },
+        },
       ],
       transaction_details: { net_received_amount: 1872.98 },
     }
@@ -20,11 +35,19 @@ describe('mpFees (comisión de MercadoPago)', () => {
   })
 
   it('ignora cargos que paga el comprador y usa fee_details si no hay charges_details', () => {
-    expect(mpFees({
-      charges_details: [{ type: 'fee', amounts: { original: 500 }, accounts: { from: 'payer', to: 'mp' } }],
-    }).providerFee).toBe(0)
-    expect(mpFees({ fee_details: [{ amount: 900, fee_payer: 'collector' }, { amount: 50, fee_payer: 'payer' }] }))
-      .toEqual({ providerFee: 900, taxWithheld: null, netReceived: null })
+    expect(
+      mpFees({
+        charges_details: [{ type: 'fee', amounts: { original: 500 }, accounts: { from: 'payer', to: 'mp' } }],
+      }).providerFee,
+    ).toBe(0)
+    expect(
+      mpFees({
+        fee_details: [
+          { amount: 900, fee_payer: 'collector' },
+          { amount: 50, fee_payer: 'payer' },
+        ],
+      }),
+    ).toEqual({ providerFee: 900, taxWithheld: null, netReceived: null })
   })
 
   it('devuelve null si MP no informa nada', () => {
@@ -34,7 +57,9 @@ describe('mpFees (comisión de MercadoPago)', () => {
 
 describe('computeOrderProfit', () => {
   const order = (over = {}) => ({
-    total: '100000', shipping: '10000', paymentProvider: 'MERCADOPAGO',
+    total: '100000',
+    shipping: '10000',
+    paymentProvider: 'MERCADOPAGO',
     items: [{ quantity: 2, unitCost: '30000' }],
     payment: { provider: 'MERCADOPAGO', providerFee: '4500', taxWithheld: '1914', netReceived: '93586' },
     ...over,
@@ -42,8 +67,15 @@ describe('computeOrderProfit', () => {
 
   it('ganancia = total − comisión − envío − costo; las retenciones van aparte', () => {
     expect(computeOrderProfit(order())).toMatchObject({
-      total: 100000, fee: 4500, taxWithheld: 1914, shipping: 10000, cost: 60000,
-      netProfit: 25500, margin: 25.5, feeKnown: true, itemsWithoutCost: 0,
+      total: 100000,
+      fee: 4500,
+      taxWithheld: 1914,
+      shipping: 10000,
+      cost: 60000,
+      netProfit: 25500,
+      margin: 25.5,
+      feeKnown: true,
+      itemsWithoutCost: 0,
     })
   })
 

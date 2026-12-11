@@ -7,9 +7,10 @@ const DAY = 24 * 60 * 60 * 1000
 const bogotaKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(d)
 
 let userId
-const makeOrder = (status, total, createdAt) => prisma.order.create({
-  data: { userId, status, subtotal: total, total, createdAt },
-})
+const makeOrder = (status, total, createdAt) =>
+  prisma.order.create({
+    data: { userId, status, subtotal: total, total, createdAt },
+  })
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe('TRUNCATE "order_items", "orders", "users" CASCADE')

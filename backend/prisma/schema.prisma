@@ -441,10 +441,15 @@ model Address {
   userId       String
   label        String  @default("Casa")
   street       String
-  city         String
-  department   String
+  // OBSOLETAS: reemplazadas por departamento/municipio. Ya no se escriben; se
+  // borrarán en una migración posterior (paso B), cuando este cambio esté en producción.
+  city         String?
+  department   String?
   departamento String  @default("")
   municipio    String  @default("")
+  // Códigos DANE (DIVIPOLA) del lugar; null si el nombre no se reconoció.
+  departamentoCode String? @db.VarChar(2)
+  municipioCode    String? @db.VarChar(5)
   zipCode      String?
   fullName     String?
   phone        String?
@@ -453,6 +458,7 @@ model Address {
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders Order[]
 
+  @@index([userId])
   @@map("addresses")
 }
 

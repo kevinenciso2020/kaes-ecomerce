@@ -27,13 +27,13 @@ const call = (err, overrides = {}) => {
 
 describe('errorHandler — Multer errors', () => {
   const cases = [
-    { code: 'LIMIT_FILE_SIZE',       status: 413, msg: /5 MB/ },
-    { code: 'LIMIT_FILE_COUNT',      status: 400, msg: /10 por petici/ },
+    { code: 'LIMIT_FILE_SIZE', status: 413, msg: /5 MB/ },
+    { code: 'LIMIT_FILE_COUNT', status: 400, msg: /10 por petici/ },
     { code: 'LIMIT_UNEXPECTED_FILE', status: 400, msg: /inesperado/ },
-    { code: 'LIMIT_FIELD_COUNT',     status: 400, msg: /Demasiados campos/ },
-    { code: 'LIMIT_FIELD_SIZE',      status: 400, msg: /tama/ },
-    { code: 'LIMIT_FIELD_NAME',      status: 400, msg: /largo/ },
-    { code: 'LIMIT_PART_COUNT',      status: 400, msg: /multipart/ },
+    { code: 'LIMIT_FIELD_COUNT', status: 400, msg: /Demasiados campos/ },
+    { code: 'LIMIT_FIELD_SIZE', status: 400, msg: /tama/ },
+    { code: 'LIMIT_FIELD_NAME', status: 400, msg: /largo/ },
+    { code: 'LIMIT_PART_COUNT', status: 400, msg: /multipart/ },
   ]
 
   for (const c of cases) {
@@ -41,9 +41,7 @@ describe('errorHandler — Multer errors', () => {
       const err = new multer.MulterError(c.code)
       const { res } = call(err)
       expect(res.status).toHaveBeenCalledWith(c.status)
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ error: expect.stringMatching(c.msg) }),
-      )
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: expect.stringMatching(c.msg) }))
     })
   }
 
@@ -98,8 +96,17 @@ describe('errorHandler — generic', () => {
   })
 
   it('includes code and details on 4xx errors', () => {
-    const { res } = call({ status: 409, code: 'INSUFFICIENT_STOCK', message: 'Stock insuficiente', details: [{ productId: 'p1' }] })
-    expect(res.json).toHaveBeenCalledWith({ error: 'Stock insuficiente', code: 'INSUFFICIENT_STOCK', details: [{ productId: 'p1' }] })
+    const { res } = call({
+      status: 409,
+      code: 'INSUFFICIENT_STOCK',
+      message: 'Stock insuficiente',
+      details: [{ productId: 'p1' }],
+    })
+    expect(res.json).toHaveBeenCalledWith({
+      error: 'Stock insuficiente',
+      code: 'INSUFFICIENT_STOCK',
+      details: [{ productId: 'p1' }],
+    })
   })
 
   it('falls back to generic message when err.message missing', () => {
@@ -109,8 +116,40 @@ describe('errorHandler — generic', () => {
 })
 describe('errorHandler — errores de servicios externos (axios)', () => {
   it('no reenvía el status remoto ni el mensaje interno: responde 502', () => {
-    const { res } = call({ isAxiosError: true, status: 401, message: 'Request failed with status code 401', response: { status: 401 }, config: { url: 'https://production.wompi.co/v1/transactions' } })
+    const { res } = call({
+      isAxiosError: true,
+      status: 401,
+      message: 'Request failed with status code 401',
+      response: { status: 401 },
+      config: { url: 'https://production.wompi.co/v1/transactions' },
+    })
     expect(res.status).toHaveBeenCalledWith(502)
     expect(res.json.mock.calls[0][0].error).not.toMatch(/status code/)
+  })
+})
+
+describe('errorHandler — cuerpo JSON y respuestas ya iniciadas', () => {
+  const bodyParserError = (type, status, message) => Object.assign(new Error(message), { type, status, expose: true })
+
+  it('JSON mal formado → 400 con mensaje en español', () => {
+    const { res } = call(bodyParserError('entity.parse.failed', 400, 'Unexpected end of JSON input'))
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(res.json).toHaveBeenCalledWith({ error: 'El cuerpo de la petición no es un JSON válido.' })
+  })
+
+  it('cuerpo demasiado grande → 413 con mensaje en español', () => {
+    const { res } = call(bodyParserError('entity.too.large', 413, 'request entity too large'))
+    expect(res.status).toHaveBeenCalledWith(413)
+    expect(res.json).toHaveBeenCalledWith({ error: 'La petición es demasiado grande.' })
+  })
+
+  it('si la respuesta ya empezó, delega en Express (no intenta responder de nuevo)', () => {
+    const err = new Error('falló a mitad de la respuesta')
+    const req = { method: 'GET', path: '/x', id: 'r', log: mockLog() }
+    const res = { ...mockRes(), headersSent: true }
+    const next = vi.fn()
+    errorHandler(err, req, res, next)
+    expect(next).toHaveBeenCalledWith(err)
+    expect(res.status).not.toHaveBeenCalled()
   })
 })

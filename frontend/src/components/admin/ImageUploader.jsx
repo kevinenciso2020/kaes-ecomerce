@@ -25,10 +25,17 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp']
 const NO_IMAGES = []
 const MAX_BYTES = 5 * 1024 * 1024
 
-export default function ImageUploader({ productId, images = NO_IMAGES, onChange, onImagesChanged, maxImages = 10, client = api.admin }) {
+export default function ImageUploader({
+  productId,
+  images = NO_IMAGES,
+  onChange,
+  onImagesChanged,
+  maxImages = 10,
+  client = api.admin,
+}) {
   const [existing, setExisting] = useState(images)
-  const [files, setFiles] = useState([])       // [{ file, preview }]
-  const [urls, setUrls] = useState([])         // [string]
+  const [files, setFiles] = useState([]) // [{ file, preview }]
+  const [urls, setUrls] = useState([]) // [string]
   const [urlInput, setUrlInput] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -52,9 +59,18 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
     setError(null)
     const accepted = []
     for (const file of Array.from(list)) {
-      if (!ACCEPTED.includes(file.type)) { setError(`"${file.name}": solo JPG, PNG o WEBP.`); continue }
-      if (file.size > MAX_BYTES) { setError(`"${file.name}" pesa más de 5 MB.`); continue }
-      if (accepted.length >= remaining) { setError(`Máximo ${maxImages} imágenes por producto.`); break }
+      if (!ACCEPTED.includes(file.type)) {
+        setError(`"${file.name}": solo JPG, PNG o WEBP.`)
+        continue
+      }
+      if (file.size > MAX_BYTES) {
+        setError(`"${file.name}" pesa más de 5 MB.`)
+        continue
+      }
+      if (accepted.length >= remaining) {
+        setError(`Máximo ${maxImages} imágenes por producto.`)
+        break
+      }
       accepted.push({ file, preview: URL.createObjectURL(file) })
     }
     if (accepted.length) setFiles((prev) => [...prev, ...accepted])
@@ -62,7 +78,10 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
 
   const addUrls = () => {
     setError(null)
-    const candidates = urlInput.split(/[\s,]+/).map((u) => u.trim()).filter(Boolean)
+    const candidates = urlInput
+      .split(/[\s,]+/)
+      .map((u) => u.trim())
+      .filter(Boolean)
     if (!candidates.length) return
     const invalid = candidates.filter((u) => !IMAGE_URL_RE.test(u))
     if (invalid.length) {
@@ -86,7 +105,8 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
   const removeExisting = async (img) => {
     if (!productId) return
     if (!confirm('¿Eliminar esta imagen del producto? Si está en tu Cloudinary también se borrará de allí.')) return
-    setBusy(true); setError(null)
+    setBusy(true)
+    setError(null)
     try {
       await client.deleteProductImage(productId, img.id)
       const next = existing.filter((i) => i.id !== img.id)
@@ -102,7 +122,8 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
 
   const makeMain = async (img) => {
     if (!productId || img.isMain) return
-    setBusy(true); setError(null)
+    setBusy(true)
+    setError(null)
     try {
       await client.setMainImage(productId, img.id)
       setExisting((prev) => prev.map((i) => ({ ...i, isMain: i.id === img.id })))
@@ -124,8 +145,25 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
             <img src={cloudinaryUrl(img.url, { width: 320 })} alt="" loading="lazy" />
             {img.isMain && <span className="img-badge main">Principal</span>}
             <div className="img-actions">
-              <button type="button" onClick={() => makeMain(img)} disabled={busy || img.isMain} title="Marcar como principal" aria-label="Marcar como principal">★</button>
-              <button type="button" className="danger" onClick={() => removeExisting(img)} disabled={busy} title="Eliminar" aria-label="Eliminar imagen">✕</button>
+              <button
+                type="button"
+                onClick={() => makeMain(img)}
+                disabled={busy || img.isMain}
+                title="Marcar como principal"
+                aria-label="Marcar como principal"
+              >
+                ★
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => removeExisting(img)}
+                disabled={busy}
+                title="Eliminar"
+                aria-label="Eliminar imagen"
+              >
+                ✕
+              </button>
             </div>
           </figure>
         ))}
@@ -134,16 +172,33 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
             <img src={f.preview} alt="" />
             <span className="img-badge">{willBeMain && idx === 0 ? 'Principal · nueva' : 'Nueva'}</span>
             <div className="img-actions visible">
-              <button type="button" className="danger" onClick={() => removeFile(idx)} aria-label="Quitar">✕</button>
+              <button type="button" className="danger" onClick={() => removeFile(idx)} aria-label="Quitar">
+                ✕
+              </button>
             </div>
           </figure>
         ))}
         {urls.map((u, idx) => (
           <figure key={u} className="img-thumb pending">
-            <img src={u} alt="" onError={(e) => { e.currentTarget.classList.add('broken') }} />
-            <span className="img-badge url">{willBeMain && files.length === 0 && idx === 0 ? 'Principal · URL' : 'URL'}</span>
+            <img
+              src={u}
+              alt=""
+              onError={(e) => {
+                e.currentTarget.classList.add('broken')
+              }}
+            />
+            <span className="img-badge url">
+              {willBeMain && files.length === 0 && idx === 0 ? 'Principal · URL' : 'URL'}
+            </span>
             <div className="img-actions visible">
-              <button type="button" className="danger" onClick={() => setUrls((prev) => prev.filter((x) => x !== u))} aria-label="Quitar URL">✕</button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => setUrls((prev) => prev.filter((x) => x !== u))}
+                aria-label="Quitar URL"
+              >
+                ✕
+              </button>
             </div>
           </figure>
         ))}
@@ -152,9 +207,16 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
             type="button"
             className={`img-drop ${dragOver ? 'over' : ''}`}
             onClick={() => inputRef.current?.click()}
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOver(true)
+            }}
             onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files) }}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDragOver(false)
+              addFiles(e.dataTransfer.files)
+            }}
           >
             <span className="plus">+</span>
             <small>Subir fotos</small>
@@ -168,7 +230,10 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
         accept={ACCEPTED.join(',')}
         multiple
         hidden
-        onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = '' }}
+        onChange={(e) => {
+          if (e.target.files) addFiles(e.target.files)
+          e.target.value = ''
+        }}
       />
 
       <div className="url-row">
@@ -178,16 +243,29 @@ export default function ImageUploader({ productId, images = NO_IMAGES, onChange,
           placeholder="Pega una o varias URLs de imagen (https://…); Cloudinary las cargará"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addUrls() } }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              addUrls()
+            }
+          }}
           disabled={remaining === 0}
         />
-        <button type="button" onClick={addUrls} disabled={remaining === 0 || !urlInput.trim()}>Agregar URL</button>
+        <button type="button" onClick={addUrls} disabled={remaining === 0 || !urlInput.trim()}>
+          Agregar URL
+        </button>
       </div>
 
-      {error && <p className="img-error" role="alert">{error}</p>}
+      {error && (
+        <p className="img-error" role="alert">
+          {error}
+        </p>
+      )}
       <small className="img-help">
         {total}/{maxImages} imágenes · JPG, PNG o WEBP de máx. 5 MB · las nuevas se guardan al presionar “Guardar”.
-        {productId ? ' ★ marca la foto principal (la que se ve en el catálogo).' : ' La primera será la foto principal.'}
+        {productId
+          ? ' ★ marca la foto principal (la que se ve en el catálogo).'
+          : ' La primera será la foto principal.'}
       </small>
 
       <style>{`

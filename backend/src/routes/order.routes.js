@@ -1,5 +1,14 @@
 import { Router } from 'express'
-import { createOrder, getOrders, getOrderById, quoteOrder, getInvoicePdf, createGuestOrder, getGuestOrder, getGuestInvoicePdf } from '../controllers/order.controller.js'
+import {
+  createOrder,
+  getOrders,
+  getOrderById,
+  quoteOrder,
+  getInvoicePdf,
+  createGuestOrder,
+  getGuestOrder,
+  getGuestInvoicePdf,
+} from '../controllers/order.controller.js'
 import { isAuth, isAuthOrGuest, attachUserIfAny } from '../middleware/auth.middleware.js'
 import { requireVerifiedEmail } from '../middleware/requireVerifiedEmail.middleware.js'
 import { validate } from '../middleware/validate.js'

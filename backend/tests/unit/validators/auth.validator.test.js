@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { register, login, forgotPassword } from '../../../src/validators/auth.validator.js'
-import { validate } from '../../../src/middleware/validate.js'
 
 const run = async (validators, body) => {
   const req = { body }
-  const errors = []
   for (const v of validators) {
     await v.run(req)
   }
   const { validationResult } = await import('express-validator')
-  return validationResult(req).array().map(e => ({ field: e.path, message: e.msg }))
+  return validationResult(req)
+    .array()
+    .map((e) => ({ field: e.path, message: e.msg }))
 }
 
 describe('auth validators — register', () => {
@@ -29,17 +29,20 @@ describe('auth validators — register', () => {
       email: 'ada@example.com',
       password: 'secret123',
     })
-    expect(errs).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'acceptPrivacy' })]),
-    )
+    expect(errs).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'acceptPrivacy' })]))
   })
 
   it('rejects passwords without a number', async () => {
     const errs = await run(register, {
-      name: 'Ada', email: 'ada@example.com', password: 'soloLetras', acceptPrivacy: true,
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'soloLetras',
+      acceptPrivacy: true,
     })
     expect(errs).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'password', message: expect.stringMatching(/número/) })]),
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'password', message: expect.stringMatching(/número/) }),
+      ]),
     )
   })
 
@@ -83,7 +86,9 @@ describe('auth validators — register', () => {
       password: '123',
     })
     expect(errs).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'password', message: expect.stringMatching(/entre 8 y 72/) })]),
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'password', message: expect.stringMatching(/entre 8 y 72/) }),
+      ]),
     )
   })
 })
@@ -96,9 +101,7 @@ describe('auth validators — login', () => {
 
   it('rejects missing password', async () => {
     const errs = await run(login, { email: 'ada@example.com' })
-    expect(errs).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'password' })]),
-    )
+    expect(errs).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'password' })]))
   })
 })
 

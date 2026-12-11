@@ -8,7 +8,9 @@ beforeEach(async () => {
   await prisma.coupon.create({ data: { code: 'TRINITY', type: 'PERCENTAGE', value: 10, firstPurchaseOnly: true } })
 })
 
-afterAll(async () => { await prisma.$disconnect() })
+afterAll(async () => {
+  await prisma.$disconnect()
+})
 
 const user = (email) => prisma.user.create({ data: { email, password: 'x', name: 'Cliente', emailVerified: true } })
 const order = (data) => prisma.order.create({ data: { status: 'PENDING', subtotal: 100000, total: 100000, ...data } })

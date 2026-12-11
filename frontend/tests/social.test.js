@@ -12,7 +12,12 @@ beforeEach(async () => {
 
 describe('visibleSocials', () => {
   it('muestra sólo las redes con enlace, en orden', () => {
-    const out = social.visibleSocials({ x: 'https://x.com/kaes', instagram: 'https://www.instagram.com/kaes', facebook: null, tiktok: '' })
+    const out = social.visibleSocials({
+      x: 'https://x.com/kaes',
+      instagram: 'https://www.instagram.com/kaes',
+      facebook: null,
+      tiktok: '',
+    })
     expect(out).toEqual([
       { key: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/kaes' },
       { key: 'x', label: 'X (Twitter)', href: 'https://x.com/kaes' },
@@ -37,17 +42,20 @@ describe('visibleSocials', () => {
 
 describe('WhatsApp', () => {
   it('se muestra con enlaces de wa.me o whatsapp.com', () => {
-    expect(social.visibleSocials({ whatsapp: 'https://wa.me/573177775704' }))
-      .toEqual([{ key: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/573177775704' }])
+    expect(social.visibleSocials({ whatsapp: 'https://wa.me/573177775704' })).toEqual([
+      { key: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/573177775704' },
+    ])
     expect(social.isSafeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573177775704')).toBe(true)
     expect(social.isSafeSocialUrl('whatsapp', 'https://wa.me.evil.com/573177775704')).toBe(false)
   })
 
   it('whatsappHref usa el número configurado y agrega el mensaje', () => {
-    expect(social.whatsappHref({ whatsapp: 'https://wa.me/573001112233' }, 'Hola, Nequi'))
-      .toBe('https://wa.me/573001112233?text=Hola%2C%20Nequi')
-    expect(social.whatsappHref({ whatsapp: 'https://api.whatsapp.com/send?phone=573001112233' }))
-      .toBe('https://wa.me/573001112233')
+    expect(social.whatsappHref({ whatsapp: 'https://wa.me/573001112233' }, 'Hola, Nequi')).toBe(
+      'https://wa.me/573001112233?text=Hola%2C%20Nequi',
+    )
+    expect(social.whatsappHref({ whatsapp: 'https://api.whatsapp.com/send?phone=573001112233' })).toBe(
+      'https://wa.me/573001112233',
+    )
   })
 
   it('whatsappHref cae al número del sitio si no hay uno válido', () => {
@@ -78,6 +86,8 @@ describe('getSocialLinks', () => {
       vi.setSystemTime(Date.now() + 120_000)
       fetch.mockRejectedValueOnce(new Error('boom'))
       expect(await social.getSocialLinks()).toEqual({ x: 'https://x.com/kaes' })
-    } finally { vi.useRealTimers() }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

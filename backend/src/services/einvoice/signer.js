@@ -45,9 +45,7 @@ const ancestorNamespaces = (node) => {
       if (prefix !== null && !seen.has(prefix)) seen.set(prefix, a.value)
     }
   }
-  return [...seen.entries()]
-    .filter(([, uri]) => uri !== '')
-    .map(([prefix, namespaceURI]) => ({ prefix, namespaceURI }))
+  return [...seen.entries()].filter(([, uri]) => uri !== '').map(([prefix, namespaceURI]) => ({ prefix, namespaceURI }))
 }
 
 const canonicalize = (node) =>
@@ -66,12 +64,7 @@ const canonicalDocumentWithoutSignature = (xml, signatureId) => {
 const pemBody = (certificate) => certificate.raw.toString('base64')
 
 // RFC 4514 en orden inverso (CN primero) como hacen los validadores Java/.NET.
-const issuerName = (certificate) =>
-  certificate.issuer
-    .split('\n')
-    .filter(Boolean)
-    .reverse()
-    .join(',')
+const issuerName = (certificate) => certificate.issuer.split('\n').filter(Boolean).reverse().join(',')
 
 const serialDecimal = (certificate) => BigInt(`0x${certificate.serialNumber}`).toString(10)
 
@@ -154,7 +147,10 @@ export const signUblXml = (xml, cert, { now = new Date() } = {}) => {
     `<ds:Reference URI="#${keyInfoId}"><ds:DigestMethod Algorithm="${SHA256}"/><ds:DigestValue>${keyInfoDigest}</ds:DigestValue></ds:Reference>` +
     `<ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#${signedPropsId}"><ds:DigestMethod Algorithm="${SHA256}"/><ds:DigestValue>${signedPropsDigest}</ds:DigestValue></ds:Reference>` +
     '</ds:SignedInfo>'
-  const signedInfoNode = doc.importNode(new DOMParser().parseFromString(signedInfoXml, 'text/xml').documentElement, true)
+  const signedInfoNode = doc.importNode(
+    new DOMParser().parseFromString(signedInfoXml, 'text/xml').documentElement,
+    true,
+  )
   // El xmlns:ds redundante se elimina: el prefijo ya está declarado en la raíz.
   signedInfoNode.removeAttribute('xmlns:ds')
   signatureNode.insertBefore(signedInfoNode, signatureNode.firstChild)

@@ -12,13 +12,13 @@ import { api } from '../../lib/api.js'
  */
 
 export const SHIPMENT_STATUS = {
-  LABEL_CREATED:    'Guía creada',
-  PICKED_UP:        'Recogido por la transportadora',
-  IN_TRANSIT:       'En camino',
+  LABEL_CREATED: 'Guía creada',
+  PICKED_UP: 'Recogido por la transportadora',
+  IN_TRANSIT: 'En camino',
   OUT_FOR_DELIVERY: 'En reparto',
-  DELIVERED:        'Entregado',
-  EXCEPTION:        'Novedad en el envío',
-  RETURNED:         'Devuelto al remitente',
+  DELIVERED: 'Entregado',
+  EXCEPTION: 'Novedad en el envío',
+  RETURNED: 'Devuelto al remitente',
 }
 
 const SHIPPABLE = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
@@ -27,20 +27,36 @@ const SHIPPABLE = ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 const overviewCache = new Map()
 export const loadShippingOverview = (force = false, client = api.admin) => {
   if (force || !overviewCache.has(client)) {
-    overviewCache.set(client, client.shipping().catch((err) => { overviewCache.delete(client); throw err }))
+    overviewCache.set(
+      client,
+      client.shipping().catch((err) => {
+        overviewCache.delete(client)
+        throw err
+      }),
+    )
   }
   return overviewCache.get(client)
 }
 
 const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
-const fmt = (d) => new Date(d).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const fmt = (d) =>
+  new Date(d).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 const trackingLink = (carrier, number) => {
   if (!carrier?.trackingUrl) return null
-  return carrier.trackingUrl.includes('{guia}') ? carrier.trackingUrl.replaceAll('{guia}', encodeURIComponent(number || '')) : carrier.trackingUrl
+  return carrier.trackingUrl.includes('{guia}')
+    ? carrier.trackingUrl.replaceAll('{guia}', encodeURIComponent(number || ''))
+    : carrier.trackingUrl
 }
 
-export default function ShipmentPanel({ order, onUpdated, showToast, client = api.admin, canDeliver = true, canConfigure = true }) {
+export default function ShipmentPanel({
+  order,
+  onUpdated,
+  showToast,
+  client = api.admin,
+  canDeliver = true,
+  canConfigure = true,
+}) {
   const [overview, setOverview] = useState(null)
   const [form, setForm] = useState(() => ({
     carrierCode: order.carrierCode || '',
@@ -53,9 +69,14 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
 
   useEffect(() => {
     let alive = true
-    loadShippingOverview(false, client).then((o) => { if (alive) setOverview(o) })
+    loadShippingOverview(false, client)
+      .then((o) => {
+        if (alive) setOverview(o)
+      })
       .catch(() => showToast?.({ type: 'error', message: 'No se pudieron cargar las transportadoras' }))
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [])
 
   useEffect(() => {
@@ -72,7 +93,9 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
       <section className="detail-section shipment-panel">
         <h3>Envío</h3>
         <p className="muted">
-          {order.status === 'PENDING' ? 'Se podrá despachar cuando el pago esté confirmado.' : 'Este pedido no se despacha.'}
+          {order.status === 'PENDING'
+            ? 'Se podrá despachar cuando el pago esté confirmado.'
+            : 'Este pedido no se despacha.'}
         </p>
       </section>
     )
@@ -103,21 +126,35 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
 
   const saveShipment = (e) => {
     e.preventDefault()
-    run('ship', () => client.setShipment(order.id, {
-      carrierCode: form.carrierCode,
-      trackingNumber: form.trackingNumber.trim() || null,
-      estimatedDeliveryAt: form.estimatedDeliveryAt ? new Date(`${form.estimatedDeliveryAt}T12:00:00-05:00`).toISOString() : null,
-      provider: form.provider,
-    }), willShip ? 'Pedido despachado: le avisamos al cliente por correo' : 'Datos del envío guardados')
+    run(
+      'ship',
+      () =>
+        client.setShipment(order.id, {
+          carrierCode: form.carrierCode,
+          trackingNumber: form.trackingNumber.trim() || null,
+          estimatedDeliveryAt: form.estimatedDeliveryAt
+            ? new Date(`${form.estimatedDeliveryAt}T12:00:00-05:00`).toISOString()
+            : null,
+          provider: form.provider,
+        }),
+      willShip ? 'Pedido despachado: le avisamos al cliente por correo' : 'Datos del envío guardados',
+    )
   }
 
   const addEvent = (e) => {
     e.preventDefault()
-    run('event', () => client.addShipmentEvent(order.id, {
-      status: eventForm.status,
-      description: eventForm.description.trim() || SHIPMENT_STATUS[eventForm.status],
-      location: eventForm.location.trim() || null,
-    }), 'Novedad agregada').then((ok) => { if (ok) setEventForm({ status: eventForm.status, description: '', location: '' }) })
+    run(
+      'event',
+      () =>
+        client.addShipmentEvent(order.id, {
+          status: eventForm.status,
+          description: eventForm.description.trim() || SHIPMENT_STATUS[eventForm.status],
+          location: eventForm.location.trim() || null,
+        }),
+      'Novedad agregada',
+    ).then((ok) => {
+      if (ok) setEventForm({ status: eventForm.status, description: '', location: '' })
+    })
   }
 
   const sync = async () => {
@@ -125,7 +162,10 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
     try {
       const r = await client.syncShipment(order.id)
       onUpdated?.(await client.orderDetail(order.id))
-      showToast?.({ type: 'success', message: r.inserted ? `${r.inserted} novedad(es) nueva(s) de Envia.com` : 'Sin novedades nuevas' })
+      showToast?.({
+        type: 'success',
+        message: r.inserted ? `${r.inserted} novedad(es) nueva(s) de Envia.com` : 'Sin novedades nuevas',
+      })
     } catch (err) {
       showToast?.({ type: 'error', message: err.message || 'No se pudo consultar Envia.com' })
     } finally {
@@ -158,15 +198,27 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
 
       {order.trackingNumber || order.carrierCode ? (
         <div className="ship-summary">
-          <span><strong>{order.carrier?.name || order.carrierCode}</strong></span>
-          {order.trackingNumber && <span>Guía <strong>{order.trackingNumber}</strong></span>}
+          <span>
+            <strong>{order.carrier?.name || order.carrierCode}</strong>
+          </span>
+          {order.trackingNumber && (
+            <span>
+              Guía <strong>{order.trackingNumber}</strong>
+            </span>
+          )}
           {order.shipmentStatus && (
             <span className={`ship-badge${['EXCEPTION', 'RETURNED'].includes(order.shipmentStatus) ? ' warn' : ''}`}>
               {SHIPMENT_STATUS[order.shipmentStatus]}
             </span>
           )}
-          <span className="muted">{order.shipmentProvider === 'ENVIA' ? 'Rastreo automático (Envia.com)' : 'Rastreo manual'}</span>
-          {link && <a href={link} target="_blank" rel="noopener noreferrer">Abrir rastreo ↗</a>}
+          <span className="muted">
+            {order.shipmentProvider === 'ENVIA' ? 'Rastreo automático (Envia.com)' : 'Rastreo manual'}
+          </span>
+          {link && (
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Abrir rastreo ↗
+            </a>
+          )}
           {order.shipmentProvider === 'ENVIA' && (
             <button type="button" className="btn btn-sm" onClick={sync} disabled={busy === 'sync'}>
               {busy === 'sync' ? 'Consultando…' : 'Consultar ahora'}
@@ -184,11 +236,22 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
       <form onSubmit={saveShipment}>
         <label>
           Transportadora
-          <select value={form.carrierCode} onChange={(e) => setForm({ ...form, carrierCode: e.target.value })} required disabled={!overview}>
-            <option value="" disabled>{overview ? 'Elige…' : 'Cargando…'}</option>
-            {carriers.filter((c) => c.isActive || c.code === order.carrierCode).map((c) => (
-              <option key={c.code} value={c.code}>{c.name}</option>
-            ))}
+          <select
+            value={form.carrierCode}
+            onChange={(e) => setForm({ ...form, carrierCode: e.target.value })}
+            required
+            disabled={!overview}
+          >
+            <option value="" disabled>
+              {overview ? 'Elige…' : 'Cargando…'}
+            </option>
+            {carriers
+              .filter((c) => c.isActive || c.code === order.carrierCode)
+              .map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -204,13 +267,19 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
         </label>
         <label>
           Entrega estimada (opcional)
-          <input type="date" value={form.estimatedDeliveryAt} onChange={(e) => setForm({ ...form, estimatedDeliveryAt: e.target.value })} />
+          <input
+            type="date"
+            value={form.estimatedDeliveryAt}
+            onChange={(e) => setForm({ ...form, estimatedDeliveryAt: e.target.value })}
+          />
         </label>
         <label>
           Rastreo
           <select value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}>
             <option value="MANUAL">Manual (yo escribo las novedades)</option>
-            <option value="ENVIA" disabled={!enviaReady}>Envia.com (automático){enviaReady ? '' : ' — sin configurar'}</option>
+            <option value="ENVIA" disabled={!enviaReady}>
+              Envia.com (automático){enviaReady ? '' : ' — sin configurar'}
+            </option>
           </select>
         </label>
         <button type="submit" className="btn btn-primary" disabled={busy === 'ship' || !form.carrierCode}>
@@ -231,18 +300,36 @@ export default function ShipmentPanel({ order, onUpdated, showToast, client = ap
             <label>
               Estado
               <select value={eventForm.status} onChange={(e) => setEventForm({ ...eventForm, status: e.target.value })}>
-                {Object.entries(SHIPMENT_STATUS).filter(([k]) => k !== 'LABEL_CREATED' && (canDeliver || k !== 'DELIVERED')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {Object.entries(SHIPMENT_STATUS)
+                  .filter(([k]) => k !== 'LABEL_CREATED' && (canDeliver || k !== 'DELIVERED'))
+                  .map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
               </select>
             </label>
             <label>
               Detalle (lo ve el cliente)
-              <input value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} placeholder={SHIPMENT_STATUS[eventForm.status]} maxLength={500} />
+              <input
+                value={eventForm.description}
+                onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })}
+                placeholder={SHIPMENT_STATUS[eventForm.status]}
+                maxLength={500}
+              />
             </label>
             <label>
               Ciudad (opcional)
-              <input value={eventForm.location} onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })} placeholder="Ej. Pasto" maxLength={200} />
+              <input
+                value={eventForm.location}
+                onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })}
+                placeholder="Ej. Pasto"
+                maxLength={200}
+              />
             </label>
-            <button type="submit" className="btn" disabled={busy === 'event'}>{busy === 'event' ? 'Guardando…' : 'Agregar'}</button>
+            <button type="submit" className="btn" disabled={busy === 'event'}>
+              {busy === 'event' ? 'Guardando…' : 'Agregar'}
+            </button>
           </form>
           {eventForm.status === 'DELIVERED' && order.status === 'SHIPPED' && (
             <p className="muted hint">Al marcarlo como entregado, el pedido pasa a «Entregado».</p>

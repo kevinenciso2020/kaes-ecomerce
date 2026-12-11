@@ -2,17 +2,15 @@ import { prisma } from '../config/prisma.js'
 
 export const getCart = async (userId) => {
   const items = await prisma.cartItem.findMany({
-    where:   { userId },
+    where: { userId },
     include: {
       product: {
-        include: { images: { where: { isMain: true }, take: 1 } }
-      }
-    }
+        include: { images: { where: { isMain: true }, take: 1 } },
+      },
+    },
   })
 
-  const total = items.reduce((sum, item) =>
-    sum + (parseFloat(item.product.price) * item.quantity), 0
-  )
+  const total = items.reduce((sum, item) => sum + parseFloat(item.product.price) * item.quantity, 0)
 
   return { items, total: total.toFixed(2), count: items.length }
 }
@@ -30,18 +28,18 @@ export const addToCart = async (userId, { productId, quantity = 1, size, color }
 
   // Si ya existe el mismo producto con la misma talla y color, sumamos la cantidad
   const existing = await prisma.cartItem.findFirst({
-    where: { userId, productId, size: size || null, color: color || null }
+    where: { userId, productId, size: size || null, color: color || null },
   })
 
   if (existing) {
     return prisma.cartItem.update({
       where: { id: existing.id },
-      data:  { quantity: Math.min(MAX_QTY, existing.quantity + quantity) }
+      data: { quantity: Math.min(MAX_QTY, existing.quantity + quantity) },
     })
   }
 
   return prisma.cartItem.create({
-    data: { userId, productId, quantity, size: size || null, color: color || null }
+    data: { userId, productId, quantity, size: size || null, color: color || null },
   })
 }
 

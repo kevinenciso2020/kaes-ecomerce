@@ -36,9 +36,7 @@ describe('GET /api/v1/coupons/:code (public)', () => {
       usedCount: 0,
       minPurchase: null,
     })
-    const res = await request(app)
-      .get('/api/v1/coupons/PROMO10')
-      .query({ subtotal: 1000 })
+    const res = await request(app).get('/api/v1/coupons/PROMO10').query({ subtotal: 1000 })
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ code: 'PROMO10', discount: 100 })
   })

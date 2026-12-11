@@ -4,11 +4,7 @@ import { requestContext } from '../utils/asyncContext.js'
 
 const HEADER_NAME = 'x-request-id'
 
-const isValidReqId = (id) =>
-  typeof id === 'string' &&
-  id.length > 0 &&
-  id.length <= 200 &&
-  /^[A-Za-z0-9_\-]+$/.test(id)
+const isValidReqId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 200 && /^[A-Za-z0-9_-]+$/.test(id)
 
 export const requestContextMiddleware = (req, res, next) => {
   const incoming = req.headers[HEADER_NAME]

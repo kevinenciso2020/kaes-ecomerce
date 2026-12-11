@@ -3,18 +3,28 @@ import { render } from '@testing-library/react'
 import React from 'react'
 
 vi.mock('../../src/lib/api.js', () => ({
-  api: { admin: {
-    einvoice: vi.fn().mockResolvedValue({ enabled: false, documents: [] }),
-    shipping: vi.fn().mockResolvedValue({ carriers: [], integrations: { envia: { configured: false } } }),
-  } },
+  api: {
+    admin: {
+      einvoice: vi.fn().mockResolvedValue({ enabled: false, documents: [] }),
+      shipping: vi.fn().mockResolvedValue({ carriers: [], integrations: { envia: { configured: false } } }),
+    },
+  },
 }))
 vi.mock('../../src/components/admin/EinvoicePanel.jsx', () => ({ default: () => null }))
 
 import OrderDetailModal from '../../src/components/admin/OrderDetailModal.jsx'
 
 const baseOrder = {
-  id: 'cmorden000000001', status: 'CONFIRMED', subtotal: 100000, discount: 0, shipping: 10000, total: 110000,
-  createdAt: '2026-12-08T00:00:00Z', items: [], statusLogs: [], payment: { status: 'COMPLETED', provider: 'MERCADOPAGO' },
+  id: 'cmorden000000001',
+  status: 'CONFIRMED',
+  subtotal: 100000,
+  discount: 0,
+  shipping: 10000,
+  total: 110000,
+  createdAt: '2026-12-08T00:00:00Z',
+  items: [],
+  statusLogs: [],
+  payment: { status: 'COMPLETED', provider: 'MERCADOPAGO' },
   user: { name: 'Ana', email: 'ana@test.co' },
 }
 
@@ -23,8 +33,16 @@ describe('OrderDetailModal: sección Ganancia', () => {
     const order = {
       ...baseOrder,
       profit: {
-        total: 110000, fee: 4570, taxWithheld: 2105, netReceived: 103325, shipping: 10000, cost: 50000,
-        itemsWithoutCost: 1, feeKnown: true, netProfit: 45430, margin: 41.3,
+        total: 110000,
+        fee: 4570,
+        taxWithheld: 2105,
+        netReceived: 103325,
+        shipping: 10000,
+        cost: 50000,
+        itemsWithoutCost: 1,
+        feeKnown: true,
+        netProfit: 45430,
+        margin: 41.3,
       },
     }
     const { container } = render(<OrderDetailModal order={order} onClose={() => {}} />)

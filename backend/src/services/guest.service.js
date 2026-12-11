@@ -8,8 +8,7 @@ const GUEST_TOKEN_TTL_DAYS = 60
 
 const secret = () => `guest-order:${process.env.JWT_SECRET}`
 
-const sign = (payload) =>
-  crypto.createHmac('sha256', secret()).update(payload).digest('base64url')
+const sign = (payload) => crypto.createHmac('sha256', secret()).update(payload).digest('base64url')
 
 /** Token de acceso a una orden de invitado: `<base64url(orderId.exp)>.<firma>`. */
 export const signGuestToken = (orderId) => {
@@ -63,9 +62,9 @@ export const withGuestCustomer = (order) => {
       phone: ship.phone || order.guestPhone,
       street: ship.street,
       departamento: ship.departamento,
-      department: ship.departamento,
       municipio: ship.municipio,
-      city: ship.municipio,
+      departamentoCode: ship.departamentoCode ?? null,
+      municipioCode: ship.municipioCode ?? null,
       zipCode: ship.zipCode || null,
     },
   }

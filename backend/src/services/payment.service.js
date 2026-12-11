@@ -12,51 +12,65 @@ const log = logger.child({ component: 'payments' })
 // Estados normalizados de un pago, independientes del proveedor.
 export const PAY = {
   APPROVED: 'APPROVED',
-  PENDING:  'PENDING',
+  PENDING: 'PENDING',
   DECLINED: 'DECLINED',
-  VOIDED:   'VOIDED',   // anulado / reembolsado / contracargo
-  ERROR:    'ERROR',
+  VOIDED: 'VOIDED', // anulado / reembolsado / contracargo
+  ERROR: 'ERROR',
 }
 
 export const mapWompiStatus = (status) => {
   switch (status) {
-    case 'APPROVED': return PAY.APPROVED
-    case 'DECLINED': return PAY.DECLINED
-    case 'VOIDED':   return PAY.VOIDED
-    case 'ERROR':    return PAY.ERROR
-    default:         return PAY.PENDING
+    case 'APPROVED':
+      return PAY.APPROVED
+    case 'DECLINED':
+      return PAY.DECLINED
+    case 'VOIDED':
+      return PAY.VOIDED
+    case 'ERROR':
+      return PAY.ERROR
+    default:
+      return PAY.PENDING
   }
 }
 
 export const mapMercadoPagoStatus = (status) => {
   switch (status) {
-    case 'approved':     return PAY.APPROVED
-    case 'rejected':     return PAY.DECLINED
-    case 'cancelled':    return PAY.VOIDED
+    case 'approved':
+      return PAY.APPROVED
+    case 'rejected':
+      return PAY.DECLINED
+    case 'cancelled':
+      return PAY.VOIDED
     case 'refunded':
-    case 'charged_back': return PAY.VOIDED
-    default:             return PAY.PENDING // pending, in_process, authorized, in_mediation
+    case 'charged_back':
+      return PAY.VOIDED
+    default:
+      return PAY.PENDING // pending, in_process, authorized, in_mediation
   }
 }
 
 // Addi informa el resultado de la solicitud de crédito en el callback.
 export const mapAddiStatus = (status) => {
   switch (String(status || '').toUpperCase()) {
-    case 'APPROVED':       return PAY.APPROVED
+    case 'APPROVED':
+      return PAY.APPROVED
     case 'REJECTED':
     case 'DECLINED':
-    case 'ABANDONED':      return PAY.DECLINED
-    case 'INTERNAL_ERROR': return PAY.ERROR
-    default:               return PAY.PENDING
+    case 'ABANDONED':
+      return PAY.DECLINED
+    case 'INTERNAL_ERROR':
+      return PAY.ERROR
+    default:
+      return PAY.PENDING
   }
 }
 
 const PAYMENT_ROW_STATUS = {
   [PAY.APPROVED]: 'COMPLETED',
-  [PAY.PENDING]:  'PENDING',
+  [PAY.PENDING]: 'PENDING',
   [PAY.DECLINED]: 'FAILED',
-  [PAY.ERROR]:    'FAILED',
-  [PAY.VOIDED]:   'REFUNDED',
+  [PAY.ERROR]: 'FAILED',
+  [PAY.VOIDED]: 'REFUNDED',
 }
 
 // Tolerancia de redondeo al comparar montos (COP no usa centavos en la práctica).
@@ -125,114 +139,153 @@ const flagForReview = async (tx, order, note) => {
  * Devuelve { outcome, duplicate, orderId, orderStatus }.
  */
 export const processPaymentUpdate = async ({
-  provider,            // 'WOMPI' | 'MERCADOPAGO' | 'ADDI' | 'BANK_TRANSFER'
+  provider, // 'WOMPI' | 'MERCADOPAGO' | 'ADDI' | 'BANK_TRANSFER'
   orderId,
   providerPaymentId,
-  status,              // PAY.*
-  amount,              // monto pagado en COP
+  status, // PAY.*
+  amount, // monto pagado en COP
   currency = 'COP',
   payload,
-  fees,                // { providerFee, taxWithheld, netReceived } si la pasarela los informa
-  source = 'webhook',  // 'webhook' | 'verify' | 'transfer_proof' | 'admin'
+  fees, // { providerFee, taxWithheld, netReceived } si la pasarela los informa
+  source = 'webhook', // 'webhook' | 'verify' | 'transfer_proof' | 'admin'
 }) => {
   const eventKey = `${provider}:${providerPaymentId}:${status}`
   const ctx = { provider, orderId, providerPaymentId, status, amount, source }
 
-  const result = await prisma.$transaction(async (tx) => {
-    const eventId = await insertEventOnce(tx, {
-      provider, eventKey, orderId, providerPaymentId: String(providerPaymentId), status,
-      amount: amount ?? null, payload,
-    })
-    if (!eventId) return { outcome: 'DUPLICATE', duplicate: true }
+  const result = await prisma.$transaction(
+    async (tx) => {
+      const eventId = await insertEventOnce(tx, {
+        provider,
+        eventKey,
+        orderId,
+        providerPaymentId: String(providerPaymentId),
+        status,
+        amount: amount ?? null,
+        payload,
+      })
+      if (!eventId) return { outcome: 'DUPLICATE', duplicate: true }
 
-    const locked = orderId
-      ? await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`
-      : []
-    if (locked.length === 0) {
-      await tx.paymentEvent.update({ where: { id: eventId }, data: { outcome: 'ORDER_NOT_FOUND' } })
-      return { outcome: 'ORDER_NOT_FOUND' }
-    }
+      const locked = orderId ? await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE` : []
+      if (locked.length === 0) {
+        await tx.paymentEvent.update({ where: { id: eventId }, data: { outcome: 'ORDER_NOT_FOUND' } })
+        return { outcome: 'ORDER_NOT_FOUND' }
+      }
 
-    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } })
-    let outcome
-    let newlyConfirmed = false
-    let reviewNote = null
+      const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } })
+      let outcome
+      let newlyConfirmed = false
+      let reviewNote = null
 
-    if (status === PAY.APPROVED) {
-      if (order.stockDeducted) {
-        const current = await tx.payment.findUnique({ where: { orderId } })
-        if (current && current.providerPaymentId && current.providerPaymentId !== String(providerPaymentId)) {
-          reviewNote = `Pago duplicado: la orden ya estaba pagada (${current.provider} ${current.providerPaymentId}) y llegó otro pago aprobado (${provider} ${providerPaymentId}). Reembolsar uno.`
-          await flagForReview(tx, order, reviewNote)
-          outcome = 'DUPLICATE_PAYMENT'
-        } else {
-          outcome = 'ALREADY_PAID'
-        }
-      } else if (amount != null && !sameAmount(amount, order.total)) {
-        reviewNote = `Monto pagado (${amount}) distinto al total de la orden (${order.total}). No se confirmó.`
-        await flagForReview(tx, order, reviewNote)
-        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
-        outcome = 'AMOUNT_MISMATCH'
-      } else {
-        const stock = await tryDeductStockForItems(tx, order.items)
-        await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
-
-        if (!stock.ok) {
-          reviewNote = 'Pago aprobado pero sin stock suficiente. Contactar al cliente y reembolsar o reponer.'
-          await flagForReview(tx, order, reviewNote)
-          outcome = 'OUT_OF_STOCK'
-        } else {
-          const wasCancelled = order.status === 'CANCELLED'
-          if (wasCancelled) {
-            reviewNote = 'Pago recibido sobre una orden cancelada/expirada. Se confirmó porque había stock; verificar.'
+      if (status === PAY.APPROVED) {
+        if (order.stockDeducted) {
+          const current = await tx.payment.findUnique({ where: { orderId } })
+          if (current && current.providerPaymentId && current.providerPaymentId !== String(providerPaymentId)) {
+            reviewNote = `Pago duplicado: la orden ya estaba pagada (${current.provider} ${current.providerPaymentId}) y llegó otro pago aprobado (${provider} ${providerPaymentId}). Reembolsar uno.`
+            await flagForReview(tx, order, reviewNote)
+            outcome = 'DUPLICATE_PAYMENT'
+          } else {
+            outcome = 'ALREADY_PAID'
           }
-          await tx.order.update({
-            where: { id: orderId },
-            data: {
-              status: 'CONFIRMED',
-              paidAt: new Date(),
-              stockDeducted: true,
-              paymentProvider: provider,
-              ...(wasCancelled ? { needsReview: true, reviewNote } : {}),
-            },
+        } else if (amount != null && !sameAmount(amount, order.total)) {
+          reviewNote = `Monto pagado (${amount}) distinto al total de la orden (${order.total}). No se confirmó.`
+          await flagForReview(tx, order, reviewNote)
+          await upsertPaymentRow(tx, {
+            order,
+            provider,
+            providerPaymentId: String(providerPaymentId),
+            status,
+            amount,
+            currency,
+            fees,
           })
-          await tx.orderStatusLog.create({
-            data: {
-              orderId,
-              fromStatus: order.status,
-              toStatus: 'CONFIRMED',
-              note: `Pago aprobado (${provider} ${providerPaymentId}) vía ${source}`,
-            },
+          outcome = 'AMOUNT_MISMATCH'
+        } else {
+          const stock = await tryDeductStockForItems(tx, order.items)
+          await upsertPaymentRow(tx, {
+            order,
+            provider,
+            providerPaymentId: String(providerPaymentId),
+            status,
+            amount,
+            currency,
+            fees,
           })
-          if (order.couponCode) await consumeCoupon(tx, order.couponCode)
-          // Un invitado no tiene carrito en la BD (vive en su navegador).
-          if (order.userId) await tx.cartItem.deleteMany({ where: { userId: order.userId } })
-          newlyConfirmed = true
-          outcome = 'CONFIRMED'
-        }
-      }
-    } else if (status === PAY.VOIDED && order.stockDeducted) {
-      reviewNote = `El pago ${providerPaymentId} fue anulado/reembolsado después de aprobado. Revisar si se debe cancelar el envío.`
-      await flagForReview(tx, order, reviewNote)
-      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
-      outcome = 'VOIDED_AFTER_PAYMENT'
-    } else if (order.stockDeducted) {
-      // Rechazos o "pending" de otro intento sobre una orden ya pagada: se ignoran.
-      outcome = 'IGNORED_ORDER_PAID'
-    } else {
-      // Pendiente o rechazado: la orden sigue PENDING para que el cliente
-      // pueda reintentar. El job de expiración la cancela si nadie paga.
-      await upsertPaymentRow(tx, { order, provider, providerPaymentId: String(providerPaymentId), status, amount, currency, fees })
-      if (!order.paymentProvider || order.paymentProvider !== provider) {
-        await tx.order.update({ where: { id: orderId }, data: { paymentProvider: provider } })
-      }
-      outcome = status === PAY.PENDING ? 'PENDING' : 'DECLINED'
-    }
 
-    await tx.paymentEvent.update({ where: { id: eventId }, data: { outcome } })
-    const fresh = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } })
-    return { outcome, newlyConfirmed, reviewNote, orderStatus: fresh.status }
-  }, { timeout: 20_000, maxWait: 10_000 })
+          if (!stock.ok) {
+            reviewNote = 'Pago aprobado pero sin stock suficiente. Contactar al cliente y reembolsar o reponer.'
+            await flagForReview(tx, order, reviewNote)
+            outcome = 'OUT_OF_STOCK'
+          } else {
+            const wasCancelled = order.status === 'CANCELLED'
+            if (wasCancelled) {
+              reviewNote =
+                'Pago recibido sobre una orden cancelada/expirada. Se confirmó porque había stock; verificar.'
+            }
+            await tx.order.update({
+              where: { id: orderId },
+              data: {
+                status: 'CONFIRMED',
+                paidAt: new Date(),
+                stockDeducted: true,
+                paymentProvider: provider,
+                ...(wasCancelled ? { needsReview: true, reviewNote } : {}),
+              },
+            })
+            await tx.orderStatusLog.create({
+              data: {
+                orderId,
+                fromStatus: order.status,
+                toStatus: 'CONFIRMED',
+                note: `Pago aprobado (${provider} ${providerPaymentId}) vía ${source}`,
+              },
+            })
+            if (order.couponCode) await consumeCoupon(tx, order.couponCode)
+            // Un invitado no tiene carrito en la BD (vive en su navegador).
+            if (order.userId) await tx.cartItem.deleteMany({ where: { userId: order.userId } })
+            newlyConfirmed = true
+            outcome = 'CONFIRMED'
+          }
+        }
+      } else if (status === PAY.VOIDED && order.stockDeducted) {
+        reviewNote = `El pago ${providerPaymentId} fue anulado/reembolsado después de aprobado. Revisar si se debe cancelar el envío.`
+        await flagForReview(tx, order, reviewNote)
+        await upsertPaymentRow(tx, {
+          order,
+          provider,
+          providerPaymentId: String(providerPaymentId),
+          status,
+          amount,
+          currency,
+          fees,
+        })
+        outcome = 'VOIDED_AFTER_PAYMENT'
+      } else if (order.stockDeducted) {
+        // Rechazos o "pending" de otro intento sobre una orden ya pagada: se ignoran.
+        outcome = 'IGNORED_ORDER_PAID'
+      } else {
+        // Pendiente o rechazado: la orden sigue PENDING para que el cliente
+        // pueda reintentar. El job de expiración la cancela si nadie paga.
+        await upsertPaymentRow(tx, {
+          order,
+          provider,
+          providerPaymentId: String(providerPaymentId),
+          status,
+          amount,
+          currency,
+          fees,
+        })
+        if (!order.paymentProvider || order.paymentProvider !== provider) {
+          await tx.order.update({ where: { id: orderId }, data: { paymentProvider: provider } })
+        }
+        outcome = status === PAY.PENDING ? 'PENDING' : 'DECLINED'
+      }
+
+      await tx.paymentEvent.update({ where: { id: eventId }, data: { outcome } })
+      const fresh = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } })
+      return { outcome, newlyConfirmed, reviewNote, orderStatus: fresh.status }
+    },
+    { timeout: 20_000, maxWait: 10_000 },
+  )
 
   if (result.duplicate) {
     log.info(ctx, 'payment.event_duplicate')
@@ -247,9 +300,7 @@ export const processPaymentUpdate = async ({
   }
 
   if (result.newlyConfirmed) {
-    sendOrderConfirmation(orderId).catch((err) =>
-      log.error({ err, orderId }, 'payment.confirmation_email_failed'),
-    )
+    sendOrderConfirmation(orderId).catch((err) => log.error({ err, orderId }, 'payment.confirmation_email_failed'))
     // Factura electrónica (no hace nada si EINVOICE_ENABLED no es true).
     triggerInvoice(orderId)
   }
@@ -302,7 +353,10 @@ export const expireStaleOrders = async ({ now = new Date() } = {}) => {
   })
   await prisma.orderStatusLog.createMany({
     data: ids.map((orderId) => ({
-      orderId, fromStatus: 'PENDING', toStatus: 'CANCELLED', note: `Expirada sin pago tras ${minutes} min`,
+      orderId,
+      fromStatus: 'PENDING',
+      toStatus: 'CANCELLED',
+      note: `Expirada sin pago tras ${minutes} min`,
     })),
   })
   log.info({ count }, 'orders.expired')

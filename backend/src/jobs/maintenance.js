@@ -5,6 +5,7 @@ import { checkTaxRate } from '../services/tax-check.service.js'
 import { expireStaleOrders, purgeAbandonedOrders } from '../services/payment.service.js'
 import { processPending as processPendingEinvoices } from '../services/einvoice/einvoice.service.js'
 import { syncActiveShipments } from '../services/shipping.service.js'
+import { backfillDivipolaCodes } from '../services/address.service.js'
 
 const log = logger.child({ component: 'maintenance' })
 
@@ -19,12 +20,15 @@ export const runMaintenance = async () => {
       prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
       prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     ])
-    log.info({
-      expiredOrders: expired,
-      purgedRefreshTokens: refresh.count,
-      purgedVerificationTokens: verification.count,
-      purgedResetTokens: reset.count,
-    }, 'maintenance.done')
+    log.info(
+      {
+        expiredOrders: expired,
+        purgedRefreshTokens: refresh.count,
+        purgedVerificationTokens: verification.count,
+        purgedResetTokens: reset.count,
+      },
+      'maintenance.done',
+    )
   } catch (err) {
     log.error({ err }, 'maintenance.failed')
     captureError(err, { job: 'maintenance' })
@@ -66,6 +70,15 @@ export const runMaintenance = async () => {
     log.error({ err }, 'maintenance.shipping_sync_failed')
     captureError(err, { job: 'maintenance', step: 'shipping-sync' })
   }
+
+  // Códigos DANE de direcciones antiguas (se agota solo: luego no hace nada).
+  try {
+    const result = await backfillDivipolaCodes()
+    if (result.checked) log.info(result, 'maintenance.divipola_backfill_done')
+  } catch (err) {
+    log.error({ err }, 'maintenance.divipola_backfill_failed')
+    captureError(err, { job: 'maintenance', step: 'divipola-backfill' })
+  }
 }
 
 export const startMaintenanceJobs = () => {
@@ -74,5 +87,8 @@ export const startMaintenanceJobs = () => {
   const timer = setInterval(runMaintenance, INTERVAL_MS)
   first.unref()
   timer.unref()
-  return () => { clearTimeout(first); clearInterval(timer) }
+  return () => {
+    clearTimeout(first)
+    clearInterval(timer)
+  }
 }

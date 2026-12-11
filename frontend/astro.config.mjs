@@ -1,15 +1,15 @@
-import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
-import cloudflare from '@astrojs/cloudflare';
+import { defineConfig } from 'astro/config'
+import react from '@astrojs/react'
+import cloudflare from '@astrojs/cloudflare'
 
 // Origen del API (PUBLIC_API_URL, obligatorio en el build) para connect-src.
 const apiOrigin = (() => {
   try {
-    return new URL(process.env.PUBLIC_API_URL).origin;
+    return new URL(process.env.PUBLIC_API_URL).origin
   } catch {
-    return '';
+    return ''
   }
-})();
+})()
 
 export default defineConfig({
   // Dominio principal (p. ej. https://kaes-simplyeternal.co) para URLs
@@ -44,6 +44,6 @@ export default defineConfig({
       },
     },
   },
-});
+})
 
 // https://astro.build/config

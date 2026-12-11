@@ -8,10 +8,7 @@ import { SITE_CONFIG } from '../../lib/site-config.js'
 import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.astro'
 ---
 
-<ShopLayout
-  title="Política de Devoluciones"
-  description="Política de devoluciones, cambios y retracto de Kaes Store."
->
+<ShopLayout title="Política de Devoluciones" description="Política de devoluciones, cambios y retracto de Kaes Store.">
   <article class="legal-page container">
     <header class="legal-header">
       <p class="legal-eyebrow">Documento legal</p>
@@ -24,8 +21,8 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>1. Alcance</h2>
       <p>
-        Esta política aplica a todas las compras realizadas a través de este
-        sitio web, operado por <strong>{SITE_CONFIG.legalName}</strong>, NIT
+        Esta política aplica a todas las compras realizadas a través de este sitio web, operado por{' '}
+        <strong>{SITE_CONFIG.legalName}</strong>, NIT
         <strong>{SITE_CONFIG.nit}</strong>, conforme a las disposiciones de la
         <strong>Ley 1480 de 2011</strong> (Estatuto del Consumidor) y la
         <strong>Ley 1581 de 2012</strong> (Habeas Data) en Colombia.
@@ -35,11 +32,10 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>2. Derecho de retracto (5 días hábiles)</h2>
       <p>
-        De conformidad con el artículo 47 de la Ley 1480 de 2011, el cliente
-        puede ejercer el derecho de retracto sobre su compra dentro de los
-        <strong>cinco (5) días hábiles</strong> contados a partir de la fecha
-        de entrega del producto, sin penalización alguna y sin necesidad de
-        justificar su decisión.
+        De conformidad con el artículo 47 de la Ley 1480 de 2011, el cliente puede ejercer el derecho de retracto sobre
+        su compra dentro de los
+        <strong>cinco (5) días hábiles</strong> contados a partir de la fecha de entrega del producto, sin penalización
+        alguna y sin necesidad de justificar su decisión.
       </p>
       <h3>Requisitos para aceptar el retracto:</h3>
       <ul>
@@ -52,7 +48,10 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       <ul>
         <li>Prendas íntimas, ropa interior, medias o trajes de baño (por motivos de higiene y salud).</li>
         <li>Productos elaborados a la medida o bajo pedido especial.</li>
-        <li>Productos que, por su naturaleza, no puedan devolverse o puedan deteriorarse (por ejemplo, perfumería abierta).</li>
+        <li>
+          Productos que, por su naturaleza, no puedan devolverse o puedan deteriorarse (por ejemplo, perfumería
+          abierta).
+        </li>
         <li>Productos en oferta o promoción identificados claramente como de &ldquo;venta final&rdquo;.</li>
       </ul>
     </section>
@@ -60,23 +59,35 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>3. Procedimiento para ejercer el retracto</h2>
       <ol>
-        <li>El cliente envía una solicitud por escrito al correo <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> dentro de los 5 días hábiles posteriores a la entrega, indicando: número de pedido, nombre del producto y motivo (opcional).</li>
-        <li><strong>{SITE_CONFIG.legalName}</strong> confirmará la solicitud y, en un plazo máximo de 3 días hábiles, indicará las instrucciones de devolución.</li>
-        <li>El cliente envía el producto en su empaque original a la dirección indicada. Los costos de envío por devolución corren por cuenta del cliente, salvo que se trate de un defecto de fábrica o un error nuestro, en cuyo caso asumiremos el costo.</li>
-        <li>Una vez recibido el producto y verificado su estado, <strong>{SITE_CONFIG.legalName}</strong> procesará el reembolso.</li>
+        <li>
+          El cliente envía una solicitud por escrito al correo{' '}
+          <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> dentro de los 5 días hábiles posteriores a la
+          entrega, indicando: número de pedido, nombre del producto y motivo (opcional).
+        </li>
+        <li>
+          <strong>{SITE_CONFIG.legalName}</strong> confirmará la solicitud y, en un plazo máximo de 3 días hábiles,
+          indicará las instrucciones de devolución.
+        </li>
+        <li>
+          El cliente envía el producto en su empaque original a la dirección indicada. Los costos de envío por
+          devolución corren por cuenta del cliente, salvo que se trate de un defecto de fábrica o un error nuestro, en
+          cuyo caso asumiremos el costo.
+        </li>
+        <li>
+          Una vez recibido el producto y verificado su estado, <strong>{SITE_CONFIG.legalName}</strong> procesará el
+          reembolso.
+        </li>
       </ol>
     </section>
 
     <section class="legal-section">
       <h2>4. Reembolso</h2>
       <p>
-        El reembolso se realizará por el mismo medio de pago utilizado por el
-        cliente, en un plazo máximo de <strong>quince (15) días calendario</strong>
-        contados a partir de la confirmación del retracto y la recepción
-        verificada del producto. El valor reembolsado corresponde al precio
-        del producto; los costos de envío originales no se reembolsan, salvo
-        en los casos en que la devolución se origine por un error o defecto
-        atribuible a <strong>{SITE_CONFIG.legalName}</strong>.
+        El reembolso se realizará por el mismo medio de pago utilizado por el cliente, en un plazo máximo de{' '}
+        <strong>quince (15) días calendario</strong>
+        contados a partir de la confirmación del retracto y la recepción verificada del producto. El valor reembolsado
+        corresponde al precio del producto; los costos de envío originales no se reembolsan, salvo en los casos en que
+        la devolución se origine por un error o defecto atribuible a <strong>{SITE_CONFIG.legalName}</strong>.
       </p>
     </section>
 
@@ -84,31 +95,26 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       <h2>5. Cambios por talla, color o referencia</h2>
       <p>
         Aceptamos cambios por talla, color o referencia dentro de los
-        <strong>{SITE_CONFIG.exchangeDays}</strong> días calendario siguientes a la entrega,
-        siempre que el producto cumpla las mismas condiciones descritas en la
-        sección de retracto (sin uso, empaque original, etiquetas).
+        <strong>{SITE_CONFIG.exchangeDays}</strong> días calendario siguientes a la entrega, siempre que el producto
+        cumpla las mismas condiciones descritas en la sección de retracto (sin uso, empaque original, etiquetas).
       </p>
       <p>
-        El cliente deberá asumir los costos de envío asociados al cambio. Si
-        la diferencia de precio entre el producto original y el nuevo supera
-        el valor pagado, el cliente deberá cubrir la diferencia antes del
-        envío del nuevo producto.
+        El cliente deberá asumir los costos de envío asociados al cambio. Si la diferencia de precio entre el producto
+        original y el nuevo supera el valor pagado, el cliente deberá cubrir la diferencia antes del envío del nuevo
+        producto.
       </p>
       <p>
-        Para iniciar un cambio, escríbenos a
-        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> con el número
-        de pedido y la referencia/talla/color deseado.
+        Para iniciar un cambio, escríbenos a<a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> con el
+        número de pedido y la referencia/talla/color deseado.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>6. Garantía legal por defectos</h2>
       <p>
-        Si el producto presenta un defecto de fabricación, inconformidad con
-        las características anunciadas o daños atribuibles al transporte, el
-        cliente tiene derecho a la garantía legal conforme a los artículos 7
-        a 14 de la Ley 1480 de 2011. En este caso, el cliente podrá elegir
-        entre:
+        Si el producto presenta un defecto de fabricación, inconformidad con las características anunciadas o daños
+        atribuibles al transporte, el cliente tiene derecho a la garantía legal conforme a los artículos 7 a 14 de la
+        Ley 1480 de 2011. En este caso, el cliente podrá elegir entre:
       </p>
       <ul>
         <li>Reparación gratuita del producto.</li>
@@ -116,41 +122,35 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
         <li>Devolución del dinero pagado.</li>
       </ul>
       <p>
-        <strong>{SITE_CONFIG.legalName}</strong> asumirá todos los costos de envío
-        asociados a la garantía. El cliente debe notificar el defecto dentro
-        de los <strong>{SITE_CONFIG.warrantyNoticeDays}</strong> días calendario siguientes a la
-        entrega, enviando fotos del producto y el defecto al correo
+        <strong>{SITE_CONFIG.legalName}</strong> asumirá todos los costos de envío asociados a la garantía. El cliente
+        debe notificar el defecto dentro de los <strong>{SITE_CONFIG.warrantyNoticeDays}</strong> días calendario
+        siguientes a la entrega, enviando fotos del producto y el defecto al correo
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.
       </p>
       <p>
-        La garantía no cubre daños causados por uso indebido, lavado
-        incorrecto, exposición a sustancias químicas, modificaciones del
-        producto o desgaste natural de los materiales.
+        La garantía no cubre daños causados por uso indebido, lavado incorrecto, exposición a sustancias químicas,
+        modificaciones del producto o desgaste natural de los materiales.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>7. Estado del producto al recibirlo</h2>
-      <p>
-        Si al recibir el pedido el empaque presenta señales de daño o
-        manipulación, el cliente debe:
-      </p>
+      <p>Si al recibir el pedido el empaque presenta señales de daño o manipulación, el cliente debe:</p>
       <ol>
         <li>Reportarlo de inmediato a la transportadora en el momento de la entrega.</li>
-        <li>Notificar a <strong>{SITE_CONFIG.legalName}</strong> en un plazo máximo de 48 horas escribiendo a <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>, incluyendo fotos del empaque y del producto.</li>
+        <li>
+          Notificar a <strong>{SITE_CONFIG.legalName}</strong> en un plazo máximo de 48 horas escribiendo a{' '}
+          <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>, incluyendo fotos del empaque y del producto.
+        </li>
       </ol>
-      <p>
-        Esto es indispensable para gestionar el reclamo con la transportadora
-        y proceder con un cambio o reembolso.
-      </p>
+      <p>Esto es indispensable para gestionar el reclamo con la transportadora y proceder con un cambio o reembolso.</p>
     </section>
 
     <section class="legal-section">
       <h2>8. Reversión del pago</h2>
       <p>
-        De acuerdo con el artículo 51 de la Ley 1480 de 2011 y el Decreto 587
-        de 2016, si pagaste con tarjeta de crédito, débito o cualquier otro
-        instrumento de pago electrónico, puedes solicitar la
+        De acuerdo con el artículo 51 de la Ley 1480 de 2011 y el Decreto 587 de 2016, si pagaste con tarjeta de
+        crédito, débito o cualquier otro instrumento de pago electrónico, puedes solicitar la
         <strong>reversión del pago</strong> cuando:
       </p>
       <ul>
@@ -159,33 +159,27 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
         <li>El producto entregado no corresponde a lo solicitado o es defectuoso.</li>
       </ul>
       <p>
-        Debes presentar la solicitud dentro de los <strong>cinco (5) días
-        hábiles</strong> siguientes a la fecha en que tuviste noticia de la
-        operación fraudulenta o no solicitada, o en que debiste recibir el
-        producto (o lo recibiste defectuoso o distinto). La queja se dirige a
-        <strong>{SITE_CONFIG.legalName}</strong> al correo
-        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> y, al
-        mismo tiempo, al emisor de tu instrumento de pago (tu banco o la
-        entidad de la tarjeta), indicando la causal, el número de pedido y, si
-        aplica, devolviendo el producto en las mismas condiciones en que lo
-        recibiste.
+        Debes presentar la solicitud dentro de los <strong>cinco (5) días hábiles</strong> siguientes a la fecha en que
+        tuviste noticia de la operación fraudulenta o no solicitada, o en que debiste recibir el producto (o lo
+        recibiste defectuoso o distinto). La queja se dirige a<strong>{SITE_CONFIG.legalName}</strong> al correo
+        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> y, al mismo tiempo, al emisor de tu instrumento
+        de pago (tu banco o la entidad de la tarjeta), indicando la causal, el número de pedido y, si aplica,
+        devolviendo el producto en las mismas condiciones en que lo recibiste.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>9. Contacto</h2>
       <p>
-        Para cualquier solicitud relacionada con devoluciones, cambios o
-        garantía, escríbenos a
-        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>. Responderemos
-        en un plazo máximo de <strong>dos (2) días hábiles</strong>.
+        Para cualquier solicitud relacionada con devoluciones, cambios o garantía, escríbenos a
+        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>. Responderemos en un plazo máximo de{' '}
+        <strong>dos (2) días hábiles</strong>.
       </p>
     </section>
 
     <p class="legal-draft-notice">
-      <strong>Borrador — pendiente de revisión legal.</strong> Esta política
-      es una plantilla genérica y debe ser validada por un abogado antes de su
-      publicación.
+      <strong>Borrador — pendiente de revisión legal.</strong> Esta política es una plantilla genérica y debe ser
+      validada por un abogado antes de su publicación.
     </p>
   </article>
 </ShopLayout>
@@ -197,7 +191,11 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     padding: calc(var(--header-height) + 2rem) var(--container-padding) 4rem;
   }
 
-  .legal-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--color-gray-200); }
+  .legal-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+  }
 
   .legal-eyebrow {
     font-size: 0.7rem;
@@ -216,9 +214,14 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     line-height: 1.2;
   }
 
-  .legal-meta { font-size: 0.875rem; color: var(--color-gray-500); }
+  .legal-meta {
+    font-size: 0.875rem;
+    color: var(--color-gray-500);
+  }
 
-  .legal-section { margin-bottom: 2rem; }
+  .legal-section {
+    margin-bottom: 2rem;
+  }
 
   .legal-section h2 {
     font-family: var(--font-serif);
@@ -235,14 +238,21 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     margin: 1rem 0 0.5rem;
   }
 
-  .legal-section p, .legal-section li {
+  .legal-section p,
+  .legal-section li {
     font-size: 0.95rem;
     color: var(--color-gray-700);
     margin-bottom: 0.5rem;
   }
 
-  .legal-section ol, .legal-section ul { padding-left: 1.5rem; }
-  .legal-section a { color: var(--color-black); text-decoration: underline; }
+  .legal-section ol,
+  .legal-section ul {
+    padding-left: 1.5rem;
+  }
+  .legal-section a {
+    color: var(--color-black);
+    text-decoration: underline;
+  }
 
   .legal-draft-notice {
     margin-top: 2rem;

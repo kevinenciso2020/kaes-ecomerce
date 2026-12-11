@@ -13,17 +13,17 @@ import { isTrustedSsrRequest } from './middleware/ssr.middleware.js'
 import { requestContextMiddleware } from './middleware/requestContext.middleware.js'
 import { prisma } from './config/prisma.js'
 
-import authRoutes     from './routes/auth.routes.js'
-import productRoutes  from './routes/product.routes.js'
-import orderRoutes    from './routes/order.routes.js'
-import paymentRoutes  from './routes/payment.routes.js'
-import adminRoutes    from './routes/admin.routes.js'
-import cartRoutes     from './routes/cart.routes.js'
-import couponRoutes   from './routes/coupon.routes.js'
-import contactRoutes  from './routes/contact.routes.js'
-import catalogRoutes  from './routes/catalog.routes.js'
+import authRoutes from './routes/auth.routes.js'
+import productRoutes from './routes/product.routes.js'
+import orderRoutes from './routes/order.routes.js'
+import paymentRoutes from './routes/payment.routes.js'
+import adminRoutes from './routes/admin.routes.js'
+import cartRoutes from './routes/cart.routes.js'
+import couponRoutes from './routes/coupon.routes.js'
+import contactRoutes from './routes/contact.routes.js'
+import catalogRoutes from './routes/catalog.routes.js'
 import settingsRoutes from './routes/settings.routes.js'
-import staffRoutes    from './routes/staff.routes.js'
+import staffRoutes from './routes/staff.routes.js'
 import shippingRoutes from './routes/shipping.routes.js'
 
 const app = express()
@@ -37,31 +37,33 @@ app.set('trust proxy', Number.parseInt(process.env.TRUST_PROXY, 10) || 1)
 app.use(requestContextMiddleware)
 
 // ── HTTP access logs estructurados ─────────────────────────────
-app.use(pinoHttp({
-  logger,
-  customLogLevel: (req, res, err) => {
-    if (err || res.statusCode >= 500) return 'error'
-    if (res.statusCode >= 400) return 'warn'
-    return 'info'
-  },
-  customSuccessMessage: (req, res) => `${req.method} ${req.url} ${res.statusCode}`,
-  customErrorMessage: (req, res, err) => `${req.method} ${req.url} ${res.statusCode} - ${err.message}`,
-  serializers: {
-    req: (req) => ({
-      id: req.id,
-      method: req.method,
-      url: req.url,
-      remoteAddress: req.remoteAddress,
-    }),
-    res: (res) => ({
-      statusCode: res.statusCode,
-    }),
-  },
-  autoLogging: {
-    ignore: (req) => req.url === '/api/health',
-  },
-  customProps: (req) => ({ reqId: req.id }),
-}))
+app.use(
+  pinoHttp({
+    logger,
+    customLogLevel: (req, res, err) => {
+      if (err || res.statusCode >= 500) return 'error'
+      if (res.statusCode >= 400) return 'warn'
+      return 'info'
+    },
+    customSuccessMessage: (req, res) => `${req.method} ${req.url} ${res.statusCode}`,
+    customErrorMessage: (req, res, err) => `${req.method} ${req.url} ${res.statusCode} - ${err.message}`,
+    serializers: {
+      req: (req) => ({
+        id: req.id,
+        method: req.method,
+        url: req.url,
+        remoteAddress: req.remoteAddress,
+      }),
+      res: (res) => ({
+        statusCode: res.statusCode,
+      }),
+    },
+    autoLogging: {
+      ignore: (req) => req.url === '/api/health',
+    },
+    customProps: (req) => ({ reqId: req.id }),
+  }),
+)
 
 // ── Seguridad ────────────────────────────────────────────────
 app.use(helmet())
@@ -96,15 +98,17 @@ app.use(csrfProtection)
 //    el frontend se identifica con el header x-ssr-key = SSR_API_KEY.
 // Deshabilitado en tests para no auto-bloquear la suite.
 if (process.env.NODE_ENV !== 'test') {
-  app.use(rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max:      300,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message:  { error: 'Demasiadas peticiones, intenta más tarde' },
-    validate: { xForwardedForHeader: false },
-    skip: (req) => isWebhookPath(req.path) || isTrustedSsrRequest(req),
-  }))
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: 'Demasiadas peticiones, intenta más tarde' },
+      validate: { xForwardedForHeader: false },
+      skip: (req) => isWebhookPath(req.path) || isTrustedSsrRequest(req),
+    }),
+  )
 }
 
 // ── Cookies ────────────────────────────────────────────────
@@ -122,18 +126,18 @@ app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
 // ── Rutas ────────────────────────────────────────────────────
-app.use('/api/v1/auth',     authRoutes)
+app.use('/api/v1/auth', authRoutes)
 app.use('/api/v1/products', productRoutes)
-app.use('/api/v1/orders',   orderRoutes)
+app.use('/api/v1/orders', orderRoutes)
 app.use('/api/v1/payments', paymentRoutes)
-app.use('/api/v1/admin',    adminRoutes)
-app.use('/api/v1/cart',     cartRoutes)
-app.use('/api/v1/coupons',  couponRoutes)
-app.use('/api/v1/contact',  contactRoutes)
+app.use('/api/v1/admin', adminRoutes)
+app.use('/api/v1/cart', cartRoutes)
+app.use('/api/v1/coupons', couponRoutes)
+app.use('/api/v1/contact', contactRoutes)
 app.use('/api/v1/settings', settingsRoutes)
-app.use('/api/v1/staff',    staffRoutes)
+app.use('/api/v1/staff', staffRoutes)
 app.use('/api/v1/shipping', shippingRoutes)
-app.use('/api/v1',          catalogRoutes)   // /colors, /sizes — público
+app.use('/api/v1', catalogRoutes) // /colors, /sizes — público
 
 // Health check para Railway y monitores de uptime. Responde rápido (una sola
 // consulta con timeout de 3 s) y no expone detalles internos.

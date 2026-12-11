@@ -3,7 +3,15 @@ import jwt from 'jsonwebtoken'
 
 vi.mock('../../src/config/prisma.js', () => ({
   prisma: {
-    product: { findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
+    product: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      count: vi.fn(),
+    },
     category: { findMany: vi.fn(), create: vi.fn() },
   },
 }))
@@ -17,8 +25,7 @@ import request from 'supertest'
 import { prisma } from '../../src/config/prisma.js'
 import app from '../../src/app.js'
 
-const tokenFor = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
+const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.clearAllMocks()

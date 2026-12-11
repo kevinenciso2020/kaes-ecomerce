@@ -4,17 +4,23 @@
  */
 
 export const SHIPMENT_STATUSES = [
-  'LABEL_CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'EXCEPTION', 'RETURNED',
+  'LABEL_CREATED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'EXCEPTION',
+  'RETURNED',
 ]
 
 export const SHIPMENT_STATUS_LABELS = {
-  LABEL_CREATED:    'Guía creada',
-  PICKED_UP:        'Recogido por la transportadora',
-  IN_TRANSIT:       'En camino',
+  LABEL_CREATED: 'Guía creada',
+  PICKED_UP: 'Recogido por la transportadora',
+  IN_TRANSIT: 'En camino',
   OUT_FOR_DELIVERY: 'En reparto',
-  DELIVERED:        'Entregado',
-  EXCEPTION:        'Novedad en el envío',
-  RETURNED:         'Devuelto al remitente',
+  DELIVERED: 'Entregado',
+  EXCEPTION: 'Novedad en el envío',
+  RETURNED: 'Devuelto al remitente',
 }
 
 export const SHIPMENT_PROVIDERS = ['MANUAL', 'ENVIA']
@@ -24,37 +30,39 @@ export const SHIPMENT_PROVIDERS = ['MANUAL', 'ENVIA']
  * → nuestro ShipmentStatus. Lo desconocido se trata como "en camino".
  */
 const ENVIA_STATUS_MAP = {
-  'created':               'LABEL_CREATED',
-  'pending':               'LABEL_CREATED',
-  'out for pickup':        'LABEL_CREATED',
-  '1 pickup attempt':      'LABEL_CREATED',
-  'picked up':             'PICKED_UP',
-  'shipped':               'IN_TRANSIT',
-  'information':           'IN_TRANSIT',
-  'redirected':            'IN_TRANSIT',
-  'partially shipped':     'IN_TRANSIT',
-  'partially delivered':   'IN_TRANSIT',
-  'out for delivery':      'OUT_FOR_DELIVERY',
-  'pickup at office':      'OUT_FOR_DELIVERY',
-  'delivered':             'DELIVERED',
-  'returned':              'RETURNED',
-  'delivered at origin':   'RETURNED',
-  'delayed':               'EXCEPTION',
-  'delivery attempt':      'EXCEPTION',
-  '1 delivery attempts':   'EXCEPTION',
-  '2 delivery attempts':   'EXCEPTION',
-  '3 delivery attempts':   'EXCEPTION',
-  'address error':         'EXCEPTION',
-  'undeliverable':         'EXCEPTION',
-  'rejected':              'EXCEPTION',
-  'lost':                  'EXCEPTION',
-  'damaged':               'EXCEPTION',
-  'return problem':        'EXCEPTION',
-  'canceled':              'EXCEPTION',
+  created: 'LABEL_CREATED',
+  pending: 'LABEL_CREATED',
+  'out for pickup': 'LABEL_CREATED',
+  '1 pickup attempt': 'LABEL_CREATED',
+  'picked up': 'PICKED_UP',
+  shipped: 'IN_TRANSIT',
+  information: 'IN_TRANSIT',
+  redirected: 'IN_TRANSIT',
+  'partially shipped': 'IN_TRANSIT',
+  'partially delivered': 'IN_TRANSIT',
+  'out for delivery': 'OUT_FOR_DELIVERY',
+  'pickup at office': 'OUT_FOR_DELIVERY',
+  delivered: 'DELIVERED',
+  returned: 'RETURNED',
+  'delivered at origin': 'RETURNED',
+  delayed: 'EXCEPTION',
+  'delivery attempt': 'EXCEPTION',
+  '1 delivery attempts': 'EXCEPTION',
+  '2 delivery attempts': 'EXCEPTION',
+  '3 delivery attempts': 'EXCEPTION',
+  'address error': 'EXCEPTION',
+  undeliverable: 'EXCEPTION',
+  rejected: 'EXCEPTION',
+  lost: 'EXCEPTION',
+  damaged: 'EXCEPTION',
+  'return problem': 'EXCEPTION',
+  canceled: 'EXCEPTION',
 }
 
 export const mapEnviaStatus = (status) => {
-  const key = String(status || '').trim().toLowerCase()
+  const key = String(status || '')
+    .trim()
+    .toLowerCase()
   return ENVIA_STATUS_MAP[key] || (key ? 'IN_TRANSIT' : null)
 }
 
@@ -63,7 +71,10 @@ export const mapEnviaStatus = (status) => {
  * "En reparto"…), no un estado del catálogo: se deduce por palabras clave.
  */
 export const guessStatusFromText = (text) => {
-  const t = String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const t = String(text || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
   if (/devuel|devoluc|retorn/.test(t)) return 'RETURNED'
   if (/no entregad|novedad|fallid|rechaz|direccion errada|siniestr/.test(t)) return 'EXCEPTION'
   if (/entregad|delivered/.test(t)) return 'DELIVERED'

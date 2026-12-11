@@ -1,13 +1,13 @@
 import React from 'react'
 
 const STATUS_LABELS = {
-  PENDING:    { label: 'Pendiente',   cls: 'pending'    },
-  CONFIRMED:  { label: 'Confirmado',  cls: 'confirmed'  },
-  PROCESSING: { label: 'Procesando',  cls: 'processing' },
-  SHIPPED:    { label: 'Enviado',     cls: 'shipped'    },
-  DELIVERED:  { label: 'Entregado',   cls: 'delivered'  },
-  CANCELLED:  { label: 'Cancelado',   cls: 'cancelled'  },
-  REFUNDED:   { label: 'Reembolsado', cls: 'refunded'   },
+  PENDING: { label: 'Pendiente', cls: 'pending' },
+  CONFIRMED: { label: 'Confirmado', cls: 'confirmed' },
+  PROCESSING: { label: 'Procesando', cls: 'processing' },
+  SHIPPED: { label: 'Enviado', cls: 'shipped' },
+  DELIVERED: { label: 'Entregado', cls: 'delivered' },
+  CANCELLED: { label: 'Cancelado', cls: 'cancelled' },
+  REFUNDED: { label: 'Reembolsado', cls: 'refunded' },
 }
 
 const STATUS_ORDER = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
@@ -29,7 +29,7 @@ export default function OrderStatusTimeline({ logs = [] }) {
       {logs.map((log, idx) => {
         const toInfo = STATUS_LABELS[log.toStatus] || { label: log.toStatus, cls: '' }
         const isProgress = STATUS_ORDER.includes(log.toStatus)
-        const isFinal    = log.toStatus === 'DELIVERED' || log.toStatus === 'CANCELLED' || log.toStatus === 'REFUNDED'
+        const isFinal = log.toStatus === 'DELIVERED' || log.toStatus === 'CANCELLED' || log.toStatus === 'REFUNDED'
         return (
           <li key={log.id || idx} className={`timeline-item ${isProgress ? 'progress' : ''} ${isFinal ? 'final' : ''}`}>
             <span className={`timeline-dot ${toInfo.cls}`} aria-hidden="true" />
@@ -38,7 +38,8 @@ export default function OrderStatusTimeline({ logs = [] }) {
                 <span className={`status-badge ${toInfo.cls}`}>{toInfo.label}</span>
                 {log.fromStatus && (
                   <span className="from-arrow">
-                    ← <span className={`status-badge ${STATUS_LABELS[log.fromStatus]?.cls || ''}`}>
+                    ←{' '}
+                    <span className={`status-badge ${STATUS_LABELS[log.fromStatus]?.cls || ''}`}>
                       {STATUS_LABELS[log.fromStatus]?.label || log.fromStatus}
                     </span>
                   </span>
@@ -46,11 +47,9 @@ export default function OrderStatusTimeline({ logs = [] }) {
               </div>
               <div className="timeline-meta">
                 <span>{new Date(log.createdAt).toLocaleString('es-CO')}</span>
-                {log.changedBy && (
-                  <span>· por {log.changedBy.name || log.changedBy.email}</span>
-                )}
+                {log.changedBy && <span>· por {log.changedBy.name || log.changedBy.email}</span>}
               </div>
-              {log.note && <p className="timeline-note">"{log.note}"</p>}
+              {log.note && <p className="timeline-note">“{log.note}”</p>}
             </div>
           </li>
         )

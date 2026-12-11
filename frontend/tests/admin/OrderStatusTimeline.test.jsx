@@ -12,7 +12,13 @@ describe('OrderStatusTimeline', () => {
   it('renders one entry per log', () => {
     const logs = [
       { id: 'l1', fromStatus: null, toStatus: 'PENDING', createdAt: '2026-09-01T10:00:00Z', changedBy: null },
-      { id: 'l2', fromStatus: 'PENDING', toStatus: 'CONFIRMED', createdAt: '2026-09-01T11:00:00Z', changedBy: { name: 'Admin' } },
+      {
+        id: 'l2',
+        fromStatus: 'PENDING',
+        toStatus: 'CONFIRMED',
+        createdAt: '2026-09-01T11:00:00Z',
+        changedBy: { name: 'Admin' },
+      },
     ]
     render(<OrderStatusTimeline logs={logs} />)
     // Status badges: PENDING and CONFIRMED

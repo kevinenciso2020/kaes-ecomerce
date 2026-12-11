@@ -24,14 +24,14 @@ const loadCarouselProducts = async () => {
   }
   // Solo los campos que pinta la tarjeta: las props de la isla viajan en el HTML.
   return all.filter(isAvailable).map((p) => ({
-    slug:       p.slug,
-    name:       p.name,
-    price:      p.price,
+    slug: p.slug,
+    name: p.name,
+    price: p.price,
     finalPrice: p.finalPrice,
-    stock:      p.stock,
-    category:   p.category ? { name: p.category.name, slug: p.category.slug } : null,
-    images:     p.images?.[0]?.url ? [{ url: p.images[0].url }] : [],
-    variants:   (p.variants || []).map((v) => ({ size: v.size, color: v.color, stock: v.stock })),
+    stock: p.stock,
+    category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
+    images: p.images?.[0]?.url ? [{ url: p.images[0].url }] : [],
+    variants: (p.variants || []).map((v) => ({ size: v.size, color: v.color, stock: v.stock })),
   }))
 }
 

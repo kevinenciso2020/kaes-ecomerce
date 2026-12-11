@@ -51,8 +51,7 @@ import request from 'supertest'
 import { prisma } from '../../src/config/prisma.js'
 import app from '../../src/app.js'
 
-const tokenFor = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
+const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -65,17 +64,13 @@ describe('GET /api/v1/auth/me', () => {
   })
 
   it('returns 401 with an invalid token', async () => {
-    const res = await request(app)
-      .get('/api/v1/auth/me')
-      .set('Authorization', 'Bearer not-a-token')
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', 'Bearer not-a-token')
     expect(res.status).toBe(401)
   })
 
   it('returns 200 with the decoded user payload', async () => {
     const token = tokenFor({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
-    const res = await request(app)
-      .get('/api/v1/auth/me')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
     expect(res.body.user).toMatchObject({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
   })
@@ -85,15 +80,20 @@ describe('Endpoints de rol antiguos eliminados', () => {
   it('GET /auth/admins y POST /auth/make-admin ya no existen (404)', async () => {
     const token = tokenFor({ id: 'sa1', email: 'sa@a.com', role: 'SUPER_ADMIN' })
     expect((await request(app).get('/api/v1/auth/admins').set('Authorization', `Bearer ${token}`)).status).toBe(404)
-    expect((await request(app).post('/api/v1/auth/make-admin').set('Authorization', `Bearer ${token}`).send({ email: 'x@y.com' })).status).toBe(404)
+    expect(
+      (
+        await request(app)
+          .post('/api/v1/auth/make-admin')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ email: 'x@y.com' })
+      ).status,
+    ).toBe(404)
   })
 })
 
 describe('POST /api/v1/auth/register', () => {
   it('returns 400 with missing fields', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/register')
-      .send({ email: 'a@b.com' })
+    const res = await request(app).post('/api/v1/auth/register').send({ email: 'a@b.com' })
     expect(res.status).toBe(400)
   })
 
@@ -107,7 +107,11 @@ describe('POST /api/v1/auth/register', () => {
   it('returns 201, creates user with emailVerified=false, and does NOT issue tokens', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null) // email no existe
     prisma.user.create.mockResolvedValueOnce({
-      id: 'u-new', name: 'Ada', email: 'a@b.com', role: 'CUSTOMER', emailVerified: false,
+      id: 'u-new',
+      name: 'Ada',
+      email: 'a@b.com',
+      role: 'CUSTOMER',
+      emailVerified: false,
     })
     prisma.emailVerificationToken.create.mockResolvedValueOnce({ id: 'tok-1' })
 
@@ -154,8 +158,7 @@ describe('GET /api/v1/auth/verify-email', () => {
 
   it('returns 400 for unknown token', async () => {
     prisma.emailVerificationToken.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .get('/api/v1/auth/verify-email?token=invalid')
+    const res = await request(app).get('/api/v1/auth/verify-email?token=invalid')
     expect(res.status).toBe(400)
   })
 
@@ -166,8 +169,7 @@ describe('GET /api/v1/auth/verify-email', () => {
       expiresAt: new Date(Date.now() + 1000 * 60 * 60),
       user: { id: 'u1', name: 'Ada', email: 'a@b.com', emailVerified: true },
     })
-    const res = await request(app)
-      .get('/api/v1/auth/verify-email?token=already-used')
+    const res = await request(app).get('/api/v1/auth/verify-email?token=already-used')
     expect(res.status).toBe(400)
   })
 
@@ -178,8 +180,7 @@ describe('GET /api/v1/auth/verify-email', () => {
       expiresAt: new Date(Date.now() - 1000),
       user: { id: 'u1', name: 'Ada', email: 'a@b.com', emailVerified: false },
     })
-    const res = await request(app)
-      .get('/api/v1/auth/verify-email?token=expired-token')
+    const res = await request(app).get('/api/v1/auth/verify-email?token=expired-token')
     expect(res.status).toBe(410)
   })
 
@@ -193,8 +194,7 @@ describe('GET /api/v1/auth/verify-email', () => {
     })
     prisma.$transaction.mockResolvedValueOnce([])
 
-    const res = await request(app)
-      .get('/api/v1/auth/verify-email?token=valid-token')
+    const res = await request(app).get('/api/v1/auth/verify-email?token=valid-token')
     expect(res.status).toBe(200)
     expect(res.body.user.emailVerified).toBe(true)
     expect(prisma.$transaction).toHaveBeenCalledOnce()
@@ -208,8 +208,7 @@ describe('GET /api/v1/auth/verify-email', () => {
       userId: 'u1',
       user: { id: 'u1', name: 'Ada', email: 'a@b.com', emailVerified: true },
     })
-    const res = await request(app)
-      .get('/api/v1/auth/verify-email?token=valid-token')
+    const res = await request(app).get('/api/v1/auth/verify-email?token=valid-token')
     expect(res.status).toBe(200)
     expect(res.body.alreadyVerified).toBe(true)
     expect(prisma.$transaction).not.toHaveBeenCalled()
@@ -219,47 +218,43 @@ describe('GET /api/v1/auth/verify-email', () => {
 describe('POST /api/v1/auth/resend-verification', () => {
   it('always returns 200 (no info leak about email existence)', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send({ email: 'ghost@example.com' })
+    const res = await request(app).post('/api/v1/auth/resend-verification').send({ email: 'ghost@example.com' })
     expect(res.status).toBe(200)
   })
 
   it('generates new token and revokes previous for unverified user', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', name: 'Ada', email: 'a@b.com', emailVerified: false,
+      id: 'u1',
+      name: 'Ada',
+      email: 'a@b.com',
+      emailVerified: false,
     })
     prisma.$transaction.mockResolvedValueOnce([])
 
-    const res = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send({ email: 'a@b.com' })
+    const res = await request(app).post('/api/v1/auth/resend-verification').send({ email: 'a@b.com' })
     expect(res.status).toBe(200)
     expect(prisma.$transaction).toHaveBeenCalledOnce()
   })
 
   it('does nothing for already-verified user', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', name: 'Ada', email: 'a@b.com', emailVerified: true,
+      id: 'u1',
+      name: 'Ada',
+      email: 'a@b.com',
+      emailVerified: true,
     })
-    const res = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send({ email: 'a@b.com' })
+    const res = await request(app).post('/api/v1/auth/resend-verification').send({ email: 'a@b.com' })
     expect(res.status).toBe(200)
     expect(prisma.emailVerificationToken.create).not.toHaveBeenCalled()
   })
 
   it('returns 400 with missing email', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send({})
+    const res = await request(app).post('/api/v1/auth/resend-verification').send({})
     expect(res.status).toBe(400)
   })
 
   it('returns 400 with invalid email', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send({ email: 'not-an-email' })
+    const res = await request(app).post('/api/v1/auth/resend-verification').send({ email: 'not-an-email' })
     expect(res.status).toBe(400)
   })
 })
@@ -272,12 +267,13 @@ describe('GET /api/v1/auth/verification-status', () => {
 
   it('returns verification status for authed user', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', emailVerified: false, emailVerifiedAt: null,
+      id: 'u1',
+      email: 'a@b.com',
+      emailVerified: false,
+      emailVerifiedAt: null,
     })
     const token = tokenFor({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
-    const res = await request(app)
-      .get('/api/v1/auth/verification-status')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).get('/api/v1/auth/verification-status').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
     expect(res.body.status.emailVerified).toBe(false)
   })
@@ -285,24 +281,18 @@ describe('GET /api/v1/auth/verification-status', () => {
 
 describe('POST /api/v1/auth/forgot-password', () => {
   it('returns 400 with missing email', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/forgot-password')
-      .send({})
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({})
     expect(res.status).toBe(400)
   })
 
   it('returns 400 with invalid email', async () => {
-    const res = await request(app)
-      .post('/api/v1/auth/forgot-password')
-      .send({ email: 'not-an-email' })
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({ email: 'not-an-email' })
     expect(res.status).toBe(400)
   })
 
   it('always returns 200 even if the user does not exist (no info leak)', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .post('/api/v1/auth/forgot-password')
-      .send({ email: 'ghost@example.com' })
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({ email: 'ghost@example.com' })
     expect(res.status).toBe(200)
     expect(res.body.message).toMatch(/c[oó]digo/i)
     expect(res.body.expiresInMinutes).toBe(10)
@@ -311,13 +301,13 @@ describe('POST /api/v1/auth/forgot-password', () => {
 
   it('generates a token and revokes previous for an existing user', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', name: 'Ada', email: 'a@b.com',
+      id: 'u1',
+      name: 'Ada',
+      email: 'a@b.com',
     })
     prisma.$transaction.mockResolvedValueOnce([])
 
-    const res = await request(app)
-      .post('/api/v1/auth/forgot-password')
-      .send({ email: 'a@b.com' })
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({ email: 'a@b.com' })
     expect(res.status).toBe(200)
     expect(prisma.$transaction).toHaveBeenCalledOnce()
   })

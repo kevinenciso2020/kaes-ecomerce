@@ -5,29 +5,31 @@ import ShipmentPanel from './ShipmentPanel.jsx'
 import { cloudinaryUrl, ANCHO_MINIATURA } from '../../lib/images.js'
 
 const STATUS_LABELS = {
-  PENDING:    { label: 'Pendiente',   cls: 'pending'    },
-  CONFIRMED:  { label: 'Confirmado',  cls: 'confirmed'  },
-  PROCESSING: { label: 'Procesando',  cls: 'processing' },
-  SHIPPED:    { label: 'Enviado',     cls: 'shipped'    },
-  DELIVERED:  { label: 'Entregado',   cls: 'delivered'  },
-  CANCELLED:  { label: 'Cancelado',   cls: 'cancelled'  },
-  REFUNDED:   { label: 'Reembolsado', cls: 'refunded'   },
+  PENDING: { label: 'Pendiente', cls: 'pending' },
+  CONFIRMED: { label: 'Confirmado', cls: 'confirmed' },
+  PROCESSING: { label: 'Procesando', cls: 'processing' },
+  SHIPPED: { label: 'Enviado', cls: 'shipped' },
+  DELIVERED: { label: 'Entregado', cls: 'delivered' },
+  CANCELLED: { label: 'Cancelado', cls: 'cancelled' },
+  REFUNDED: { label: 'Reembolsado', cls: 'refunded' },
 }
 
 // Debe coincidir con ALLOWED_TRANSITIONS del backend (admin-orders.service.js)
 const ALLOWED_TRANSITIONS = {
-  PENDING:    ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED:  ['PROCESSING', 'SHIPPED', 'CANCELLED', 'REFUNDED'],
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING', 'SHIPPED', 'CANCELLED', 'REFUNDED'],
   PROCESSING: ['SHIPPED', 'CANCELLED', 'REFUNDED'],
-  SHIPPED:    ['DELIVERED', 'REFUNDED'],
-  DELIVERED:  ['REFUNDED'],
-  CANCELLED:  [],
-  REFUNDED:   [],
+  SHIPPED: ['DELIVERED', 'REFUNDED'],
+  DELIVERED: ['REFUNDED'],
+  CANCELLED: [],
+  REFUNDED: [],
 }
 
 const TRANSITION_HINTS = {
-  CONFIRMED: 'Confirmar manualmente: descuenta el stock. Para transferencias usa mejor "Aprobar transferencia" (registra el pago).',
-  CANCELLED: 'Si la orden estaba pagada, el stock se devuelve. El reembolso del dinero se hace en el panel de Wompi/MercadoPago.',
+  CONFIRMED:
+    'Confirmar manualmente: descuenta el stock. Para transferencias usa mejor "Aprobar transferencia" (registra el pago).',
+  CANCELLED:
+    'Si la orden estaba pagada, el stock se devuelve. El reembolso del dinero se hace en el panel de Wompi/MercadoPago.',
   REFUNDED: 'Marca la orden como reembolsada y devuelve el stock. Haz el reembolso en el panel de la pasarela.',
 }
 
@@ -39,10 +41,10 @@ const PROVIDER_LABELS = {
 }
 
 const PAYMENT_LABELS = {
-  PENDING:   { label: 'Pendiente', cls: 'pending' },
+  PENDING: { label: 'Pendiente', cls: 'pending' },
   COMPLETED: { label: 'Completado', cls: 'completed' },
-  FAILED:    { label: 'Fallido',   cls: 'failed' },
-  REFUNDED:  { label: 'Reembolsado', cls: 'refunded' },
+  FAILED: { label: 'Fallido', cls: 'failed' },
+  REFUNDED: { label: 'Reembolsado', cls: 'refunded' },
 }
 
 function TransferReview({ order, onReviewTransfer, showToast }) {
@@ -51,7 +53,13 @@ function TransferReview({ order, onReviewTransfer, showToast }) {
   const pending = order.payment?.status === 'PENDING' && !order.stockDeducted
 
   const act = async (approve) => {
-    if (approve && !confirm(`¿Confirmas que recibiste $${Number(order.total).toLocaleString('es-CO')} en tu cuenta? Se descontará el stock y se confirmará el pedido.`)) return
+    if (
+      approve &&
+      !confirm(
+        `¿Confirmas que recibiste $${Number(order.total).toLocaleString('es-CO')} en tu cuenta? Se descontará el stock y se confirmará el pedido.`,
+      )
+    )
+      return
     if (!approve && !note.trim() && !confirm('¿Rechazar sin indicar el motivo al cliente?')) return
     setBusy(true)
     try {
@@ -74,10 +82,16 @@ function TransferReview({ order, onReviewTransfer, showToast }) {
       ) : (
         <p className="muted">El cliente aún no ha subido el comprobante.</p>
       )}
-      {order.paymentProofAt && <p className="muted">Subido: {new Date(order.paymentProofAt).toLocaleString('es-CO')}</p>}
+      {order.paymentProofAt && (
+        <p className="muted">Subido: {new Date(order.paymentProofAt).toLocaleString('es-CO')}</p>
+      )}
       {order.paymentProofUrl && pending && onReviewTransfer && (
         <>
-          <p className="muted">Verifica en tu app del banco o Nequi que llegaron <strong>${Number(order.total).toLocaleString('es-CO')}</strong> con la referencia KAES-{order.id.slice(-8).toUpperCase()} antes de aprobar.</p>
+          <p className="muted">
+            Verifica en tu app del banco o Nequi que llegaron{' '}
+            <strong>${Number(order.total).toLocaleString('es-CO')}</strong> con la referencia KAES-
+            {order.id.slice(-8).toUpperCase()} antes de aprobar.
+          </p>
           <div className="status-control">
             <input
               type="text"
@@ -87,8 +101,12 @@ function TransferReview({ order, onReviewTransfer, showToast }) {
               maxLength={500}
               disabled={busy}
             />
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(true)}>Aprobar transferencia</button>
-            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => act(false)}>Rechazar</button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(true)}>
+              Aprobar transferencia
+            </button>
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => act(false)}>
+              Rechazar
+            </button>
           </div>
         </>
       )}
@@ -96,11 +114,19 @@ function TransferReview({ order, onReviewTransfer, showToast }) {
   )
 }
 
-export default function OrderDetailModal({ order, onClose, onStatusChange, onResolveReview, onReviewTransfer, onOrderUpdated, showToast }) {
+export default function OrderDetailModal({
+  order,
+  onClose,
+  onStatusChange,
+  onResolveReview,
+  onReviewTransfer,
+  onOrderUpdated,
+  showToast,
+}) {
   const allowed = ALLOWED_TRANSITIONS[order.status] || []
   const [newStatus, setNewStatus] = useState(allowed[0] || order.status)
-  const [note, setNote]           = useState('')
-  const [busy, setBusy]           = useState(false)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
 
   if (!order) return null
 
@@ -121,17 +147,24 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
   }
 
   const sInfo = STATUS_LABELS[order.status] || { label: order.status, cls: '' }
-  const pInfo = order.payment ? (PAYMENT_LABELS[order.payment.status] || { label: order.payment.status, cls: '' }) : null
+  const pInfo = order.payment ? PAYMENT_LABELS[order.payment.status] || { label: order.payment.status, cls: '' } : null
 
   return (
-    <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
+    <div
+      className="modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.()
+      }}
+    >
       <div className="modal-content large">
         <div className="modal-header">
           <h2>
             Orden #{order.id.slice(-6).toUpperCase()}
             <span className={`status-badge large ${sInfo.cls}`}>{sInfo.label}</span>
           </h2>
-          <button className="modal-close" onClick={onClose} type="button">×</button>
+          <button className="modal-close" onClick={onClose} type="button">
+            ×
+          </button>
         </div>
 
         <div className="order-detail-body">
@@ -140,14 +173,25 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
               <strong>⚠️ Requiere revisión</strong>
               <p>{order.reviewNote || 'Esta orden necesita revisión manual.'}</p>
               {onResolveReview && (
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={async () => {
-                  const resolution = prompt('¿Cómo se resolvió? (queda en el historial)')
-                  if (resolution === null) return
-                  setBusy(true)
-                  try { await onResolveReview(order.id, resolution) } catch (err) {
-                    showToast?.({ type: 'error', message: err.message })
-                  } finally { setBusy(false) }
-                }}>Marcar como resuelta</button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={async () => {
+                    const resolution = prompt('¿Cómo se resolvió? (queda en el historial)')
+                    if (resolution === null) return
+                    setBusy(true)
+                    try {
+                      await onResolveReview(order.id, resolution)
+                    } catch (err) {
+                      showToast?.({ type: 'error', message: err.message })
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  Marcar como resuelta
+                </button>
               )}
             </section>
           )}
@@ -170,7 +214,8 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
                 </p>
                 {order.payment && (
                   <p className="detail-sub">
-                    {PROVIDER_LABELS[order.payment.provider] || order.payment.provider} · ${Number(order.payment.amount).toLocaleString('es-CO')} {order.payment.currency}
+                    {PROVIDER_LABELS[order.payment.provider] || order.payment.provider} · $
+                    {Number(order.payment.amount).toLocaleString('es-CO')} {order.payment.currency}
                   </p>
                 )}
               </div>
@@ -179,7 +224,9 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
                   <span className="detail-label">Envío a</span>
                   <p className="detail-value">{order.shippingAddress.fullName || order.shippingAddress.label}</p>
                   <p className="detail-sub">{order.shippingAddress.street}</p>
-                  <p className="detail-sub">{order.shippingAddress.municipio}, {order.shippingAddress.departamento}</p>
+                  <p className="detail-sub">
+                    {order.shippingAddress.municipio}, {order.shippingAddress.departamento}
+                  </p>
                   {order.shippingAddress.phone && <p className="detail-sub">📞 {order.shippingAddress.phone}</p>}
                 </div>
               )}
@@ -217,7 +264,14 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
                     <tr key={item.id}>
                       <td>
                         <div className="item-cell">
-                          {img && <img src={cloudinaryUrl(img, { width: ANCHO_MINIATURA })} alt="" className="item-thumb" loading="lazy" />}
+                          {img && (
+                            <img
+                              src={cloudinaryUrl(img, { width: ANCHO_MINIATURA })}
+                              alt=""
+                              className="item-thumb"
+                              loading="lazy"
+                            />
+                          )}
                           <span>{item.product?.name || 'Producto'}</span>
                         </div>
                       </td>
@@ -245,16 +299,30 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
               </tbody>
             </table>
             <div className="totals">
-              <p><span>Subtotal</span><span>${Number(order.subtotal).toLocaleString('es-CO')}</span></p>
-              {Number(order.discount) > 0 && (
-                <p className="discount"><span>Descuento {order.couponCode && `(${order.couponCode})`}</span>
-                  <span>-${Number(order.discount).toLocaleString('es-CO')}</span></p>
-              )}
-              <p><span>Envío</span>
-                <span>{Number(order.shipping) === 0 ? 'Gratis' : `$${Number(order.shipping).toLocaleString('es-CO')}`}</span>
+              <p>
+                <span>Subtotal</span>
+                <span>${Number(order.subtotal).toLocaleString('es-CO')}</span>
               </p>
-              <p className="total-row"><span><strong>Total</strong></span>
-                <span><strong>${Number(order.total).toLocaleString('es-CO')}</strong></span></p>
+              {Number(order.discount) > 0 && (
+                <p className="discount">
+                  <span>Descuento {order.couponCode && `(${order.couponCode})`}</span>
+                  <span>-${Number(order.discount).toLocaleString('es-CO')}</span>
+                </p>
+              )}
+              <p>
+                <span>Envío</span>
+                <span>
+                  {Number(order.shipping) === 0 ? 'Gratis' : `$${Number(order.shipping).toLocaleString('es-CO')}`}
+                </span>
+              </p>
+              <p className="total-row">
+                <span>
+                  <strong>Total</strong>
+                </span>
+                <span>
+                  <strong>${Number(order.total).toLocaleString('es-CO')}</strong>
+                </span>
+              </p>
             </div>
           </section>
 
@@ -267,32 +335,34 @@ export default function OrderDetailModal({ order, onClose, onStatusChange, onRes
             {allowed.length === 0 ? (
               <p className="muted">Esta orden está {sInfo.label.toLowerCase()} y no admite más cambios de estado.</p>
             ) : (
-            <>
-            <div className="status-control">
-              <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} disabled={busy}>
-                {allowed.map((key) => (
-                  <option key={key} value={key}>{STATUS_LABELS[key]?.label || key}</option>
-                ))}
-              </select>
-              <input
-                type="text"
-                placeholder="Nota interna (opcional)"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={1000}
-                disabled={busy}
-              />
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleUpdate}
-                disabled={busy || newStatus === order.status}
-              >
-                {busy ? 'Guardando…' : 'Actualizar estado'}
-              </button>
-            </div>
-            {TRANSITION_HINTS[newStatus] && <p className="muted hint">{TRANSITION_HINTS[newStatus]}</p>}
-            </>
+              <>
+                <div className="status-control">
+                  <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} disabled={busy}>
+                    {allowed.map((key) => (
+                      <option key={key} value={key}>
+                        {STATUS_LABELS[key]?.label || key}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Nota interna (opcional)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={1000}
+                    disabled={busy}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleUpdate}
+                    disabled={busy || newStatus === order.status}
+                  >
+                    {busy ? 'Guardando…' : 'Actualizar estado'}
+                  </button>
+                </div>
+                {TRANSITION_HINTS[newStatus] && <p className="muted hint">{TRANSITION_HINTS[newStatus]}</p>}
+              </>
             )}
           </section>
 
@@ -380,32 +450,59 @@ function ProfitSection({ profit, status }) {
     <section className="detail-section">
       <h3>Ganancia</h3>
       {!paid && (
-        <p className="profit-warn">Este pedido no cuenta como venta ({status === 'PENDING' ? 'aún no está pagado' : 'cancelado o reembolsado'}). El cálculo es solo de referencia.</p>
+        <p className="profit-warn">
+          Este pedido no cuenta como venta ({status === 'PENDING' ? 'aún no está pagado' : 'cancelado o reembolsado'}).
+          El cálculo es solo de referencia.
+        </p>
       )}
       <div className="totals">
-        <p className="profit-row"><span>Total cobrado</span><span>{money(profit.total)}</span></p>
-        <p className="profit-row minus"><span>Comisión de la pasarela</span>
-          <span>{profit.feeKnown ? `−${money(profit.fee)}` : 'Sin dato'}</span></p>
-        <p className="profit-row minus"><span>Envío (transportadora)</span><span>−{money(profit.shipping)}</span></p>
-        <p className="profit-row minus"><span>Costo de las prendas</span><span>−{money(profit.cost)}</span></p>
+        <p className="profit-row">
+          <span>Total cobrado</span>
+          <span>{money(profit.total)}</span>
+        </p>
+        <p className="profit-row minus">
+          <span>Comisión de la pasarela</span>
+          <span>{profit.feeKnown ? `−${money(profit.fee)}` : 'Sin dato'}</span>
+        </p>
+        <p className="profit-row minus">
+          <span>Envío (transportadora)</span>
+          <span>−{money(profit.shipping)}</span>
+        </p>
+        <p className="profit-row minus">
+          <span>Costo de las prendas</span>
+          <span>−{money(profit.cost)}</span>
+        </p>
         <p className={`profit-row result ${profit.netProfit < 0 ? 'negative' : ''}`}>
-          <span><strong>Ganancia neta</strong></span>
-          <span><strong>{money(profit.netProfit)}</strong> <small>({profit.margin} %)</small></span>
+          <span>
+            <strong>Ganancia neta</strong>
+          </span>
+          <span>
+            <strong>{money(profit.netProfit)}</strong> <small>({profit.margin} %)</small>
+          </span>
         </p>
       </div>
       {profit.taxWithheld > 0 && (
         <p className="profit-note">
-          Además la pasarela retuvo {money(profit.taxWithheld)} en impuestos (retención en la fuente / ICA). No se resta de la ganancia: es un anticipo que descuentas en tu declaración.
-          {profit.netReceived != null && <> Te llegó a la cuenta: <strong>{money(profit.netReceived)}</strong>.</>}
+          Además la pasarela retuvo {money(profit.taxWithheld)} en impuestos (retención en la fuente / ICA). No se resta
+          de la ganancia: es un anticipo que descuentas en tu declaración.
+          {profit.netReceived != null && (
+            <>
+              {' '}
+              Te llegó a la cuenta: <strong>{money(profit.netReceived)}</strong>.
+            </>
+          )}
         </p>
       )}
       {profit.itemsWithoutCost > 0 && (
         <p className="profit-warn">
-          {profit.itemsWithoutCost === 1 ? 'Una prenda no tiene' : `${profit.itemsWithoutCost} prendas no tienen`} costo registrado: la ganancia está sobreestimada. Agrega el costo en el producto (aplica a las ventas nuevas).
+          {profit.itemsWithoutCost === 1 ? 'Una prenda no tiene' : `${profit.itemsWithoutCost} prendas no tienen`} costo
+          registrado: la ganancia está sobreestimada. Agrega el costo en el producto (aplica a las ventas nuevas).
         </p>
       )}
       {!profit.feeKnown && paid && (
-        <p className="profit-warn">La pasarela no informó la comisión de este pago (pedidos anteriores a este cálculo).</p>
+        <p className="profit-warn">
+          La pasarela no informó la comisión de este pago (pedidos anteriores a este cálculo).
+        </p>
       )}
     </section>
   )

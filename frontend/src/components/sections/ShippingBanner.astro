@@ -4,9 +4,24 @@
 // animan con @keyframes y se detienen con prefers-reduced-motion.
 
 const cities = [
-  'Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga',
-  'Pereira', 'Manizales', 'Santa Marta', 'Cúcuta', 'Ibagué', 'Villavicencio',
-  'Pasto', 'Montería', 'Neiva', 'Riohacha', 'Popayán', 'Leticia',
+  'Bogotá',
+  'Medellín',
+  'Cali',
+  'Barranquilla',
+  'Cartagena',
+  'Bucaramanga',
+  'Pereira',
+  'Manizales',
+  'Santa Marta',
+  'Cúcuta',
+  'Ibagué',
+  'Villavicencio',
+  'Pasto',
+  'Montería',
+  'Neiva',
+  'Riohacha',
+  'Popayán',
+  'Leticia',
 ]
 
 const stops = ['Pagas', 'Despachamos', 'Llega a ti']
@@ -16,10 +31,11 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
   <div class="container ship-inner">
     <div class="ship-copy">
       <p class="ship-eyebrow">Envíos nacionales</p>
-      <h2 class="ship-title">De La Guajira al Amazonas, <em>llegamos a la puerta de tu casa.</em></h2>
+      <h2 class="ship-title">
+        De La Guajira al Amazonas, <em>llegamos a la puerta de tu casa.</em>
+      </h2>
       <p class="ship-text">
-        Hacemos envíos a todo Colombia.
-        Sigue tu pedido desde <a href="/perfil/ordenes">Mis órdenes</a>.
+        Hacemos envíos a todo Colombia. Sigue tu pedido desde <a href="/perfil/ordenes">Mis órdenes</a>.
       </p>
     </div>
 
@@ -43,7 +59,9 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     <div class="cities-track">
       {[0, 1].map(() => (
         <ul>
-          {cities.map((c) => <li>{c}</li>)}
+          {cities.map((c) => (
+            <li>{c}</li>
+          ))}
         </ul>
       ))}
     </div>
@@ -126,10 +144,14 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     transition: text-decoration-color var(--transition);
   }
 
-  .ship-text a:hover { text-decoration-color: var(--color-black); }
+  .ship-text a:hover {
+    text-decoration-color: var(--color-black);
+  }
 
   /* ── Ruta: tres paradas y un punto que la recorre ── */
-  .ship-route { position: relative; }
+  .ship-route {
+    position: relative;
+  }
 
   .route-stops {
     display: grid;
@@ -188,9 +210,15 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
     animation: var(--stop-anim) var(--route-time) ease-in-out infinite;
   }
 
-  .stop-1 { --stop-anim: stop-1; }
-  .stop-2 { --stop-anim: stop-2; }
-  .stop-3 { --stop-anim: stop-3; }
+  .stop-1 {
+    --stop-anim: stop-1;
+  }
+  .stop-2 {
+    --stop-anim: stop-2;
+  }
+  .stop-3 {
+    --stop-anim: stop-3;
+  }
 
   .stop-label {
     font-size: 0.8rem;
@@ -199,35 +227,90 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
   }
 
   @keyframes route-dot {
-    0%   { left: 0;    opacity: 0; }
-    8%   { left: 0;    opacity: 1; }
-    75%  { left: 100%; opacity: 1; }
-    90%, 100% { left: 100%; opacity: 0; }
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    8% {
+      left: 0;
+      opacity: 1;
+    }
+    75% {
+      left: 100%;
+      opacity: 1;
+    }
+    90%,
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
   }
 
   @keyframes route-fill {
-    0%, 8% { transform: scaleX(0); opacity: 1; }
-    75%    { transform: scaleX(1); opacity: 1; }
-    90%    { transform: scaleX(1); opacity: 1; }
-    100%   { transform: scaleX(1); opacity: 0; }
+    0%,
+    8% {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    75% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    90% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
   }
 
   /* Cada parada se enciende cuando el punto pasa por ella (0 %, ~42 %, 75 %). */
   @keyframes stop-1 {
-    0%, 94%  { border-color: var(--ship-red); background: var(--ship-red); }
-    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+    0%,
+    94% {
+      border-color: var(--ship-red);
+      background: var(--ship-red);
+    }
+    100% {
+      border-color: var(--color-gray-300);
+      background: var(--color-white);
+    }
   }
 
   @keyframes stop-2 {
-    0%, 40%  { border-color: var(--color-gray-300); background: var(--color-white); }
-    44%, 94% { border-color: var(--ship-red); background: var(--ship-red); }
-    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+    0%,
+    40% {
+      border-color: var(--color-gray-300);
+      background: var(--color-white);
+    }
+    44%,
+    94% {
+      border-color: var(--ship-red);
+      background: var(--ship-red);
+    }
+    100% {
+      border-color: var(--color-gray-300);
+      background: var(--color-white);
+    }
   }
 
   @keyframes stop-3 {
-    0%, 73%  { border-color: var(--color-gray-300); background: var(--color-white); }
-    77%, 94% { border-color: var(--color-black); background: var(--color-black); }
-    100%     { border-color: var(--color-gray-300); background: var(--color-white); }
+    0%,
+    73% {
+      border-color: var(--color-gray-300);
+      background: var(--color-white);
+    }
+    77%,
+    94% {
+      border-color: var(--color-black);
+      background: var(--color-black);
+    }
+    100% {
+      border-color: var(--color-gray-300);
+      background: var(--color-white);
+    }
   }
 
   /* ── Cinta de ciudades ── */
@@ -273,15 +356,26 @@ const stops = ['Pagas', 'Despachamos', 'Llega a ti']
   }
 
   @keyframes cities {
-    to { transform: translateX(-50%); }
+    to {
+      transform: translateX(-50%);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .route-dot { display: none; }
+    .route-dot {
+      display: none;
+    }
     .route-fill,
     .stop-mark,
-    .cities-track { animation: none; }
-    .route-fill { transform: scaleX(1); }
-    .stop-mark { border-color: var(--ship-red); background: var(--ship-red); }
+    .cities-track {
+      animation: none;
+    }
+    .route-fill {
+      transform: scaleX(1);
+    }
+    .stop-mark {
+      border-color: var(--ship-red);
+      background: var(--ship-red);
+    }
   }
 </style>

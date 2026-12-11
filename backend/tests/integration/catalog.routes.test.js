@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../../src/config/prisma.js', () => ({
   prisma: {
     color: { findMany: vi.fn() },
-    size:  { findMany: vi.fn() },
+    size: { findMany: vi.fn() },
   },
 }))
 
@@ -18,7 +18,7 @@ beforeEach(() => {
 describe('GET /api/v1/colors (public catalog)', () => {
   it('returns the canonical color list without auth', async () => {
     prisma.color.findMany.mockResolvedValueOnce([
-      { id: 'c1', name: 'Negro',  slug: 'negro',  hex: '#000000', order: 1 },
+      { id: 'c1', name: 'Negro', slug: 'negro', hex: '#000000', order: 1 },
       { id: 'c2', name: 'Blanco', slug: 'blanco', hex: '#FFFFFF', order: 2 },
     ])
 
@@ -47,9 +47,9 @@ describe('GET /api/v1/colors (public catalog)', () => {
 describe('GET /api/v1/sizes (public catalog)', () => {
   it('returns the full size list when no scale filter', async () => {
     prisma.size.findMany.mockResolvedValueOnce([
-      { id: 's1', value: 'M', scale: 'LETTER',  order: 3 },
+      { id: 's1', value: 'M', scale: 'LETTER', order: 3 },
       { id: 's2', value: '32', scale: 'NUMERIC', order: 3 },
-      { id: 's3', value: '38', scale: 'SHOE',    order: 4 },
+      { id: 's3', value: '38', scale: 'SHOE', order: 4 },
     ])
 
     const res = await request(app).get('/api/v1/sizes')
@@ -58,15 +58,11 @@ describe('GET /api/v1/sizes (public catalog)', () => {
   })
 
   it('filters by scale when ?scale=LETTER', async () => {
-    prisma.size.findMany.mockResolvedValueOnce([
-      { id: 's1', value: 'M', scale: 'LETTER', order: 3 },
-    ])
+    prisma.size.findMany.mockResolvedValueOnce([{ id: 's1', value: 'M', scale: 'LETTER', order: 3 }])
 
     const res = await request(app).get('/api/v1/sizes?scale=LETTER')
     expect(res.status).toBe(200)
-    expect(prisma.size.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { scale: 'LETTER' } }),
-    )
+    expect(prisma.size.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { scale: 'LETTER' } }))
   })
 
   it('rejects invalid scale with 400', async () => {

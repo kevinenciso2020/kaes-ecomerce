@@ -42,7 +42,7 @@ pnpm run test:coverage # With v8 coverage
 - **Backend is split into `src/app.js` (Express app) and `src/server.js` (listen + SIGTERM)** to allow supertest to import the app without binding a port
 - **Rate limiting is disabled when `NODE_ENV=test`** (both global limiter and per-route auth limiters) so suites don't self-block
 - **Database .env file** at `backend/.env` - contains required secrets (already exists). Never point it at the production DB.
-- **Payments**: Wompi (Web Checkout + signed events) and MercadoPago (optional). All payment updates go through `services/payment.service.js#processPaymentUpdate` (idempotent via `payment_events.eventKey`, locks the order row, deducts stock atomically). Stock is only deducted when a payment is approved.
+- **Payments**: MercadoPago is the active gateway; Wompi (Web Checkout + signed events) is off until its keys are set; Addi and bank transfer are optional. All payment updates go through `services/payment.service.js#processPaymentUpdate` (idempotent via `payment_events.eventKey`, locks the order row, deducts stock atomically). Stock is only deducted when a payment is approved.
 - **Prices/totals** are always computed server-side in `services/pricing.service.js` (`POST /orders/quote` and order creation share it).
 - **CI**: `.github/workflows/ci.yml` (tests, DB tests on Postgres, migration drift, build, audit). Nightly encrypted DB backup in `db-backup.yml`.
 - **File uploads**: multer + Cloudinary for image handling

@@ -20,14 +20,16 @@ const formatPrice = (price) => {
 
 export const sendOrderConfirmation = async (orderId) => {
   try {
-    const order = withGuestCustomer(await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        user: { select: { name: true, email: true } },
-        items: { include: { product: true } },
-        payment: true,
-      },
-    }))
+    const order = withGuestCustomer(
+      await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          user: { select: { name: true, email: true } },
+          items: { include: { product: true } },
+          payment: true,
+        },
+      }),
+    )
 
     if (!order) {
       log.error({ orderId }, 'email.order_not_found')
@@ -47,18 +49,19 @@ export const sendOrderConfirmation = async (orderId) => {
           <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.price)}</td>
           <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.price * item.quantity)}</td>
         </tr>
-      `
+      `,
       )
       .join('')
 
-    const statusText = {
-      PENDING: 'Pendiente',
-      CONFIRMED: 'Confirmado',
-      PROCESSING: 'Procesando',
-      SHIPPED: 'Enviado',
-      DELIVERED: 'Entregado',
-      CANCELLED: 'Cancelado',
-    }[order.status] || order.status
+    const statusText =
+      {
+        PENDING: 'Pendiente',
+        CONFIRMED: 'Confirmado',
+        PROCESSING: 'Procesando',
+        SHIPPED: 'Enviado',
+        DELIVERED: 'Entregado',
+        CANCELLED: 'Cancelado',
+      }[order.status] || order.status
 
     const htmlContent = `
 <!DOCTYPE html>
@@ -102,10 +105,14 @@ export const sendOrderConfirmation = async (orderId) => {
             <td colspan="3" style="padding: 8px 12px; text-align: right; color: #666; border-top: 2px solid #ddd;">Subtotal:</td>
             <td style="padding: 8px 12px; text-align: right; color: #666; border-top: 2px solid #ddd;">${formatPrice(order.subtotal)}</td>
           </tr>
-          ${Number(order.discount) > 0 ? `<tr>
+          ${
+            Number(order.discount) > 0
+              ? `<tr>
             <td colspan="3" style="padding: 8px 12px; text-align: right; color: #16a34a;">Descuento${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}:</td>
             <td style="padding: 8px 12px; text-align: right; color: #16a34a;">-${formatPrice(order.discount)}</td>
-          </tr>` : ''}
+          </tr>`
+              : ''
+          }
           <tr>
             <td colspan="3" style="padding: 8px 12px; text-align: right; color: #666;">Envío:</td>
             <td style="padding: 8px 12px; text-align: right; color: #666;">${Number(order.shipping) > 0 ? formatPrice(order.shipping) : 'Gratis'}</td>
@@ -150,10 +157,12 @@ export const sendOrderConfirmation = async (orderId) => {
 
 export const sendOrderCancelled = async (orderId) => {
   try {
-    const order = withGuestCustomer(await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { user: { select: { name: true, email: true } } },
-    }))
+    const order = withGuestCustomer(
+      await prisma.order.findUnique({
+        where: { id: orderId },
+        include: { user: { select: { name: true, email: true } } },
+      }),
+    )
 
     if (!order) {
       return false
@@ -366,12 +375,16 @@ export const sendContactNotification = async ({ name, email, subject, message })
           <td style="padding: 8px 0; color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;">Email</td>
           <td style="padding: 8px 0; color: #333;"><a href="mailto:${escapeHtml(email)}" style="color: #1a1a1a;">${escapeHtml(email)}</a></td>
         </tr>
-        ${subject ? `
+        ${
+          subject
+            ? `
         <tr>
           <td style="padding: 8px 0; color: #999; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;">Asunto</td>
           <td style="padding: 8px 0; color: #333;">${escapeHtml(subject)}</td>
         </tr>
-        ` : ''}
+        `
+            : ''
+        }
       </table>
 
       <div style="margin-top: 20px; padding: 16px; background: #f9f9f9; border-radius: 8px; border-left: 3px solid #1a1a1a;">
@@ -420,7 +433,16 @@ function escapeHtml(str) {
  * Envía al adquiriente la factura / nota crédito electrónica: el ZIP con el
  * AttachedDocument (XML validado por la DIAN) y la representación gráfica en PDF.
  */
-export const sendElectronicInvoice = async ({ to, name, fullNumber, isCreditNote, orderId, zipFileName, zipBuffer, pdfBuffer }) => {
+export const sendElectronicInvoice = async ({
+  to,
+  name,
+  fullNumber,
+  isCreditNote,
+  orderId,
+  zipFileName,
+  zipBuffer,
+  pdfBuffer,
+}) => {
   if (!to) return false
   const label = isCreditNote ? 'Nota crédito electrónica' : 'Factura electrónica de venta'
   const orderNumber = orderId ? orderId.slice(-8).toUpperCase() : ''
@@ -460,7 +482,14 @@ export const sendEinvoiceAlert = async ({ fullNumber, orderId, type, problem, er
       html: `
         <p>El documento ${type === 'CREDIT_NOTE' ? 'nota crédito' : 'factura'} <strong>${escapeHtml(fullNumber || '(sin número)')}</strong>
         del pedido <strong>${escapeHtml(orderId)}</strong> requiere atención: ${escapeHtml(problem)}</p>
-        ${errors.length ? `<ul>${errors.slice(0, 20).map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
+        ${
+          errors.length
+            ? `<ul>${errors
+                .slice(0, 20)
+                .map((e) => `<li>${escapeHtml(e)}</li>`)
+                .join('')}</ul>`
+            : ''
+        }
         <p>Revísalo en <strong>Admin → Órdenes</strong>, corrige el dato y pulsa "Reintentar".</p>`,
     })
     log.info({ to, fullNumber, orderId }, 'email.einvoice_alert_sent')
@@ -522,10 +551,12 @@ export const sendTransferProofAlert = async ({ orderId, total, reference }) => {
 /** Aviso al cliente: su comprobante de transferencia fue rechazado. */
 export const sendTransferRejected = async ({ orderId, note }) => {
   try {
-    const order = withGuestCustomer(await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { user: { select: { name: true, email: true } } },
-    }))
+    const order = withGuestCustomer(
+      await prisma.order.findUnique({
+        where: { id: orderId },
+        include: { user: { select: { name: true, email: true } } },
+      }),
+    )
     if (!order) return false
     const orderNumber = order.id.slice(-8).toUpperCase()
     const link = `${(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/checkout/transferencia?orderId=${encodeURIComponent(order.id)}`
@@ -548,7 +579,8 @@ export const sendTransferRejected = async ({ orderId, note }) => {
   }
 }
 
-const simpleLayout = (inner) => `
+const simpleLayout = (inner) =>
+  `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -644,24 +676,31 @@ export const sendStaffInvitation = async ({ name, email, roleLabel }, token) => 
  */
 export const sendOrderShipped = async (orderId) => {
   try {
-    const order = withGuestCustomer(await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        user: { select: { name: true, email: true } },
-        carrier: { select: { name: true, trackingUrl: true } },
-      },
-    }))
+    const order = withGuestCustomer(
+      await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          user: { select: { name: true, email: true } },
+          carrier: { select: { name: true, trackingUrl: true } },
+        },
+      }),
+    )
     if (!order?.user?.email) return false
 
     const orderNumber = order.id.slice(-8).toUpperCase()
     const base = (process.env.FRONTEND_URL || '').replace(/\/$/, '')
     const orderLink = order.userId ? `${base}/perfil/ordenes/${encodeURIComponent(order.id)}` : guestOrderLink(order.id)
     const tpl = order.carrier?.trackingUrl
-    const carrierLink = tpl && order.trackingNumber
-      ? (tpl.includes('{guia}') ? tpl.replaceAll('{guia}', encodeURIComponent(order.trackingNumber)) : tpl)
-      : null
+    const carrierLink =
+      tpl && order.trackingNumber
+        ? tpl.includes('{guia}')
+          ? tpl.replaceAll('{guia}', encodeURIComponent(order.trackingNumber))
+          : tpl
+        : null
     const eta = order.estimatedDeliveryAt
-      ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }).format(order.estimatedDeliveryAt)
+      ? new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }).format(
+          order.estimatedDeliveryAt,
+        )
       : null
 
     const guide = order.trackingNumber
@@ -670,7 +709,9 @@ export const sendOrderShipped = async (orderId) => {
            Número de guía: <strong style="font-size: 18px; color: #1a1a1a; letter-spacing: 1px;">${escapeHtml(order.trackingNumber)}</strong>
            ${eta ? `<br>Entrega estimada: <strong>${escapeHtml(eta)}</strong>` : ''}
          </p>`
-      : (order.carrier?.name ? `<p>Lo lleva: <strong>${escapeHtml(order.carrier.name)}</strong>.</p>` : '')
+      : order.carrier?.name
+        ? `<p>Lo lleva: <strong>${escapeHtml(order.carrier.name)}</strong>.</p>`
+        : ''
 
     await emailTransporter.sendMail({
       from: `"${FROM_NAME}" <${FROM_EMAIL}>`,

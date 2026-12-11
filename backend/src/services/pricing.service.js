@@ -13,8 +13,7 @@ export const MAX_LINES = 30
 // decimales ("unit_price must be a integer"): todo se redondea al peso.
 const roundMoney = (n) => Math.round(n)
 
-const badRequest = (message, extra = {}) =>
-  Object.assign(new Error(message), { status: 400, ...extra })
+const badRequest = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra })
 
 /**
  * Envío configurable por variables de entorno (COP):
@@ -36,10 +35,7 @@ export const shippingConfig = () => ({
   taxIncluded: true,
 })
 
-const isDiscountActive = (d, now) =>
-  d.isActive &&
-  (!d.startsAt || d.startsAt <= now) &&
-  (!d.endsAt || d.endsAt >= now)
+const isDiscountActive = (d, now) => d.isActive && (!d.startsAt || d.startsAt <= now) && (!d.endsAt || d.endsAt >= now)
 
 /** Aplica el mejor descuento de producto vigente al precio unitario. */
 export const applyProductDiscounts = (unitPrice, productDiscounts = [], now = new Date()) => {
@@ -69,7 +65,7 @@ export const normalizeItems = (items) => {
     }
     const item = {
       productId: String(raw.productId),
-      size:  raw.size ? String(raw.size) : null,
+      size: raw.size ? String(raw.size) : null,
       color: raw.color ? String(raw.color) : null,
       quantity,
     }
@@ -97,7 +93,10 @@ export const normalizeItems = (items) => {
  * options.includeCost: si true, cada ítem trae `unitCost` (costo de la prenda).
  *   Solo para crear la orden: la cotización pública NUNCA debe exponer costos.
  */
-export const buildQuote = async ({ items, couponCode, customer = null }, { db = prisma, strictCoupon = false, includeCost = false } = {}) => {
+export const buildQuote = async (
+  { items, couponCode, customer = null },
+  { db = prisma, strictCoupon = false, includeCost = false } = {},
+) => {
   const lines = normalizeItems(items)
   const now = new Date()
 
@@ -106,9 +105,9 @@ export const buildQuote = async ({ items, couponCode, customer = null }, { db = 
     // costPrice está oculto por defecto (config/prisma.js): solo se pide al crear la orden.
     ...(includeCost ? { omit: { costPrice: false } } : {}),
     include: {
-      variants:  true,
+      variants: true,
       discounts: { include: { discount: true } },
-      images:    { where: { isMain: true }, take: 1 },
+      images: { where: { isMain: true }, take: 1 },
     },
   })
   const byId = new Map(products.map((p) => [p.id, p]))
@@ -116,15 +115,20 @@ export const buildQuote = async ({ items, couponCode, customer = null }, { db = 
   const shortages = []
   const quoteItems = lines.map((line) => {
     const product = byId.get(line.productId)
-    if (!product) throw badRequest('Uno de los productos ya no está disponible', { code: 'PRODUCT_UNAVAILABLE', productId: line.productId })
+    if (!product)
+      throw badRequest('Uno de los productos ya no está disponible', {
+        code: 'PRODUCT_UNAVAILABLE',
+        productId: line.productId,
+      })
 
     let variant = null
     if (product.variants.length > 0) {
-      variant = product.variants.find(
-        (v) => (v.size ?? null) === line.size && (v.color ?? null) === line.color,
-      )
+      variant = product.variants.find((v) => (v.size ?? null) === line.size && (v.color ?? null) === line.color)
       if (!variant) {
-        throw badRequest(`Selecciona una talla y color válidos para "${product.name}"`, { code: 'VARIANT_REQUIRED', productId: product.id })
+        throw badRequest(`Selecciona una talla y color válidos para "${product.name}"`, {
+          code: 'VARIANT_REQUIRED',
+          productId: product.id,
+        })
       }
     }
 
@@ -164,7 +168,10 @@ export const buildQuote = async ({ items, couponCode, customer = null }, { db = 
 
   if (shortages.length > 0) {
     const detail = shortages
-      .map((s) => `${s.productName}${s.size || s.color ? ` (${[s.size, s.color].filter(Boolean).join('/')})` : ''}: disponibles ${s.available}`)
+      .map(
+        (s) =>
+          `${s.productName}${s.size || s.color ? ` (${[s.size, s.color].filter(Boolean).join('/')})` : ''}: disponibles ${s.available}`,
+      )
       .join('; ')
     throw insufficientStockError(shortages, `Stock insuficiente — ${detail}`)
   }

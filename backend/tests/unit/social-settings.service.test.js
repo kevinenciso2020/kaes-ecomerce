@@ -40,21 +40,21 @@ describe('normalizeSocialUrl', () => {
 
   it('WhatsApp: acepta enlaces de wa.me y whatsapp.com', () => {
     expect(normalizeSocialUrl('whatsapp', 'wa.me/573177775704')).toBe('https://wa.me/573177775704')
-    expect(normalizeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573177775704'))
-      .toBe('https://api.whatsapp.com/send?phone=573177775704')
+    expect(normalizeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573177775704')).toBe(
+      'https://api.whatsapp.com/send?phone=573177775704',
+    )
   })
 
-  it.each([
-    '12345',
-    '3177775',
-    '1234567890123456',
-    'https://wa.me.evil.com/573177775704',
-    'https://evil.com/wa.me',
-  ])('WhatsApp: rechaza %s', (value) => {
-    expect(() => normalizeSocialUrl('whatsapp', value)).toThrow(expect.objectContaining({ status: 400 }))
-  })
+  it.each(['12345', '3177775', '1234567890123456', 'https://wa.me.evil.com/573177775704', 'https://evil.com/wa.me'])(
+    'WhatsApp: rechaza %s',
+    (value) => {
+      expect(() => normalizeSocialUrl('whatsapp', value)).toThrow(expect.objectContaining({ status: 400 }))
+    },
+  )
 
   it('rechaza una red desconocida', () => {
-    expect(() => normalizeSocialUrl('youtube', 'https://youtube.com/kaes')).toThrow(expect.objectContaining({ status: 400 }))
+    expect(() => normalizeSocialUrl('youtube', 'https://youtube.com/kaes')).toThrow(
+      expect.objectContaining({ status: 400 }),
+    )
   })
 })

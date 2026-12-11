@@ -8,10 +8,10 @@ import { SOCIAL_NETWORKS } from '../../lib/social.js'
  */
 export default function SocialSettings() {
   const [state, setState] = useState('loading') // loading | denied | ready | error
-  const [saved, setSaved] = useState({})        // enlaces guardados
-  const [draft, setDraft] = useState({})        // lo que hay escrito en cada campo
-  const [busy, setBusy] = useState(null)        // red que se está guardando
-  const [msgs, setMsgs] = useState({})          // { [red]: { type, text } }
+  const [saved, setSaved] = useState({}) // enlaces guardados
+  const [draft, setDraft] = useState({}) // lo que hay escrito en cada campo
+  const [busy, setBusy] = useState(null) // red que se está guardando
+  const [msgs, setMsgs] = useState({}) // { [red]: { type, text } }
 
   const apply = (links) => {
     setSaved(links)
@@ -23,11 +23,23 @@ export default function SocialSettings() {
     ;(async () => {
       const user = await bootstrapAuth()
       if (!mounted) return
-      if (!user || user.role !== 'SUPER_ADMIN') { setState('denied'); return }
-      try { const links = await api.admin.social(); if (mounted) { apply(links); setState('ready') } }
-      catch { if (mounted) setState('error') }
+      if (!user || user.role !== 'SUPER_ADMIN') {
+        setState('denied')
+        return
+      }
+      try {
+        const links = await api.admin.social()
+        if (mounted) {
+          apply(links)
+          setState('ready')
+        }
+      } catch {
+        if (mounted) setState('error')
+      }
     })()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
   }, [])
 
   const save = async (key, value) => {
@@ -37,11 +49,21 @@ export default function SocialSettings() {
       const links = await api.admin.setSocial({ [key]: value })
       setSaved(links)
       setDraft((d) => ({ ...d, [key]: links[key] || '' }))
-      setMsgs((m) => ({ ...m, [key]: { type: 'ok', text: links[key] ? 'Guardado. Se verá en la tienda en 1 o 2 minutos.' : 'Quitada. Dejará de verse en la tienda en 1 o 2 minutos.' } }))
+      setMsgs((m) => ({
+        ...m,
+        [key]: {
+          type: 'ok',
+          text: links[key]
+            ? 'Guardado. Se verá en la tienda en 1 o 2 minutos.'
+            : 'Quitada. Dejará de verse en la tienda en 1 o 2 minutos.',
+        },
+      }))
     } catch (err) {
       const text = err.body?.errors?.[0]?.message || err.message || 'No se pudo guardar'
       setMsgs((m) => ({ ...m, [key]: { type: 'error', text } }))
-    } finally { setBusy(null) }
+    } finally {
+      setBusy(null)
+    }
   }
 
   const remove = (key, label) => {
@@ -49,9 +71,24 @@ export default function SocialSettings() {
     save(key, '')
   }
 
-  if (state === 'loading') return <div className="container" style={{ padding: '6rem 16px' }}>Cargando…</div>
-  if (state === 'denied') return <div className="container" style={{ padding: '6rem 16px' }}><p>Solo el super administrador puede gestionar las redes sociales.</p></div>
-  if (state === 'error') return <div className="container" style={{ padding: '6rem 16px' }}><p>No se pudieron cargar las redes. Recarga la página.</p></div>
+  if (state === 'loading')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        Cargando…
+      </div>
+    )
+  if (state === 'denied')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        <p>Solo el super administrador puede gestionar las redes sociales.</p>
+      </div>
+    )
+  if (state === 'error')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        <p>No se pudieron cargar las redes. Recarga la página.</p>
+      </div>
+    )
 
   return (
     <div className="container social-admin" style={{ padding: 'calc(60px + 2rem) 16px 4rem', maxWidth: 720 }}>
@@ -71,7 +108,12 @@ export default function SocialSettings() {
       `}</style>
       <a href="/admin">← Panel</a>
       <h1>Redes sociales</h1>
-      <p>Pega el enlace de cada perfil y pulsa <strong>Guardar</strong>. Las redes con enlace aparecen en el footer (columna «Síguenos») y en la página de contacto; al tocarlas, el cliente va a tu perfil. Las que dejes vacías no se muestran. En WhatsApp puedes escribir solo el número (por ejemplo 317 777 5704); ese número también se usa para los pagos por Nequi.</p>
+      <p>
+        Pega el enlace de cada perfil y pulsa <strong>Guardar</strong>. Las redes con enlace aparecen en el footer
+        (columna «Síguenos») y en la página de contacto; al tocarlas, el cliente va a tu perfil. Las que dejes vacías no
+        se muestran. En WhatsApp puedes escribir solo el número (por ejemplo 317 777 5704); ese número también se usa
+        para los pagos por Nequi.
+      </p>
 
       {SOCIAL_NETWORKS.map((n) => {
         const current = saved[n.key]
@@ -83,10 +125,20 @@ export default function SocialSettings() {
             <div className="social-head">
               <img src={`/redes/${n.key}.svg`} alt="" />
               <h2 id={`social-${n.key}`}>{n.label}</h2>
-              <span className={`social-status${current ? ' on' : ''}`}>{current ? 'Visible en la tienda' : 'Oculta'}</span>
+              <span className={`social-status${current ? ' on' : ''}`}>
+                {current ? 'Visible en la tienda' : 'Oculta'}
+              </span>
             </div>
-            <form className="social-row" onSubmit={(e) => { e.preventDefault(); save(n.key, value.trim()) }}>
-              <label htmlFor={`social-input-${n.key}`} className="sr-only">Enlace de {n.label}</label>
+            <form
+              className="social-row"
+              onSubmit={(e) => {
+                e.preventDefault()
+                save(n.key, value.trim())
+              }}
+            >
+              <label htmlFor={`social-input-${n.key}`} className="sr-only">
+                Enlace de {n.label}
+              </label>
               <input
                 id={`social-input-${n.key}`}
                 type="text"
@@ -98,15 +150,34 @@ export default function SocialSettings() {
                 onChange={(e) => setDraft((d) => ({ ...d, [n.key]: e.target.value }))}
                 disabled={busy === n.key}
               />
-              <button type="submit" className="btn btn-primary" disabled={busy === n.key || !dirty || value.trim() === ''}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={busy === n.key || !dirty || value.trim() === ''}
+              >
                 {busy === n.key ? 'Guardando…' : `Guardar ${n.label}`}
               </button>
               {current && (
-                <button type="button" className="btn" onClick={() => remove(n.key, n.label)} disabled={busy === n.key}>Quitar</button>
+                <button type="button" className="btn" onClick={() => remove(n.key, n.label)} disabled={busy === n.key}>
+                  Quitar
+                </button>
               )}
             </form>
-            {current && <a className="social-open" href={current} target="_blank" rel="noopener noreferrer">Abrir {current} ↗</a>}
-            {msg && <p className="social-msg" role="status" aria-live="polite" style={{ color: msg.type === 'error' ? '#991b1b' : '#166534' }}>{msg.text}</p>}
+            {current && (
+              <a className="social-open" href={current} target="_blank" rel="noopener noreferrer">
+                Abrir {current} ↗
+              </a>
+            )}
+            {msg && (
+              <p
+                className="social-msg"
+                role="status"
+                aria-live="polite"
+                style={{ color: msg.type === 'error' ? '#991b1b' : '#166534' }}
+              >
+                {msg.text}
+              </p>
+            )}
           </section>
         )
       })}

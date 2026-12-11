@@ -10,9 +10,48 @@ const badRequest = (message) => Object.assign(new Error(message), { status: 400 
 
 // Parámetros de transformación de Cloudinary (prefijo antes de "_").
 const TRANSFORM_KEYS = new Set([
-  'a', 'ac', 'af', 'ar', 'b', 'bo', 'br', 'c', 'co', 'cs', 'd', 'dl', 'dn', 'dpr', 'du', 'e', 'eo',
-  'f', 'fl', 'fn', 'fps', 'g', 'h', 'if', 'ki', 'l', 'o', 'p', 'pg', 'q', 'r', 's', 'so', 'sp',
-  't', 'u', 'vc', 'vs', 'w', 'x', 'y', 'z',
+  'a',
+  'ac',
+  'af',
+  'ar',
+  'b',
+  'bo',
+  'br',
+  'c',
+  'co',
+  'cs',
+  'd',
+  'dl',
+  'dn',
+  'dpr',
+  'du',
+  'e',
+  'eo',
+  'f',
+  'fl',
+  'fn',
+  'fps',
+  'g',
+  'h',
+  'if',
+  'ki',
+  'l',
+  'o',
+  'p',
+  'pg',
+  'q',
+  'r',
+  's',
+  'so',
+  'sp',
+  't',
+  'u',
+  'vc',
+  'vs',
+  'w',
+  'x',
+  'y',
+  'z',
 ])
 const isTransformationSegment = (segment) =>
   segment.split(',').every((token) => {
@@ -75,7 +114,8 @@ export const parseImageUrls = (value) => {
 }
 
 const MAX_IMAGE_URLS = 10
-const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*\])$/i
+const PRIVATE_HOST =
+  /^(localhost|.*\.local|.*\.internal|0\.0\.0\.0|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*\])$/i
 
 /**
  * Valida una URL de imagen. Las de res.cloudinary.com se guardan tal cual;

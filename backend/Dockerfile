@@ -9,7 +9,7 @@ RUN corepack enable
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-RUN corepack install && pnpm install --frozen-lockfile --prod
+RUN corepack install && pnpm install --frozen-lockfile --prod && chmod -R a+rX "$COREPACK_HOME"
 
 COPY prisma ./prisma/
 RUN pnpm exec prisma generate
@@ -20,5 +20,9 @@ COPY scripts ./scripts/
 EXPOSE 3001
 
 ENV NODE_ENV=production
+
+# No correr como root dentro del contenedor (igual que el Dockerfile de la raíz).
+RUN chown -R node:node /app
+USER node
 
 CMD ["pnpm", "run", "start:prod"]

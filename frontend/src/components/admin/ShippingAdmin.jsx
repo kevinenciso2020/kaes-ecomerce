@@ -47,22 +47,44 @@ export default function ShippingAdmin() {
     const hash = window.location.hash.replace('#', '')
     if (hash === 'transportadoras') setTab('carriers')
     if (hash === 'integraciones') setTab('integrations')
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [])
 
-  if (state === 'loading') return <div className="container" style={{ padding: '6rem 16px' }}>Cargando…</div>
-  if (state === 'denied') return <div className="container" style={{ padding: '6rem 16px' }}><p>No tienes permisos para ver esta página.</p></div>
+  if (state === 'loading')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        Cargando…
+      </div>
+    )
+  if (state === 'denied')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        <p>No tienes permisos para ver esta página.</p>
+      </div>
+    )
 
   return (
     <div className="container shipping-admin">
       <style>{SHIPPING_STYLES}</style>
       <a href="/admin">← Panel</a>
       <h1>Envíos y rastreo</h1>
-      <p className="lead">Despacha pedidos con su número de guía: el cliente recibe un correo y sigue el envío desde su pedido. Con Envia.com conectado, las novedades llegan solas.</p>
+      <p className="lead">
+        Despacha pedidos con su número de guía: el cliente recibe un correo y sigue el envío desde su pedido. Con
+        Envia.com conectado, las novedades llegan solas.
+      </p>
 
       <nav className="tabs" role="tablist" aria-label="Secciones de envíos">
         {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            className={tab === t.key ? 'active' : ''}
+            onClick={() => setTab(t.key)}
+          >
             {t.label}
           </button>
         ))}
@@ -73,7 +95,11 @@ export default function ShippingAdmin() {
       {tab === 'integrations' && <Integrations showToast={showToast} />}
 
       <div className="toasts" aria-live="polite">
-        {toasts.map((t) => <div key={t.id} className={`toast ${t.type}`}>{t.message}</div>)}
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast ${t.type}`}>
+            {t.message}
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -87,31 +113,47 @@ export default function ShippingAdmin() {
  * Tablero de despachos. También lo usa el portal del equipo con `client={api.staff}`
  * (mismos nombres de métodos), sus vistas permitidas y sus permisos.
  */
-export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, canDeliver = true, canConfigure = true }) {
+export function ShipmentBoard({
+  showToast,
+  client = api.admin,
+  views = VIEWS,
+  canDeliver = true,
+  canConfigure = true,
+}) {
   const [view, setView] = useState('to_ship')
   const [search, setSearch] = useState('')
   const [data, setData] = useState(null)
   const [page, setPage] = useState(1)
   const [active, setActive] = useState(null) // orden completa en el modal
 
-  const load = useCallback(async (p = page) => {
-    try {
-      const params = { view, page: p, limit: 20 }
-      if (search.trim()) params.search = search.trim()
-      setData(await client.shippingBoard(params))
-    } catch (err) {
-      showToast({ type: 'error', message: err.message || 'No se pudieron cargar los pedidos' })
-    }
-  }, [view, search, page, showToast])
+  const load = useCallback(
+    async (p = page) => {
+      try {
+        const params = { view, page: p, limit: 20 }
+        if (search.trim()) params.search = search.trim()
+        setData(await client.shippingBoard(params))
+      } catch (err) {
+        showToast({ type: 'error', message: err.message || 'No se pudieron cargar los pedidos' })
+      }
+    },
+    [view, search, page, showToast],
+  )
 
   useEffect(() => {
-    const t = setTimeout(() => { setPage(1); load(1) }, 300)
+    const t = setTimeout(() => {
+      setPage(1)
+      load(1)
+    }, 300)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, search])
 
   const open = async (id) => {
-    try { setActive(await client.orderDetail(id)) } catch (err) { showToast({ type: 'error', message: err.message }) }
+    try {
+      setActive(await client.orderDetail(id))
+    } catch (err) {
+      showToast({ type: 'error', message: err.message })
+    }
   }
 
   const orders = data?.orders || []
@@ -126,11 +168,19 @@ export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, ca
             </button>
           ))}
         </div>
-        <input type="search" placeholder="Buscar por cliente, pedido o guía" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar pedidos" />
+        <input
+          type="search"
+          placeholder="Buscar por cliente, pedido o guía"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Buscar pedidos"
+        />
       </div>
 
       {data && orders.length === 0 && (
-        <p className="empty">{view === 'to_ship' ? 'No hay pedidos pagados esperando despacho. 🎉' : 'No hay pedidos en esta lista.'}</p>
+        <p className="empty">
+          {view === 'to_ship' ? 'No hay pedidos pagados esperando despacho. 🎉' : 'No hay pedidos en esta lista.'}
+        </p>
       )}
 
       {orders.length > 0 && (
@@ -149,15 +199,22 @@ export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, ca
             <tbody>
               {orders.map((o) => {
                 const addr = o.shippingAddress || {}
-                const city = [addr.municipio || addr.city, addr.departamento || addr.department].filter(Boolean).join(', ')
+                const city = [addr.municipio || addr.city, addr.departamento || addr.department]
+                  .filter(Boolean)
+                  .join(', ')
                 const waiting = view === 'to_ship' ? daysSince(o.paidAt || o.createdAt) : 0
                 return (
                   <tr key={o.id}>
                     <td>
                       <strong>#{o.id.slice(-6).toUpperCase()}</strong>
-                      <div className="muted">{money(o.total)} · {o._count?.items ?? 0} producto(s)</div>
+                      <div className="muted">
+                        {money(o.total)} · {o._count?.items ?? 0} producto(s)
+                      </div>
                     </td>
-                    <td>{o.user?.name || '—'}<div className="muted">{o.user?.phone || o.user?.email || ''}</div></td>
+                    <td>
+                      {o.user?.name || '—'}
+                      <div className="muted">{o.user?.phone || o.user?.email || ''}</div>
+                    </td>
                     <td>{city || '—'}</td>
                     <td>
                       {view === 'to_ship' ? day(o.paidAt || o.createdAt) : day(o.shippedAt)}
@@ -167,15 +224,32 @@ export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, ca
                       {o.trackingNumber || o.carrier ? (
                         <>
                           <div>{o.carrier?.name}</div>
-                          {o.trackingNumber && (o.trackingUrl
-                            ? <a href={o.trackingUrl} target="_blank" rel="noopener noreferrer">{o.trackingNumber} ↗</a>
-                            : <span>{o.trackingNumber}</span>)}
-                          {o.shipmentStatus && <div className={`pill${['EXCEPTION', 'RETURNED'].includes(o.shipmentStatus) ? ' warn' : ''}`}>{SHIPMENT_STATUS[o.shipmentStatus]}</div>}
+                          {o.trackingNumber &&
+                            (o.trackingUrl ? (
+                              <a href={o.trackingUrl} target="_blank" rel="noopener noreferrer">
+                                {o.trackingNumber} ↗
+                              </a>
+                            ) : (
+                              <span>{o.trackingNumber}</span>
+                            ))}
+                          {o.shipmentStatus && (
+                            <div
+                              className={`pill${['EXCEPTION', 'RETURNED'].includes(o.shipmentStatus) ? ' warn' : ''}`}
+                            >
+                              {SHIPMENT_STATUS[o.shipmentStatus]}
+                            </div>
+                          )}
                         </>
-                      ) : <span className="muted">Sin guía</span>}
+                      ) : (
+                        <span className="muted">Sin guía</span>
+                      )}
                     </td>
                     <td>
-                      <button type="button" className={`btn btn-sm${view === 'to_ship' ? ' btn-primary' : ''}`} onClick={() => open(o.id)}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm${view === 'to_ship' ? ' btn-primary' : ''}`}
+                        onClick={() => open(o.id)}
+                      >
                         {view === 'to_ship' ? 'Despachar' : 'Gestionar'}
                       </button>
                     </td>
@@ -189,30 +263,87 @@ export function ShipmentBoard({ showToast, client = api.admin, views = VIEWS, ca
 
       {data?.totalPages > 1 && (
         <div className="pager">
-          <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => { setPage(page - 1); load(page - 1) }}>Anterior</button>
-          <span>Página {page} de {data.totalPages}</span>
-          <button type="button" className="btn btn-sm" disabled={page >= data.totalPages} onClick={() => { setPage(page + 1); load(page + 1) }}>Siguiente</button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={page <= 1}
+            onClick={() => {
+              setPage(page - 1)
+              load(page - 1)
+            }}
+          >
+            Anterior
+          </button>
+          <span>
+            Página {page} de {data.totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={page >= data.totalPages}
+            onClick={() => {
+              setPage(page + 1)
+              load(page + 1)
+            }}
+          >
+            Siguiente
+          </button>
         </div>
       )}
 
       {active && (
-        <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setActive(null) }}>
-          <div className="modal-content ship-modal" role="dialog" aria-modal="true" aria-label={`Envío del pedido ${active.id.slice(-6).toUpperCase()}`}>
+        <div
+          className="modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActive(null)
+          }}
+        >
+          <div
+            className="modal-content ship-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Envío del pedido ${active.id.slice(-6).toUpperCase()}`}
+          >
             <div className="modal-header">
-              <h2>Pedido #{active.id.slice(-6).toUpperCase()} · {active.user?.name || ''}</h2>
-              <button className="modal-close" type="button" onClick={() => setActive(null)} aria-label="Cerrar">×</button>
+              <h2>
+                Pedido #{active.id.slice(-6).toUpperCase()} · {active.user?.name || ''}
+              </h2>
+              <button className="modal-close" type="button" onClick={() => setActive(null)} aria-label="Cerrar">
+                ×
+              </button>
             </div>
             <div className="modal-body">
               <p className="muted">
-                {[active.shippingAddress?.street, active.shippingAddress?.municipio || active.shippingAddress?.city, active.shippingAddress?.departamento || active.shippingAddress?.department].filter(Boolean).join(', ')}
+                {[
+                  active.shippingAddress?.street,
+                  active.shippingAddress?.municipio || active.shippingAddress?.city,
+                  active.shippingAddress?.departamento || active.shippingAddress?.department,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
                 {active.shippingAddress?.phone ? ` · Tel. ${active.shippingAddress.phone}` : ''}
               </p>
               <ul className="items">
                 {(active.items || []).map((it) => (
-                  <li key={it.id}>{it.quantity} × {it.product?.name}{[it.size, it.color].filter(Boolean).length ? ` (${[it.size, it.color].filter(Boolean).join(' / ')})` : ''}</li>
+                  <li key={it.id}>
+                    {it.quantity} × {it.product?.name}
+                    {[it.size, it.color].filter(Boolean).length
+                      ? ` (${[it.size, it.color].filter(Boolean).join(' / ')})`
+                      : ''}
+                  </li>
                 ))}
               </ul>
-              <ShipmentPanel order={active} client={client} canDeliver={canDeliver} canConfigure={canConfigure} showToast={showToast} onUpdated={(o) => { setActive(o); load() }} />
+              <ShipmentPanel
+                order={active}
+                client={client}
+                canDeliver={canDeliver}
+                canConfigure={canConfigure}
+                showToast={showToast}
+                onUpdated={(o) => {
+                  setActive(o)
+                  load()
+                }}
+              />
             </div>
           </div>
         </div>
@@ -231,10 +362,16 @@ function Carriers({ showToast }) {
   const [busy, setBusy] = useState(null)
 
   useEffect(() => {
-    loadShippingOverview(true).then((o) => {
-      setCarriers(o.carriers)
-      setDrafts(Object.fromEntries(o.carriers.map((c) => [c.code, { trackingUrl: c.trackingUrl || '', enviaCode: c.enviaCode || '' }])))
-    }).catch((err) => showToast({ type: 'error', message: err.message }))
+    loadShippingOverview(true)
+      .then((o) => {
+        setCarriers(o.carriers)
+        setDrafts(
+          Object.fromEntries(
+            o.carriers.map((c) => [c.code, { trackingUrl: c.trackingUrl || '', enviaCode: c.enviaCode || '' }]),
+          ),
+        )
+      })
+      .catch((err) => showToast({ type: 'error', message: err.message }))
   }, [showToast])
 
   const save = async (code, patch) => {
@@ -242,7 +379,10 @@ function Carriers({ showToast }) {
     try {
       const updated = await api.admin.updateCarrier(code, patch)
       setCarriers((list) => list.map((c) => (c.code === code ? updated : c)))
-      setDrafts((d) => ({ ...d, [code]: { trackingUrl: updated.trackingUrl || '', enviaCode: updated.enviaCode || '' } }))
+      setDrafts((d) => ({
+        ...d,
+        [code]: { trackingUrl: updated.trackingUrl || '', enviaCode: updated.enviaCode || '' },
+      }))
       loadShippingOverview(true)
       showToast({ type: 'success', message: `${updated.name} actualizada` })
     } catch (err) {
@@ -257,8 +397,8 @@ function Carriers({ showToast }) {
   return (
     <section>
       <p className="lead">
-        Las activas aparecen al despachar. En <strong>Enlace de rastreo</strong> pon la página donde el cliente consulta su guía;
-        si la transportadora acepta la guía en la dirección, escribe <code>{'{guia}'}</code> donde va el número
+        Las activas aparecen al despachar. En <strong>Enlace de rastreo</strong> pon la página donde el cliente consulta
+        su guía; si la transportadora acepta la guía en la dirección, escribe <code>{'{guia}'}</code> donde va el número
         (ej. <code>{'https://…/rastreo?guia={guia}'}</code>). Verifica cada enlace abriéndolo con una guía real.
       </p>
       <div className="carriers">
@@ -266,27 +406,55 @@ function Carriers({ showToast }) {
           const d = drafts[c.code] || { trackingUrl: '', enviaCode: '' }
           const dirty = d.trackingUrl.trim() !== (c.trackingUrl || '') || d.enviaCode.trim() !== (c.enviaCode || '')
           return (
-            <form key={c.code} className={`carrier${c.isActive ? '' : ' off'}`} onSubmit={(e) => { e.preventDefault(); save(c.code, { trackingUrl: d.trackingUrl.trim() || null, enviaCode: d.enviaCode.trim() || null }) }}>
+            <form
+              key={c.code}
+              className={`carrier${c.isActive ? '' : ' off'}`}
+              onSubmit={(e) => {
+                e.preventDefault()
+                save(c.code, { trackingUrl: d.trackingUrl.trim() || null, enviaCode: d.enviaCode.trim() || null })
+              }}
+            >
               <div className="carrier-head">
                 <strong>{c.name}</strong>
                 <label className="switch">
-                  <input type="checkbox" checked={c.isActive} disabled={busy === c.code} onChange={(e) => save(c.code, { isActive: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={c.isActive}
+                    disabled={busy === c.code}
+                    onChange={(e) => save(c.code, { isActive: e.target.checked })}
+                  />
                   {c.isActive ? 'Activa' : 'Inactiva'}
                 </label>
               </div>
               <label>
                 Enlace de rastreo
-                <input value={d.trackingUrl} placeholder="https://…" maxLength={300} onChange={(e) => setDrafts({ ...drafts, [c.code]: { ...d, trackingUrl: e.target.value } })} />
+                <input
+                  value={d.trackingUrl}
+                  placeholder="https://…"
+                  maxLength={300}
+                  onChange={(e) => setDrafts({ ...drafts, [c.code]: { ...d, trackingUrl: e.target.value } })}
+                />
               </label>
               {c.code !== 'mensajero' && (
                 <label>
                   Código en Envia.com (opcional)
-                  <input value={d.enviaCode} placeholder="ej. interrapidisimo" maxLength={40} onChange={(e) => setDrafts({ ...drafts, [c.code]: { ...d, enviaCode: e.target.value } })} />
+                  <input
+                    value={d.enviaCode}
+                    placeholder="ej. interrapidisimo"
+                    maxLength={40}
+                    onChange={(e) => setDrafts({ ...drafts, [c.code]: { ...d, enviaCode: e.target.value } })}
+                  />
                 </label>
               )}
               <div className="carrier-actions">
-                {c.trackingUrl && <a href={c.trackingUrl.replaceAll('{guia}', 'PRUEBA')} target="_blank" rel="noopener noreferrer">Probar enlace ↗</a>}
-                <button type="submit" className="btn btn-sm btn-primary" disabled={!dirty || busy === c.code}>{busy === c.code ? 'Guardando…' : 'Guardar'}</button>
+                {c.trackingUrl && (
+                  <a href={c.trackingUrl.replaceAll('{guia}', 'PRUEBA')} target="_blank" rel="noopener noreferrer">
+                    Probar enlace ↗
+                  </a>
+                )}
+                <button type="submit" className="btn btn-sm btn-primary" disabled={!dirty || busy === c.code}>
+                  {busy === c.code ? 'Guardando…' : 'Guardar'}
+                </button>
               </div>
             </form>
           )
@@ -306,16 +474,29 @@ function Integrations({ showToast }) {
   const [loadingCarriers, setLoadingCarriers] = useState(false)
 
   useEffect(() => {
-    loadShippingOverview(true).then((o) => setInfo(o.integrations)).catch((err) => showToast({ type: 'error', message: err.message }))
+    loadShippingOverview(true)
+      .then((o) => setInfo(o.integrations))
+      .catch((err) => showToast({ type: 'error', message: err.message }))
   }, [showToast])
 
   const fetchEnviaCarriers = async () => {
     setLoadingCarriers(true)
-    try { setEnviaCarriers((await api.admin.enviaCarriers()).carriers) } catch (err) { showToast({ type: 'error', message: err.message }) } finally { setLoadingCarriers(false) }
+    try {
+      setEnviaCarriers((await api.admin.enviaCarriers()).carriers)
+    } catch (err) {
+      showToast({ type: 'error', message: err.message })
+    } finally {
+      setLoadingCarriers(false)
+    }
   }
 
   const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); showToast({ type: 'success', message: 'Copiado' }) } catch { /* sin portapapeles */ }
+    try {
+      await navigator.clipboard.writeText(text)
+      showToast({ type: 'success', message: 'Copiado' })
+    } catch {
+      /* sin portapapeles */
+    }
   }
 
   if (!info) return <p>Cargando…</p>
@@ -328,27 +509,47 @@ function Integrations({ showToast }) {
           <h2>Rastreo manual</h2>
           <span className="pill ok">Activo · gratis</span>
         </div>
-        <p>Funciona con cualquier transportadora (Interrapidísimo, Servientrega, Coordinadora, mensajero propio…). Al despachar escribes la guía; el cliente recibe el correo, ve los pasos de su pedido y el botón para rastrear en la página de la transportadora. Las novedades («En reparto», «Entregado») las agregas tú desde el pedido.</p>
+        <p>
+          Funciona con cualquier transportadora (Interrapidísimo, Servientrega, Coordinadora, mensajero propio…). Al
+          despachar escribes la guía; el cliente recibe el correo, ve los pasos de su pedido y el botón para rastrear en
+          la página de la transportadora. Las novedades («En reparto», «Entregado») las agregas tú desde el pedido.
+        </p>
       </article>
 
       <article className="integ">
         <div className="integ-head">
           <h2>Envia.com</h2>
           <span className={`pill ${e.configured ? 'ok' : ''}`}>
-            {e.configured ? `Conectado · ${e.env === 'production' ? 'producción' : 'pruebas (sandbox)'}` : 'Sin conectar'}
+            {e.configured
+              ? `Conectado · ${e.env === 'production' ? 'producción' : 'pruebas (sandbox)'}`
+              : 'Sin conectar'}
           </span>
         </div>
-        <p>Integrador con Interrapidísimo, Servientrega, Coordinadora, TCC, Deprisa y otras. Conectado, las novedades de cada guía llegan solas por webhook (y se revisan cada 2 horas por si alguno se pierde), y el pedido pasa a «Entregado» automáticamente.</p>
+        <p>
+          Integrador con Interrapidísimo, Servientrega, Coordinadora, TCC, Deprisa y otras. Conectado, las novedades de
+          cada guía llegan solas por webhook (y se revisan cada 2 horas por si alguno se pierde), y el pedido pasa a
+          «Entregado» automáticamente.
+        </p>
         <ol className="steps">
           <li className={e.configured ? 'done' : ''}>
-            Crea tu cuenta y copia el token en <a href={e.panelUrl} target="_blank" rel="noopener noreferrer">Envia → Desarrolladores → API Keys</a>.
+            Crea tu cuenta y copia el token en{' '}
+            <a href={e.panelUrl} target="_blank" rel="noopener noreferrer">
+              Envia → Desarrolladores → API Keys
+            </a>
+            .
           </li>
           <li className={e.configured ? 'done' : ''}>
-            En Railway (backend) agrega la variable <code>ENVIA_API_KEY</code> con ese token, y <code>ENVIA_ENV=production</code> cuando uses la cuenta real.
+            En Railway (backend) agrega la variable <code>ENVIA_API_KEY</code> con ese token, y{' '}
+            <code>ENVIA_ENV=production</code> cuando uses la cuenta real.
           </li>
           <li className={e.webhookSecretSet ? 'done' : ''}>
             En Envia crea un webhook de tipo <strong>simpleTracking</strong> con esta dirección:
-            <span className="copy-row"><code>{e.webhookUrl}</code><button type="button" className="btn btn-sm" onClick={() => copy(e.webhookUrl)}>Copiar</button></span>
+            <span className="copy-row">
+              <code>{e.webhookUrl}</code>
+              <button type="button" className="btn btn-sm" onClick={() => copy(e.webhookUrl)}>
+                Copiar
+              </button>
+            </span>
             y guarda su «Signing secret» en la variable <code>ENVIA_WEBHOOK_SECRET</code>.
           </li>
           <li>Al despachar un pedido, elige «Rastreo: Envia.com».</li>
@@ -361,12 +562,20 @@ function Integrations({ showToast }) {
             {enviaCarriers && (
               <ul className="envia-carriers">
                 {enviaCarriers.length === 0 && <li>Envia no devolvió transportadoras para Colombia.</li>}
-                {enviaCarriers.map((c) => <li key={c.code}><code>{c.code}</code> {c.name && c.name !== c.code ? `— ${c.name}` : ''}</li>)}
+                {enviaCarriers.map((c) => (
+                  <li key={c.code}>
+                    <code>{c.code}</code> {c.name && c.name !== c.code ? `— ${c.name}` : ''}
+                  </li>
+                ))}
               </ul>
             )}
           </div>
         )}
-        <p className="muted"><a href={e.docsUrl} target="_blank" rel="noopener noreferrer">Documentación de Envia.com ↗</a></p>
+        <p className="muted">
+          <a href={e.docsUrl} target="_blank" rel="noopener noreferrer">
+            Documentación de Envia.com ↗
+          </a>
+        </p>
       </article>
 
       <article className="integ">
@@ -374,7 +583,10 @@ function Integrations({ showToast }) {
           <h2>Interrapidísimo</h2>
           <span className="pill">Vía Envia.com o manual</span>
         </div>
-        <p>No tiene una API pública para tiendas. Mientras tanto se usa con rastreo manual (guía + enlace); con Envia.com conectado, sus guías se rastrean automáticamente.</p>
+        <p>
+          No tiene una API pública para tiendas. Mientras tanto se usa con rastreo manual (guía + enlace); con Envia.com
+          conectado, sus guías se rastrean automáticamente.
+        </p>
       </article>
 
       <article className="integ">
@@ -382,7 +594,10 @@ function Integrations({ showToast }) {
           <h2>Otros integradores</h2>
           <span className="pill">Próximamente</span>
         </div>
-        <p>Mipaquete, 99envíos o Aveonline se pueden conectar igual que Envia.com (el rastreo ya está preparado para varios integradores). Elige uno con tus cotizaciones y se agrega.</p>
+        <p>
+          Mipaquete, 99envíos o Aveonline se pueden conectar igual que Envia.com (el rastreo ya está preparado para
+          varios integradores). Elige uno con tus cotizaciones y se agrega.
+        </p>
       </article>
     </section>
   )

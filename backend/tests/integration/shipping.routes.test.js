@@ -30,7 +30,12 @@ const token = (role = 'ADMIN') =>
   jwt.sign({ id: 'u1', email: 'u@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
 const auth = (req, role) => req.set('Authorization', `Bearer ${token(role)}`)
 
-const inter = { code: 'interrapidisimo', name: 'Interrapidísimo', trackingUrl: 'https://inter.co/r/{guia}', isActive: true }
+const inter = {
+  code: 'interrapidisimo',
+  name: 'Interrapidísimo',
+  trackingUrl: 'https://inter.co/r/{guia}',
+  isActive: true,
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -48,21 +53,36 @@ describe('PUT /admin/orders/:id/shipment', () => {
 
   it('asigna la guía, registra "recogido", pasa la orden a SHIPPED y avisa al cliente', async () => {
     prisma.order.findUnique
-      .mockResolvedValueOnce({ id: 'o1', status: 'CONFIRMED', trackingNumber: null, carrierCode: null, shipmentStatus: null })
+      .mockResolvedValueOnce({
+        id: 'o1',
+        status: 'CONFIRMED',
+        trackingNumber: null,
+        carrierCode: null,
+        shipmentStatus: null,
+      })
       .mockResolvedValueOnce({ status: 'CONFIRMED', shippedAt: null, deliveredAt: null })
     prisma.shipmentEvent.findFirst.mockResolvedValue({ status: 'PICKED_UP', occurredAt: new Date() })
 
     const res = await put({ carrierCode: 'interrapidisimo', trackingNumber: 'ab-123' })
     expect(res.status).toBe(200)
-    expect(prisma.order.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'o1' },
-      data: expect.objectContaining({ carrierCode: 'interrapidisimo', trackingNumber: 'AB-123', shipmentProvider: 'MANUAL' }),
-    }))
+    expect(prisma.order.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'o1' },
+        data: expect.objectContaining({
+          carrierCode: 'interrapidisimo',
+          trackingNumber: 'AB-123',
+          shipmentProvider: 'MANUAL',
+        }),
+      }),
+    )
     expect(prisma.shipmentEvent.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ orderId: 'o1', status: 'PICKED_UP', source: 'MANUAL', createdById: 'u1' })],
       skipDuplicates: true,
     })
-    expect(updateOrderStatus).toHaveBeenCalledWith('o1', 'SHIPPED', { changedById: 'u1', note: 'Guía AB-123 (Interrapidísimo)' })
+    expect(updateOrderStatus).toHaveBeenCalledWith('o1', 'SHIPPED', {
+      changedById: 'u1',
+      note: 'Guía AB-123 (Interrapidísimo)',
+    })
     await vi.waitFor(() => expect(sendOrderShipped).toHaveBeenCalledWith('o1'))
   })
 
@@ -98,8 +118,10 @@ describe('POST /admin/orders/:id/shipment/events', () => {
       .mockResolvedValueOnce({ status: 'SHIPPED', shippedAt: new Date(), deliveredAt: null })
     prisma.shipmentEvent.findFirst.mockResolvedValue({ status: 'DELIVERED', occurredAt: new Date() })
 
-    const res = await auth(request(app).post('/api/v1/admin/orders/o1/shipment/events'))
-      .send({ status: 'DELIVERED', description: 'Recibido por portería' })
+    const res = await auth(request(app).post('/api/v1/admin/orders/o1/shipment/events')).send({
+      status: 'DELIVERED',
+      description: 'Recibido por portería',
+    })
     expect(res.status).toBe(200)
     expect(updateOrderStatus).toHaveBeenCalledWith('o1', 'DELIVERED', expect.objectContaining({ changedById: 'u1' }))
     expect(sendOrderShipped).not.toHaveBeenCalled()
@@ -124,8 +146,9 @@ describe('GET /admin/shipping', () => {
   })
 
   it('PATCH de transportadora valida el enlace', async () => {
-    const res = await auth(request(app).patch('/api/v1/admin/shipping/carriers/interrapidisimo'))
-      .send({ trackingUrl: 'http://inseguro.co' })
+    const res = await auth(request(app).patch('/api/v1/admin/shipping/carriers/interrapidisimo')).send({
+      trackingUrl: 'http://inseguro.co',
+    })
     expect(res.status).toBe(400)
     expect(prisma.shippingCarrier.update).not.toHaveBeenCalled()
   })
@@ -133,20 +156,32 @@ describe('GET /admin/shipping', () => {
 
 describe('POST /shipping/webhooks/envia', () => {
   const SECRET = 'f'.repeat(64)
-  const body = JSON.stringify({ type: 'tracking.simple', created_at: '2026-12-09 10:00:00', data: { trackingNumber: 'ab-123', status: 'Out for Delivery', location: 'Pasto' } })
+  const body = JSON.stringify({
+    type: 'tracking.simple',
+    created_at: '2026-12-09 10:00:00',
+    data: { trackingNumber: 'ab-123', status: 'Out for Delivery', location: 'Pasto' },
+  })
   const send = (sig) => {
     const ts = String(Date.now())
-    return request(app).post('/api/v1/shipping/webhooks/envia')
+    return request(app)
+      .post('/api/v1/shipping/webhooks/envia')
       .set('Content-Type', 'application/json')
       .set('X-Webhook-Event', 'tracking.simple')
       .set('X-Webhook-Timestamp', ts)
       .set('X-Webhook-Id', 'shu-9-8')
-      .set('X-Webhook-Signature', sig ?? `v1=${crypto.createHmac('sha256', SECRET).update(`${ts}.tracking.simple.${body}`).digest('hex')}`)
+      .set(
+        'X-Webhook-Signature',
+        sig ?? `v1=${crypto.createHmac('sha256', SECRET).update(`${ts}.tracking.simple.${body}`).digest('hex')}`,
+      )
       .send(body)
   }
 
-  beforeEach(() => { process.env.ENVIA_WEBHOOK_SECRET = SECRET })
-  afterEach(() => { delete process.env.ENVIA_WEBHOOK_SECRET })
+  beforeEach(() => {
+    process.env.ENVIA_WEBHOOK_SECRET = SECRET
+  })
+  afterEach(() => {
+    delete process.env.ENVIA_WEBHOOK_SECRET
+  })
 
   it('con firma válida guarda la novedad del pedido de esa guía (idempotente por X-Webhook-Id)', async () => {
     prisma.order.findFirst.mockResolvedValue({ id: 'o1' })
@@ -155,9 +190,18 @@ describe('POST /shipping/webhooks/envia', () => {
 
     const res = await send()
     expect(res.status).toBe(200)
-    expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { trackingNumber: 'AB-123' } }))
+    expect(prisma.order.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { trackingNumber: 'AB-123' } }),
+    )
     expect(prisma.shipmentEvent.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ status: 'OUT_FOR_DELIVERY', location: 'Pasto', source: 'ENVIA', eventKey: 'envia:shu-9-8' })],
+      data: [
+        expect.objectContaining({
+          status: 'OUT_FOR_DELIVERY',
+          location: 'Pasto',
+          source: 'ENVIA',
+          eventKey: 'envia:shu-9-8',
+        }),
+      ],
       skipDuplicates: true,
     })
   })

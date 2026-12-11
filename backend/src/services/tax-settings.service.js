@@ -1,22 +1,41 @@
 import { prisma } from '../config/prisma.js'
 import { logger } from '../config/logger.js'
-import { GENERAL_RATE, isValidRate } from './tax.service.js'
+import { isValidRate } from './tax.service.js'
 
 const log = logger.child({ component: 'tax-settings' })
 
 const httpError = (status, message) => Object.assign(new Error(message), { status })
 const num = (v) => (v === null || v === undefined ? null : Number(v))
 
-/** Tasa de IVA vigente (19 si todavía no existe la fila). */
+/**
+ * Tasa que se usa si no existe la fila de tax_settings (base nueva o borrada).
+ * Por defecto 0 %: el vendedor es persona natural no responsable de IVA, y
+ * cobrar un IVA que no corresponde es peor que no cobrarlo. Otro valor:
+ * TAX_DEFAULT_RATE (p. ej. 19 si algún día pasa a ser responsable).
+ */
+export const defaultRate = () => {
+  const raw = process.env.TAX_DEFAULT_RATE
+  const rate = raw === undefined || raw.trim() === '' ? NaN : Number(raw)
+  return isValidRate(rate) ? rate : 0
+}
+
+const rateOf = (row) => {
+  if (row) return Number(row.rate)
+  const rate = defaultRate()
+  log.warn({ rate }, 'tax.settings_missing')
+  return rate
+}
+
+/** Tasa de IVA vigente (defaultRate() si todavía no existe la fila). */
 export const getCurrentRate = async (db = prisma) => {
   const row = await db.taxSetting.findUnique({ where: { id: 1 } })
-  return row ? Number(row.rate) : GENERAL_RATE
+  return rateOf(row)
 }
 
 export const getTaxSetting = async (db = prisma) => {
   const row = await db.taxSetting.findUnique({ where: { id: 1 } })
   return {
-    rate: row ? Number(row.rate) : GENERAL_RATE,
+    rate: rateOf(row),
     pendingRate: num(row?.pendingRate),
     lastCheckAt: row?.lastCheckAt ?? null,
     lastCheckRate: num(row?.lastCheckRate),
@@ -43,7 +62,10 @@ export const setRate = async (rate, userId) => {
     const clash = await tx.$queryRaw`
       SELECT 1 FROM "products" WHERE "taxRate" = ${rate}::numeric AND "taxRate" <> ${oldRate}::numeric LIMIT 1`
     if (clash.length > 0) {
-      throw httpError(409, 'No se puede usar esa tasa como IVA general: hay productos con una tasa propia de ese valor (por ejemplo, exentos). Cámbiales la tasa primero.')
+      throw httpError(
+        409,
+        'No se puede usar esa tasa como IVA general: hay productos con una tasa propia de ese valor (por ejemplo, exentos). Cámbiales la tasa primero.',
+      )
     }
 
     const bp = Math.round(rate * 100)

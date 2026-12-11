@@ -19,7 +19,7 @@ import { computeCufe, computeCude, softwareSecurityCode, qrUrl } from './cufe.js
 import { buildInvoiceXml, buildCreditNoteXml, buildAttachedDocument, normalizeBuyer } from './ubl-builder.js'
 import { signUblXml, colombiaDateTime } from './signer.js'
 import { createDianClient, dianFileName, zipBase64, DianSoapError } from './dian-client.js'
-import { resolveLocation } from './divipola.js'
+import { locationFromCodes, resolveLocation } from './divipola.js'
 import { renderPdf } from './pdf.js'
 import { zipSync, strToU8 } from 'fflate'
 
@@ -31,7 +31,9 @@ const DUPLICATE_RULE = /procesado anteriormente|Regla:\s*90\b/i
 
 // Inyectable en pruebas.
 let clientFactory = createDianClient
-export const __setDianClientFactory = (factory) => { clientFactory = factory ?? createDianClient }
+export const __setDianClientFactory = (factory) => {
+  clientFactory = factory ?? createDianClient
+}
 
 const backoffMs = (attempts) => Math.min(6 * 3600_000, 5 * 60_000 * 2 ** Math.max(0, attempts - 1))
 
@@ -43,9 +45,12 @@ export const enqueueInvoice = async (orderId, { db = prisma } = {}) => {
   const existing = await db.electronicDocument.findUnique({ where: { orderId_type: { orderId, type: 'INVOICE' } } })
   if (existing) return existing
   try {
-    return await db.electronicDocument.create({ data: { orderId, type: 'INVOICE', status: 'PENDING', nextAttemptAt: new Date() } })
+    return await db.electronicDocument.create({
+      data: { orderId, type: 'INVOICE', status: 'PENDING', nextAttemptAt: new Date() },
+    })
   } catch (err) {
-    if (err.code === 'P2002') return db.electronicDocument.findUnique({ where: { orderId_type: { orderId, type: 'INVOICE' } } })
+    if (err.code === 'P2002')
+      return db.electronicDocument.findUnique({ where: { orderId_type: { orderId, type: 'INVOICE' } } })
     throw err
   }
 }
@@ -62,10 +67,18 @@ export const enqueueCreditNote = async (orderId, reason, { db = prisma } = {}) =
   if (existing) return existing
   try {
     return await db.electronicDocument.create({
-      data: { orderId, type: 'CREDIT_NOTE', status: 'PENDING', referenceId: invoice.id, reason: reason || 'Anulación de factura electrónica', nextAttemptAt: new Date() },
+      data: {
+        orderId,
+        type: 'CREDIT_NOTE',
+        status: 'PENDING',
+        referenceId: invoice.id,
+        reason: reason || 'Anulación de factura electrónica',
+        nextAttemptAt: new Date(),
+      },
     })
   } catch (err) {
-    if (err.code === 'P2002') return db.electronicDocument.findUnique({ where: { orderId_type: { orderId, type: 'CREDIT_NOTE' } } })
+    if (err.code === 'P2002')
+      return db.electronicDocument.findUnique({ where: { orderId_type: { orderId, type: 'CREDIT_NOTE' } } })
     throw err
   }
 }
@@ -98,23 +111,34 @@ export const nextSequence = async (tx, prefix, start) => {
 
 const assignNumber = async (doc, config) => {
   if (doc.number != null) return doc
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "electronic_documents" WHERE "id" = ${doc.id} FOR UPDATE`
-    const fresh = await tx.electronicDocument.findUnique({ where: { id: doc.id } })
-    if (fresh.number != null) return fresh
-    const isInvoice = doc.type === 'INVOICE'
-    const prefix = isInvoice ? config.resolution.prefix : config.creditNotePrefix
-    const number = await nextSequence(tx, prefix, isInvoice ? config.resolution.from : 1)
-    if (isInvoice && number > config.resolution.to) {
-      const err = new Error(`Se agotó el rango de numeración autorizado (${config.resolution.prefix} ${config.resolution.from}-${config.resolution.to}). Solicita una nueva resolución a la DIAN.`)
-      err.code = 'EINVOICE_RANGE_EXHAUSTED'
-      throw err
-    }
-    return tx.electronicDocument.update({
-      where: { id: doc.id },
-      data: { prefix, number, fullNumber: `${prefix}${number}`, issuedAt: new Date(), environment: config.environment },
-    })
-  }, { timeout: 15_000 })
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "electronic_documents" WHERE "id" = ${doc.id} FOR UPDATE`
+      const fresh = await tx.electronicDocument.findUnique({ where: { id: doc.id } })
+      if (fresh.number != null) return fresh
+      const isInvoice = doc.type === 'INVOICE'
+      const prefix = isInvoice ? config.resolution.prefix : config.creditNotePrefix
+      const number = await nextSequence(tx, prefix, isInvoice ? config.resolution.from : 1)
+      if (isInvoice && number > config.resolution.to) {
+        const err = new Error(
+          `Se agotó el rango de numeración autorizado (${config.resolution.prefix} ${config.resolution.from}-${config.resolution.to}). Solicita una nueva resolución a la DIAN.`,
+        )
+        err.code = 'EINVOICE_RANGE_EXHAUSTED'
+        throw err
+      }
+      return tx.electronicDocument.update({
+        where: { id: doc.id },
+        data: {
+          prefix,
+          number,
+          fullNumber: `${prefix}${number}`,
+          issuedAt: new Date(),
+          environment: config.environment,
+        },
+      })
+    },
+    { timeout: 15_000 },
+  )
 }
 
 // ── Construcción del documento ───────────────────────────────────────────────
@@ -132,8 +156,17 @@ const describeItem = (item) => {
 
 export const buyerFromOrder = (order) => {
   const addr = order.shippingAddress
-  const location = addr ? resolveLocation(addr.departamento || addr.department, addr.municipio || addr.city) : null
-  if (addr && !location) log.warn({ orderId: order.id, departamento: addr.departamento, municipio: addr.municipio }, 'einvoice.location_unresolved')
+  // Primero los códigos DANE guardados; las direcciones antiguas sin códigos se
+  // resuelven por nombre (y, si aún no se migró, por las columnas viejas).
+  const location = addr
+    ? (locationFromCodes(addr.departamentoCode, addr.municipioCode) ??
+      resolveLocation(addr.departamento || addr.department, addr.municipio || addr.city))
+    : null
+  if (addr && !location)
+    log.warn(
+      { orderId: order.id, departamento: addr.departamento, municipio: addr.municipio },
+      'einvoice.location_unresolved',
+    )
   return normalizeBuyer({
     docType: order.buyerDocType,
     docNumber: order.buyerDocNumber,
@@ -163,7 +196,8 @@ export const amountsFromOrder = (order, config) =>
 
 const buildSignedDocument = async (doc, config) => {
   const order = withGuestCustomer(await prisma.order.findUnique({ where: { id: doc.orderId }, include: ORDER_INCLUDE }))
-  const invoice = doc.type === 'CREDIT_NOTE' ? await prisma.electronicDocument.findUnique({ where: { id: doc.referenceId } }) : null
+  const invoice =
+    doc.type === 'CREDIT_NOTE' ? await prisma.electronicDocument.findUnique({ where: { id: doc.referenceId } }) : null
   // El adquiriente se congela en la primera generación; la nota crédito usa el de su factura.
   const buyer = doc.buyerSnapshot ?? invoice?.buyerSnapshot ?? buyerFromOrder(order)
   const amounts = amountsFromOrder(order, config)
@@ -202,7 +236,15 @@ const buildSignedDocument = async (doc, config) => {
       config,
       buyer,
       amounts,
-      doc: { ...base, reason: doc.reason, invoice: { fullNumber: invoice.fullNumber, cufe: invoice.cufe, issueDate: colombiaDateTime(invoice.issuedAt).date } },
+      doc: {
+        ...base,
+        reason: doc.reason,
+        invoice: {
+          fullNumber: invoice.fullNumber,
+          cufe: invoice.cufe,
+          issueDate: colombiaDateTime(invoice.issuedAt).date,
+        },
+      },
     })
   }
   const signed = signUblXml(xml, config.cert)
@@ -214,8 +256,21 @@ const buildSignedDocument = async (doc, config) => {
     signed,
     cufe,
     buyer,
-    fileName: dianFileName({ kind, nit: config.issuer.nit, providerCode: config.software.providerCode, year, sequence: fileSeq }),
-    zipName: dianFileName({ kind: 'z', nit: config.issuer.nit, providerCode: config.software.providerCode, year, sequence: fileSeq, ext: 'zip' }),
+    fileName: dianFileName({
+      kind,
+      nit: config.issuer.nit,
+      providerCode: config.software.providerCode,
+      year,
+      sequence: fileSeq,
+    }),
+    zipName: dianFileName({
+      kind: 'z',
+      nit: config.issuer.nit,
+      providerCode: config.software.providerCode,
+      year,
+      sequence: fileSeq,
+      ext: 'zip',
+    }),
   }
 }
 
@@ -288,7 +343,12 @@ const processClaimed = async (id) => {
         // Espera a que la factura quede validada antes de anularla.
         return prisma.electronicDocument.update({
           where: { id },
-          data: { status: 'PENDING', attempts: { decrement: 1 }, nextAttemptAt: new Date(Date.now() + 10 * 60_000), lastError: 'Esperando que la factura referenciada sea validada por la DIAN' },
+          data: {
+            status: 'PENDING',
+            attempts: { decrement: 1 },
+            nextAttemptAt: new Date(Date.now() + 10 * 60_000),
+            lastError: 'Esperando que la factura referenciada sea validada por la DIAN',
+          },
         })
       }
     }
@@ -342,7 +402,11 @@ const applyDianResult = async (doc, result, config, client) => {
   }
 
   // Habilitación: la DIAN todavía está validando el ZIP.
-  if (doc.status === 'SENT' && !result.isValid && (!result.statusCode || /proceso de validaci/i.test(result.statusDescription ?? ''))) {
+  if (
+    doc.status === 'SENT' &&
+    !result.isValid &&
+    (!result.statusCode || /proceso de validaci/i.test(result.statusDescription ?? ''))
+  ) {
     return prisma.electronicDocument.update({
       where: { id: doc.id },
       data: { attempts: { decrement: 1 }, nextAttemptAt: new Date(Date.now() + 2 * 60_000) },
@@ -386,9 +450,21 @@ const markRejected = async (doc, result) => {
       nextAttemptAt: null,
     },
   })
-  log.error({ id: doc.id, orderId: doc.orderId, fullNumber: doc.fullNumber, errors: result.errors }, 'einvoice.rejected')
-  captureError(new Error(`Documento electrónico rechazado por la DIAN: ${doc.fullNumber}`), { orderId: doc.orderId, errors: result.errors })
-  sendEinvoiceAlert({ fullNumber: doc.fullNumber, orderId: doc.orderId, type: doc.type, problem: 'la DIAN lo rechazó.', errors: result.errors ?? [] }).catch(() => {})
+  log.error(
+    { id: doc.id, orderId: doc.orderId, fullNumber: doc.fullNumber, errors: result.errors },
+    'einvoice.rejected',
+  )
+  captureError(new Error(`Documento electrónico rechazado por la DIAN: ${doc.fullNumber}`), {
+    orderId: doc.orderId,
+    errors: result.errors,
+  })
+  sendEinvoiceAlert({
+    fullNumber: doc.fullNumber,
+    orderId: doc.orderId,
+    type: doc.type,
+    problem: 'la DIAN lo rechazó.',
+    errors: result.errors ?? [],
+  }).catch(() => {})
   return updated
 }
 
@@ -414,7 +490,9 @@ const markError = async (doc, err) => {
       fullNumber: doc.fullNumber,
       orderId: doc.orderId,
       type: doc.type,
-      problem: giveUp ? `no se pudo enviar después de ${attempts} intentos: ${err.message}` : `falló el envío (se reintentará): ${err.message}`,
+      problem: giveUp
+        ? `no se pudo enviar después de ${attempts} intentos: ${err.message}`
+        : `falló el envío (se reintentará): ${err.message}`,
     }).catch(() => {})
   }
   return updated
@@ -422,7 +500,8 @@ const markError = async (doc, err) => {
 
 // ── Entrega al cliente ───────────────────────────────────────────────────────
 
-const validatedAt = (doc) => (doc.status === 'ACCEPTED' && doc.dianResponse?.receivedAt ? new Date(doc.dianResponse.receivedAt) : null)
+const validatedAt = (doc) =>
+  doc.status === 'ACCEPTED' && doc.dianResponse?.receivedAt ? new Date(doc.dianResponse.receivedAt) : null
 export const MAX_DELIVERY_ATTEMPTS = 5
 
 export const buildDeliveryFiles = async (doc, config) => {
@@ -537,23 +616,47 @@ export const retryDocument = async (id) => {
       nextAttemptAt: now,
       // Tras un rechazo se regenera el XML (mismo número) con los datos corregidos.
       ...(doc.status === 'REJECTED'
-        ? { xmlSigned: null, cufe: null, trackId: null, issuedAt: now, ...(doc.type === 'INVOICE' ? { buyerSnapshot: Prisma.DbNull } : {}) }
+        ? {
+            xmlSigned: null,
+            cufe: null,
+            trackId: null,
+            issuedAt: now,
+            ...(doc.type === 'INVOICE' ? { buyerSnapshot: Prisma.DbNull } : {}),
+          }
         : {}),
     },
   })
-  if (res.count !== 1) throw conflict('El documento se está procesando en este momento. Intenta de nuevo en unos minutos.')
+  if (res.count !== 1)
+    throw conflict('El documento se está procesando en este momento. Intenta de nuevo en unos minutos.')
   await processDocument(id)
   return getDocumentsForOrder(doc.orderId)
 }
 
 const PUBLIC_FIELDS = {
-  id: true, orderId: true, type: true, status: true, fullNumber: true, cufe: true, environment: true,
-  issuedAt: true, attempts: true, lastError: true, nextAttemptAt: true, emailedAt: true, reason: true,
-  dianResponse: true, createdAt: true, updatedAt: true,
+  id: true,
+  orderId: true,
+  type: true,
+  status: true,
+  fullNumber: true,
+  cufe: true,
+  environment: true,
+  issuedAt: true,
+  attempts: true,
+  lastError: true,
+  nextAttemptAt: true,
+  emailedAt: true,
+  reason: true,
+  dianResponse: true,
+  createdAt: true,
+  updatedAt: true,
 }
 
 export const getDocumentsForOrder = async (orderId) => {
-  const docs = await prisma.electronicDocument.findMany({ where: { orderId }, select: PUBLIC_FIELDS, orderBy: { createdAt: 'asc' } })
+  const docs = await prisma.electronicDocument.findMany({
+    where: { orderId },
+    select: PUBLIC_FIELDS,
+    orderBy: { createdAt: 'asc' },
+  })
   return {
     enabled: isEnabled(),
     documents: docs,

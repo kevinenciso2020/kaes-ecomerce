@@ -13,7 +13,9 @@ const { setShipment, addShipmentEvent, handleEnviaWebhook } = await import('../.
 const SECRET = 'c'.repeat(64)
 
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe('TRUNCATE "shipment_events", "order_status_logs", "order_items", "orders", "users" CASCADE')
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE "shipment_events", "order_status_logs", "order_items", "orders", "users" CASCADE',
+  )
   process.env.ENVIA_WEBHOOK_SECRET = SECRET
 })
 
@@ -24,16 +26,33 @@ afterAll(async () => {
 
 let seq = 0
 const paidOrder = async (status = 'CONFIRMED') => {
-  const user = await prisma.user.create({ data: { email: `s${++seq}@test.co`, password: 'x', name: 'Cliente', emailVerified: true } })
-  return prisma.order.create({ data: { userId: user.id, status, subtotal: 50000, total: 50000, stockDeducted: true, paidAt: new Date() } })
+  const user = await prisma.user.create({
+    data: { email: `s${++seq}@test.co`, password: 'x', name: 'Cliente', emailVerified: true },
+  })
+  return prisma.order.create({
+    data: { userId: user.id, status, subtotal: 50000, total: 50000, stockDeducted: true, paidAt: new Date() },
+  })
 }
 
+// Hora de Colombia (como la envía Envia), un minuto después de "ahora": la novedad
+// debe ser posterior a la de la guía. Una fecha fija caduca y rompe el test.
+const colombiaNow = () => new Date(Date.now() + 60_000 - 5 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ')
+
 const webhook = (trackingNumber, status, id) => {
-  const body = JSON.stringify({ type: 'tracking.simple', created_at: '2026-12-09 10:00:00', data: { trackingNumber, status, location: 'Pasto' } })
+  const body = JSON.stringify({
+    type: 'tracking.simple',
+    created_at: colombiaNow(),
+    data: { trackingNumber, status, location: 'Pasto' },
+  })
   const ts = String(Date.now())
   const sig = `v1=${crypto.createHmac('sha256', SECRET).update(`${ts}.tracking.simple.${body}`).digest('hex')}`
   return handleEnviaWebhook({
-    headers: { 'x-webhook-event': 'tracking.simple', 'x-webhook-timestamp': ts, 'x-webhook-id': id, 'x-webhook-signature': sig },
+    headers: {
+      'x-webhook-event': 'tracking.simple',
+      'x-webhook-timestamp': ts,
+      'x-webhook-id': id,
+      'x-webhook-signature': sig,
+    },
     rawBody: Buffer.from(body),
   })
 }
@@ -46,14 +65,22 @@ describe('Rastreo de envíos (BD real)', () => {
 
   it('asignar la guía despacha la orden y deja el historial', async () => {
     const o = await paidOrder()
-    const { order, shippedNow } = await setShipment(o.id, { carrierCode: 'interrapidisimo', trackingNumber: 'ab123' }, { userId: null })
+    const { order, shippedNow } = await setShipment(
+      o.id,
+      { carrierCode: 'interrapidisimo', trackingNumber: 'ab123' },
+      { userId: null },
+    )
     expect(shippedNow).toBe(true)
     expect(order.status).toBe('SHIPPED')
     expect(order.trackingNumber).toBe('AB123')
     expect(order.shipmentStatus).toBe('PICKED_UP')
     expect(order.shippedAt).toBeTruthy()
     expect(order.shipmentEvents).toHaveLength(1)
-    expect(order.statusLogs.at(-1)).toMatchObject({ fromStatus: 'CONFIRMED', toStatus: 'SHIPPED', note: 'Guía AB123 (Interrapidísimo)' })
+    expect(order.statusLogs.at(-1)).toMatchObject({
+      fromStatus: 'CONFIRMED',
+      toStatus: 'SHIPPED',
+      note: 'Guía AB123 (Interrapidísimo)',
+    })
   })
 
   it('el mismo webhook dos veces a la vez guarda una sola novedad', async () => {
@@ -80,6 +107,8 @@ describe('Rastreo de envíos (BD real)', () => {
 
   it('no se puede despachar un pedido sin pagar', async () => {
     const o = await paidOrder('PENDING')
-    await expect(setShipment(o.id, { carrierCode: 'interrapidisimo', trackingNumber: 'Z1' })).rejects.toMatchObject({ status: 409 })
+    await expect(setShipment(o.id, { carrierCode: 'interrapidisimo', trackingNumber: 'Z1' })).rejects.toMatchObject({
+      status: 409,
+    })
   })
 })

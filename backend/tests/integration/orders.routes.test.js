@@ -20,8 +20,7 @@ vi.mock('../../src/middleware/upload.middleware.js', async () => {
 import request from 'supertest'
 import app from '../../src/app.js'
 
-const tokenFor = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
+const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -45,9 +44,7 @@ describe('Order routes — all require auth', () => {
 
   it('authed GET / reaches handler', async () => {
     const token = tokenFor({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
-    const res = await request(app)
-      .get('/api/v1/orders/')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).get('/api/v1/orders/').set('Authorization', `Bearer ${token}`)
     expect([200, 500]).toContain(res.status)
   })
 })

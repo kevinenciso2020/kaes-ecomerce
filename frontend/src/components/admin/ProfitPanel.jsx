@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { api } from '../../lib/api.js'
 
 const RANGE_OPTIONS = [
-  { value: '7d',  label: 'Últimos 7 días' },
+  { value: '7d', label: 'Últimos 7 días' },
   { value: '30d', label: 'Últimos 30 días' },
   { value: '90d', label: 'Últimos 90 días' },
   { value: '12m', label: 'Último año' },
@@ -21,10 +21,23 @@ export default function ProfitPanel() {
     let cancelled = false
     setLoading(true)
     setError(null)
-    api.admin.dashboard.profit({ range })
-      .then((res) => { if (!cancelled) { setData(res); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .profit({ range })
+      .then((res) => {
+        if (!cancelled) {
+          setData(res)
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [range])
 
   return (
@@ -32,10 +45,16 @@ export default function ProfitPanel() {
       <div className="profit-header">
         <div>
           <h2 className="section-label">Ganancia neta</h2>
-          <p className="profit-sub">Pedidos pagados en el período, después de comisión, envío y costo de las prendas.</p>
+          <p className="profit-sub">
+            Pedidos pagados en el período, después de comisión, envío y costo de las prendas.
+          </p>
         </div>
         <select value={range} onChange={(e) => setRange(e.target.value)} className="range-select">
-          {RANGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {RANGE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -43,7 +62,11 @@ export default function ProfitPanel() {
         <div className="error-banner">{error}</div>
       ) : (
         <div className="profit-grid">
-          <Card label="Ventas" value={loading ? '—' : money(data.sales)} sub={loading ? '' : `${data.orders} pedidos`} />
+          <Card
+            label="Ventas"
+            value={loading ? '—' : money(data.sales)}
+            sub={loading ? '' : `${data.orders} pedidos`}
+          />
           <Card label="Comisiones de la pasarela" value={loading ? '—' : `−${money(data.fees)}`} />
           <Card label="Envíos" value={loading ? '—' : `−${money(data.shipping)}`} />
           <Card label="Costo de las prendas" value={loading ? '—' : `−${money(data.cost)}`} />
@@ -60,16 +83,21 @@ export default function ProfitPanel() {
       {!loading && !error && (
         <div className="profit-notes">
           {data.taxWithheld > 0 && (
-            <p>La pasarela además retuvo {money(data.taxWithheld)} en impuestos (fuente / ICA): no se resta, es un anticipo que descuentas en tu declaración.</p>
+            <p>
+              La pasarela además retuvo {money(data.taxWithheld)} en impuestos (fuente / ICA): no se resta, es un
+              anticipo que descuentas en tu declaración.
+            </p>
           )}
           {data.ordersWithoutCost > 0 && (
             <p className="warn">
-              {data.ordersWithoutCost === 1 ? '1 pedido tiene' : `${data.ordersWithoutCost} pedidos tienen`} prendas sin costo registrado: la ganancia real es menor. Agrega el costo en cada producto.
+              {data.ordersWithoutCost === 1 ? '1 pedido tiene' : `${data.ordersWithoutCost} pedidos tienen`} prendas sin
+              costo registrado: la ganancia real es menor. Agrega el costo en cada producto.
             </p>
           )}
           {data.ordersWithoutFee > 0 && (
             <p className="warn">
-              {data.ordersWithoutFee === 1 ? '1 pedido no tiene' : `${data.ordersWithoutFee} pedidos no tienen`} la comisión registrada (pagos anteriores a este cálculo).
+              {data.ordersWithoutFee === 1 ? '1 pedido no tiene' : `${data.ordersWithoutFee} pedidos no tienen`} la
+              comisión registrada (pagos anteriores a este cálculo).
             </p>
           )}
         </div>

@@ -11,15 +11,24 @@ describe('withCustomerTracking', () => {
 
   it('arma el enlace con la guía y quita datos internos', () => {
     const order = {
-      id: 'o1', carrierCode: 'inter', trackingNumber: 'AB1', shipmentStatus: 'IN_TRANSIT',
-      shipmentProvider: 'ENVIA', trackingSyncedAt: new Date(),
+      id: 'o1',
+      carrierCode: 'inter',
+      trackingNumber: 'AB1',
+      shipmentStatus: 'IN_TRANSIT',
+      shipmentProvider: 'ENVIA',
+      trackingSyncedAt: new Date(),
       carrier: { name: 'Interrapidísimo', trackingUrl: 'https://inter.co/r/{guia}' },
-      shipmentEvents: [{ id: 'e1', status: 'IN_TRANSIT', description: 'En camino', location: null, occurredAt: new Date() }],
+      shipmentEvents: [
+        { id: 'e1', status: 'IN_TRANSIT', description: 'En camino', location: null, occurredAt: new Date() },
+      ],
     }
     const out = withCustomerTracking(order)
     expect(out.tracking).toMatchObject({
-      carrierName: 'Interrapidísimo', trackingNumber: 'AB1', trackingUrl: 'https://inter.co/r/AB1',
-      status: 'IN_TRANSIT', statusLabel: 'En camino',
+      carrierName: 'Interrapidísimo',
+      trackingNumber: 'AB1',
+      trackingUrl: 'https://inter.co/r/AB1',
+      status: 'IN_TRANSIT',
+      statusLabel: 'En camino',
     })
     expect(out.tracking.events[0].statusLabel).toBe('En camino')
     expect(out).not.toHaveProperty('carrier')
@@ -31,7 +40,9 @@ describe('withCustomerTracking', () => {
 describe('eventsFromEnviaTracking', () => {
   it('convierte el historial y usa el estado general en el último evento', () => {
     const { events, estimatedDeliveryAt } = eventsFromEnviaTracking({
-      trackingNumber: 'AB1', status: 'Delivered', estimatedDelivery: '2026-12-10 18:00:00',
+      trackingNumber: 'AB1',
+      status: 'Delivered',
+      estimatedDelivery: '2026-12-10 18:00:00',
       eventHistory: [
         { event: 'Recogido en origen', location: 'Cali', date: '2026-12-08 09:00:00' },
         { event: 'Recibido por destinatario', location: 'Pasto', date: '2026-12-09 15:00:00' },

@@ -74,12 +74,18 @@ describe('registerUser', () => {
   it('hashea password con bcrypt 12 rounds y crea el usuario con emailVerified=false', async () => {
     mocks.prisma.user.findUnique.mockResolvedValueOnce(null)
     mocks.prisma.user.create.mockResolvedValueOnce({
-      id: 'u1', name: 'Ada', email: 'a@b.com', role: 'CUSTOMER', emailVerified: false,
+      id: 'u1',
+      name: 'Ada',
+      email: 'a@b.com',
+      role: 'CUSTOMER',
+      emailVerified: false,
     })
     mocks.prisma.emailVerificationToken.create.mockResolvedValueOnce({ id: 't-1' })
 
     const result = await AuthService.registerUser({
-      name: 'Ada', email: 'a@b.com', password: 'secret123',
+      name: 'Ada',
+      email: 'a@b.com',
+      password: 'secret123',
     })
 
     expect(mocks.prisma.user.create).toHaveBeenCalledOnce()
@@ -97,7 +103,11 @@ describe('registerUser', () => {
   it('crea verification token (32 bytes hex) y NO emite tokens de sesión', async () => {
     mocks.prisma.user.findUnique.mockResolvedValueOnce(null)
     mocks.prisma.user.create.mockResolvedValueOnce({
-      id: 'u1', name: 'Ada', email: 'a@b.com', role: 'CUSTOMER', emailVerified: false,
+      id: 'u1',
+      name: 'Ada',
+      email: 'a@b.com',
+      role: 'CUSTOMER',
+      emailVerified: false,
     })
     mocks.prisma.emailVerificationToken.create.mockResolvedValueOnce({ id: 't-1' })
 
@@ -128,9 +138,17 @@ describe('loginUser', () => {
   it('lanza 403 si la cuenta está desactivada', async () => {
     const hashed = await bcrypt.hash('secret123', 4)
     mocks.prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER', password: hashed, emailVerified: true, isActive: false,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      password: hashed,
+      emailVerified: true,
+      isActive: false,
     })
-    await expect(AuthService.loginUser({ email: 'a@b.com', password: 'secret123' })).rejects.toMatchObject({ status: 403 })
+    await expect(AuthService.loginUser({ email: 'a@b.com', password: 'secret123' })).rejects.toMatchObject({
+      status: 403,
+    })
     expect(mocks.prisma.refreshToken.create).not.toHaveBeenCalled()
   })
 
@@ -143,21 +161,25 @@ describe('loginUser', () => {
   it('lanza 401 si el email no existe', async () => {
     mocks.prisma.user.findUnique.mockResolvedValueOnce(null)
 
-    await expect(
-      AuthService.loginUser({ email: 'ghost@x.com', password: 'whatever' }),
-    ).rejects.toMatchObject({ status: 401 })
+    await expect(AuthService.loginUser({ email: 'ghost@x.com', password: 'whatever' })).rejects.toMatchObject({
+      status: 401,
+    })
   })
 
   it('lanza 401 si la contraseña es incorrecta', async () => {
     const hashed = await bcrypt.hash('right-pass', 4)
     mocks.prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER',
-      password: hashed, emailVerified: true,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      password: hashed,
+      emailVerified: true,
     })
 
-    await expect(
-      AuthService.loginUser({ email: 'a@b.com', password: 'wrong-pass' }),
-    ).rejects.toMatchObject({ status: 401 })
+    await expect(AuthService.loginUser({ email: 'a@b.com', password: 'wrong-pass' })).rejects.toMatchObject({
+      status: 401,
+    })
 
     expect(mocks.prisma.refreshToken.create).not.toHaveBeenCalled()
   })
@@ -165,8 +187,12 @@ describe('loginUser', () => {
   it('happy path: bcrypt compare OK, genera tokens y persiste RefreshToken', async () => {
     const hashed = await bcrypt.hash('secret123', 4)
     mocks.prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER',
-      password: hashed, emailVerified: true,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      password: hashed,
+      emailVerified: true,
     })
     mocks.prisma.refreshToken.create.mockResolvedValueOnce({})
 
@@ -198,7 +224,12 @@ describe('refreshAccessToken', () => {
 
   const mockActiveUser = () =>
     mocks.prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER', emailVerified: true, isActive: true,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      emailVerified: true,
+      isActive: true,
     })
   const mockTx = () => {
     const txMock = {
@@ -212,13 +243,19 @@ describe('refreshAccessToken', () => {
     const validToken = signRefresh()
     const txMock = mockTx()
     mocks.prisma.refreshToken.findUnique.mockResolvedValueOnce({
-      id: 'rt1', token: hashRefreshToken(validToken), userId: 'u1', expiresAt: new Date(Date.now() + 60_000), replacedAt: null,
+      id: 'rt1',
+      token: hashRefreshToken(validToken),
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 60_000),
+      replacedAt: null,
     })
     mockActiveUser()
 
     const result = await AuthService.refreshAccessToken(validToken)
 
-    expect(mocks.prisma.refreshToken.findUnique).toHaveBeenCalledWith({ where: { token: hashRefreshToken(validToken) } })
+    expect(mocks.prisma.refreshToken.findUnique).toHaveBeenCalledWith({
+      where: { token: hashRefreshToken(validToken) },
+    })
     const rotate = txMock.refreshToken.updateMany.mock.calls[0][0]
     expect(rotate.where).toEqual({ id: 'rt1', replacedAt: null })
     expect(rotate.data.replacedAt).toBeInstanceOf(Date)
@@ -237,7 +274,10 @@ describe('refreshAccessToken', () => {
     const txMock = mockTx()
     txMock.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 })
     mocks.prisma.refreshToken.findUnique.mockResolvedValueOnce({
-      id: 'rt1', userId: 'u1', expiresAt: new Date(Date.now() + 60_000), replacedAt: new Date(Date.now() - 5_000),
+      id: 'rt1',
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 60_000),
+      replacedAt: new Date(Date.now() - 5_000),
     })
     mockActiveUser()
 
@@ -250,7 +290,10 @@ describe('refreshAccessToken', () => {
 
   it('token rotado reutilizado FUERA de la gracia → revoca TODAS las sesiones', async () => {
     mocks.prisma.refreshToken.findUnique.mockResolvedValueOnce({
-      id: 'rt1', userId: 'u1', expiresAt: new Date(Date.now() + 60_000), replacedAt: new Date(Date.now() - 60_000),
+      id: 'rt1',
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 60_000),
+      replacedAt: new Date(Date.now() - 60_000),
     })
     mocks.prisma.refreshToken.deleteMany.mockResolvedValueOnce({ count: 2 })
 
@@ -263,7 +306,10 @@ describe('refreshAccessToken', () => {
 
   it('token rotado cuya fila ya caducó también se trata como reuso (no como simple expiración)', async () => {
     mocks.prisma.refreshToken.findUnique.mockResolvedValueOnce({
-      id: 'rt1', userId: 'u1', expiresAt: new Date(Date.now() - 1_000), replacedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      id: 'rt1',
+      userId: 'u1',
+      expiresAt: new Date(Date.now() - 1_000),
+      replacedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
     })
     mocks.prisma.refreshToken.deleteMany.mockResolvedValueOnce({ count: 1 })
     await expect(AuthService.refreshAccessToken(signRefresh())).rejects.toMatchObject({ status: 401 })
@@ -271,9 +317,10 @@ describe('refreshAccessToken', () => {
   })
 
   it('lanza 401 si el JWT no es válido', async () => {
-    await expect(
-      AuthService.refreshAccessToken('not-a-jwt'),
-    ).rejects.toMatchObject({ status: 401, message: expect.stringMatching(/inv[áa]lido/i) })
+    await expect(AuthService.refreshAccessToken('not-a-jwt')).rejects.toMatchObject({
+      status: 401,
+      message: expect.stringMatching(/inv[áa]lido/i),
+    })
   })
 
   it('detecta reutilización: JWT válido pero ausente en BD → revoca TODAS las sesiones', async () => {
@@ -289,10 +336,17 @@ describe('refreshAccessToken', () => {
   it('rechaza usuarios desactivados', async () => {
     const validToken = signRefresh()
     mocks.prisma.refreshToken.findUnique.mockResolvedValueOnce({
-      id: 'rt1', userId: 'u1', expiresAt: new Date(Date.now() + 60_000),
+      id: 'rt1',
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 60_000),
     })
     mocks.prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER', emailVerified: true, isActive: false,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      emailVerified: true,
+      isActive: false,
     })
     await expect(AuthService.refreshAccessToken(validToken)).rejects.toMatchObject({ status: 401 })
   })
@@ -374,7 +428,9 @@ describe('resetPasswordWithOtp', () => {
 
     await expect(
       AuthService.resetPasswordWithOtp({
-        email: 'a@b.com', code: '999999', newPassword: 'newpass1',
+        email: 'a@b.com',
+        code: '999999',
+        newPassword: 'newpass1',
       }),
     ).rejects.toMatchObject({ status: 400 })
 
@@ -395,7 +451,9 @@ describe('resetPasswordWithOtp', () => {
 
     await expect(
       AuthService.resetPasswordWithOtp({
-        email: 'a@b.com', code: '123456', newPassword: 'newpass1',
+        email: 'a@b.com',
+        code: '123456',
+        newPassword: 'newpass1',
       }),
     ).rejects.toMatchObject({ status: 429 })
 
@@ -421,7 +479,9 @@ describe('resetPasswordWithOtp', () => {
     mocks.prisma.$transaction.mockResolvedValueOnce([])
 
     await AuthService.resetPasswordWithOtp({
-      email: 'a@b.com', code: '123456', newPassword: 'newpass1',
+      email: 'a@b.com',
+      code: '123456',
+      newPassword: 'newpass1',
     })
 
     expect(mocks.prisma.$transaction).toHaveBeenCalledOnce()
@@ -447,7 +507,9 @@ describe('resetPasswordWithOtp', () => {
   it('rechaza passwords muy cortas sin tocar la DB', async () => {
     await expect(
       AuthService.resetPasswordWithOtp({
-        email: 'a@b.com', code: '123456', newPassword: '123',
+        email: 'a@b.com',
+        code: '123456',
+        newPassword: '123',
       }),
     ).rejects.toMatchObject({ status: 400 })
 

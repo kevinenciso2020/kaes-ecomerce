@@ -3,11 +3,11 @@ import jwt from 'jsonwebtoken'
 
 vi.mock('../../src/config/prisma.js', () => ({
   prisma: {
-    user:       { count: vi.fn(), findFirst: vi.fn() },
-    product:    { count: vi.fn(), findMany: vi.fn() },
-    order:      { count: vi.fn(), findMany: vi.fn(), aggregate: vi.fn() },
-    orderItem:  { findMany: vi.fn(), groupBy: vi.fn() },
-    $queryRaw:  vi.fn(),
+    user: { count: vi.fn(), findFirst: vi.fn() },
+    product: { count: vi.fn(), findMany: vi.fn() },
+    order: { count: vi.fn(), findMany: vi.fn(), aggregate: vi.fn() },
+    orderItem: { findMany: vi.fn(), groupBy: vi.fn() },
+    $queryRaw: vi.fn(),
   },
 }))
 
@@ -26,16 +26,16 @@ beforeEach(() => {
 
 describe('GET /api/v1/admin/dashboard/overview', () => {
   it('returns the 4-card overview shape', async () => {
-    prisma.user.count.mockResolvedValueOnce(100)            // totalUsers
-    prisma.product.count.mockResolvedValueOnce(20)           // totalProducts
+    prisma.user.count.mockResolvedValueOnce(100) // totalUsers
+    prisma.product.count.mockResolvedValueOnce(20) // totalProducts
     // order.count se llama 3 veces en orden: totalOrders → todayOrders → paidOrdersCount
     prisma.order.count
-      .mockResolvedValueOnce(500)                            // totalOrders
-      .mockResolvedValueOnce(10)                             // todayOrders
-      .mockResolvedValueOnce(400)                            // paidOrdersCount (for avgTicket)
+      .mockResolvedValueOnce(500) // totalOrders
+      .mockResolvedValueOnce(10) // todayOrders
+      .mockResolvedValueOnce(400) // paidOrdersCount (for avgTicket)
     prisma.order.aggregate
-      .mockResolvedValueOnce({ _sum: { total: 1000000 } })   // revenue
-      .mockResolvedValueOnce({ _sum: { total: 50000 } })     // todayRevenue
+      .mockResolvedValueOnce({ _sum: { total: 1000000 } }) // revenue
+      .mockResolvedValueOnce({ _sum: { total: 50000 } }) // todayRevenue
 
     const res = await request(app)
       .get('/api/v1/admin/dashboard/overview')
@@ -43,12 +43,12 @@ describe('GET /api/v1/admin/dashboard/overview', () => {
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
-      totalUsers:    100,
+      totalUsers: 100,
       totalProducts: 20,
-      totalOrders:   500,
-      revenue:       1000000,
-      todayRevenue:  50000,
-      todayOrders:   10,
+      totalOrders: 500,
+      revenue: 1000000,
+      todayRevenue: 50000,
+      todayOrders: 10,
     })
     expect(res.body.avgTicket).toBe(2500) // 1_000_000 / 400
   })
@@ -90,7 +90,7 @@ describe('GET /api/v1/admin/dashboard/sales', () => {
     const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000)
     prisma.$queryRaw.mockResolvedValueOnce([
       { bucket: key(yesterday), orderCount: 5, revenue: 250000 },
-      { bucket: key(today),     orderCount: 3, revenue: 150000 },
+      { bucket: key(today), orderCount: 3, revenue: 150000 },
     ])
 
     const res = await request(app)
@@ -162,11 +162,13 @@ describe('GET /api/v1/admin/dashboard/by-category', () => {
   it('aggregates revenue by category', async () => {
     prisma.orderItem.findMany.mockResolvedValueOnce([
       {
-        quantity: 2, price: { toString: () => '50000' },
+        quantity: 2,
+        price: { toString: () => '50000' },
         product: { categoryId: 'cat1', category: { name: 'Camisetas', slug: 'camisetas' } },
       },
       {
-        quantity: 1, price: { toString: () => '100000' },
+        quantity: 1,
+        price: { toString: () => '100000' },
         product: { categoryId: 'cat2', category: { name: 'Pantalones', slug: 'pantalones' } },
       },
     ])
@@ -207,7 +209,9 @@ describe('GET /api/v1/admin/dashboard/low-stock', () => {
   it('filters products whose variants are below threshold', async () => {
     prisma.product.findMany.mockResolvedValueOnce([
       {
-        id: 'p1', name: 'Camiseta', lowStockThreshold: 5,
+        id: 'p1',
+        name: 'Camiseta',
+        lowStockThreshold: 5,
         variants: [
           { stock: 2, lowStockThreshold: 5, size: 'M', color: 'Negro' },
           { stock: 1, lowStockThreshold: 5, size: 'L', color: 'Negro' },
@@ -215,10 +219,10 @@ describe('GET /api/v1/admin/dashboard/low-stock', () => {
         images: [],
       },
       {
-        id: 'p2', name: 'Pantalon', lowStockThreshold: 5,
-        variants: [
-          { stock: 10, lowStockThreshold: 5, size: '30', color: 'Azul' },
-        ],
+        id: 'p2',
+        name: 'Pantalon',
+        lowStockThreshold: 5,
+        variants: [{ stock: 10, lowStockThreshold: 5, size: '30', color: 'Azul' }],
         images: [],
       },
     ])

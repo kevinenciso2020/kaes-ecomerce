@@ -38,6 +38,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint)
+        run: pnpm run lint
+      - name: Formato (Prettier)
+        run: pnpm run format:check
       - name: Validar schema de Prisma (variables ficticias)
         run: pnpm exec prisma validate
         env:
@@ -82,6 +86,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint)
+        run: pnpm run lint
+      - name: Formato (Prettier)
+        run: pnpm run format:check
+      # Informativo: astro check marca ~170 avisos de tipos del DOM sin fallos reales.
+      # Cuando se limpien, quitar continue-on-error para que bloquee.
+      - name: Tipos (astro check, informativo)
+        run: pnpm run check
+        continue-on-error: true
       - run: pnpm test
       - run: pnpm run build
         env:
@@ -92,5 +105,19 @@ jobs:
         run: pnpm exec wrangler deploy --dry-run
         env:
           WRANGLER_SEND_METRICS: 'false'
+      # Prueba de humo: el build puede compilar y aun así fallar al mostrar páginas
+      # (pasó con astro 7.4.14). Arranca el Worker en local y pide una página real.
+      - name: Humo — el Worker muestra páginas
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          pnpm exec wrangler dev --port 8787 --ip 127.0.0.1 --local > wrangler-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/legal/terminos-y-condiciones || true)
+            if [ "$code" = "200" ]; then echo "Worker OK"; exit 0; fi
+            if [ "$code" = "500" ]; then break; fi
+            sleep 1
+          done
+          echo "El Worker no mostró la página (último código: $code)"; tail -50 wrangler-dev.log; exit 1
       - name: Auditoría de dependencias
         run: pnpm audit --audit-level high --prod

@@ -41,13 +41,22 @@ import * as Staff from '../../src/services/staff.service.js'
 import * as Orders from '../../src/services/admin-orders.service.js'
 import * as Products from '../../src/services/admin-products.service.js'
 
-const token = (role, id = 's1') => jwt.sign({ id, email: 's@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
+const token = (role, id = 's1') =>
+  jwt.sign({ id, email: 's@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
 const as = (req, role) => req.set('Authorization', `Bearer ${token(role)}`)
 
 const order = (status) => ({
-  id: 'o1', status, total: 50000,
+  id: 'o1',
+  status,
+  total: 50000,
   items: [{ id: 'i1', quantity: 1, unitCost: 20000, product: { id: 'p1', name: 'Camiseta', costPrice: 20000 } }],
-  payment: { status: 'COMPLETED', provider: 'MERCADOPAGO', providerFee: 1000, netReceived: 49000, providerPaymentId: 'mp-1' },
+  payment: {
+    status: 'COMPLETED',
+    provider: 'MERCADOPAGO',
+    providerFee: 1000,
+    netReceived: 49000,
+    providerPaymentId: 'mp-1',
+  },
   profit: { net: 28000 },
 })
 
@@ -93,7 +102,8 @@ describe('pedidos', () => {
     expect(res.status).toBe(200)
     expect(Orders.listOrders.mock.calls[0][0].statusIn).toEqual(['CONFIRMED', 'PROCESSING', 'SHIPPED'])
     const body = JSON.stringify(res.body)
-    for (const k of ['unitCost', 'costPrice', 'providerFee', 'netReceived', 'providerPaymentId', 'profit']) expect(body).not.toContain(k)
+    for (const k of ['unitCost', 'costPrice', 'providerFee', 'netReceived', 'providerPaymentId', 'profit'])
+      expect(body).not.toContain(k)
     expect(res.body.orders[0].payment).toEqual({ status: 'COMPLETED', provider: 'MERCADOPAGO' })
   })
 
@@ -115,15 +125,25 @@ describe('pedidos', () => {
     withPerms('orders.prepare')
     Orders.getOrderById.mockResolvedValue(order('PROCESSING'))
     Orders.updateOrderStatus.mockResolvedValue({ ...order('SHIPPED'), changed: true })
-    const res = await as(request(app).put('/api/v1/staff/orders/o1/status').send({ status: 'SHIPPED', note: 'Guía 123' }), 'COLLABORATOR')
+    const res = await as(
+      request(app).put('/api/v1/staff/orders/o1/status').send({ status: 'SHIPPED', note: 'Guía 123' }),
+      'COLLABORATOR',
+    )
     expect(res.status).toBe(200)
     expect(Orders.updateOrderStatus).toHaveBeenCalledWith('o1', 'SHIPPED', { changedById: 's1', note: 'Guía 123' })
-    expect(Staff.recordActivity).toHaveBeenCalledWith('s1', 'order.status_changed', expect.objectContaining({ entityId: 'o1', meta: expect.objectContaining({ from: 'PROCESSING', to: 'SHIPPED' }) }))
+    expect(Staff.recordActivity).toHaveBeenCalledWith(
+      's1',
+      'order.status_changed',
+      expect.objectContaining({ entityId: 'o1', meta: expect.objectContaining({ from: 'PROCESSING', to: 'SHIPPED' }) }),
+    )
   })
 
   it('colaborador no puede marcar Entregado', async () => {
     withPerms('orders.prepare')
-    const res = await as(request(app).put('/api/v1/staff/orders/o1/status').send({ status: 'DELIVERED' }), 'COLLABORATOR')
+    const res = await as(
+      request(app).put('/api/v1/staff/orders/o1/status').send({ status: 'DELIVERED' }),
+      'COLLABORATOR',
+    )
     expect(res.status).toBe(403)
     expect(Orders.updateOrderStatus).not.toHaveBeenCalled()
   })
@@ -140,7 +160,10 @@ describe('productos', () => {
   it('el supervisor no puede fijar el costo al editar', async () => {
     withPerms('products.manage')
     Products.updateProduct.mockResolvedValue({ id: 'p1', name: 'Nueva', costPrice: 9 })
-    const res = await as(request(app).put('/api/v1/staff/products/p1').send({ name: 'Nueva', costPrice: 1 }), 'SUPERVISOR')
+    const res = await as(
+      request(app).put('/api/v1/staff/products/p1').send({ name: 'Nueva', costPrice: 1 }),
+      'SUPERVISOR',
+    )
     expect(res.status).toBe(200)
     expect(Products.updateProduct.mock.calls[0][1]).not.toHaveProperty('costPrice')
     expect(res.body).not.toHaveProperty('costPrice')
@@ -168,49 +191,82 @@ describe('gestión del equipo (/admin/staff)', () => {
 
   it('un ADMIN no puede ver ni invitar', async () => {
     expect((await as(request(app).get('/api/v1/admin/staff?role=SUPERVISOR'), 'ADMIN')).status).toBe(403)
-    const res = await as(request(app).post('/api/v1/admin/staff').send({ name: 'Ana', email: 'ana@k.co', role: 'SUPERVISOR' }), 'ADMIN')
+    const res = await as(
+      request(app).post('/api/v1/admin/staff').send({ name: 'Ana', email: 'ana@k.co', role: 'SUPERVISOR' }),
+      'ADMIN',
+    )
     expect(res.status).toBe(403)
     expect(Staff.inviteStaff).not.toHaveBeenCalled()
   })
 
   it('el SUPER_ADMIN invita con permisos y duración', async () => {
     Staff.inviteStaff.mockResolvedValue({ id: 's9' })
-    const body = { name: 'Ana', email: 'ana@k.co', role: 'COLLABORATOR', permissions: [{ permission: 'orders.prepare', duration: { days: 7 } }] }
+    const body = {
+      name: 'Ana',
+      email: 'ana@k.co',
+      role: 'COLLABORATOR',
+      permissions: [{ permission: 'orders.prepare', duration: { days: 7 } }],
+    }
     const res = await as(request(app).post('/api/v1/admin/staff').send(body), 'SUPER_ADMIN')
     expect(res.status).toBe(201)
-    expect(Staff.inviteStaff).toHaveBeenCalledWith(expect.objectContaining({ email: 'ana@k.co', role: 'COLLABORATOR' }), expect.objectContaining({ id: 's1' }))
+    expect(Staff.inviteStaff).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'ana@k.co', role: 'COLLABORATOR' }),
+      expect.objectContaining({ id: 's1' }),
+    )
   })
 
   it('rechaza roles que no son del equipo', async () => {
-    const res = await as(request(app).post('/api/v1/admin/staff').send({ name: 'X', email: 'x@k.co', role: 'ADMIN' }), 'SUPER_ADMIN')
+    const res = await as(
+      request(app).post('/api/v1/admin/staff').send({ name: 'X', email: 'x@k.co', role: 'ADMIN' }),
+      'SUPER_ADMIN',
+    )
     expect(res.status).toBe(400)
   })
 
   it('dar y revocar un permiso', async () => {
     Staff.setPermission.mockResolvedValue({ id: 's9' })
-    const res = await as(request(app).put('/api/v1/admin/staff/s9/permissions/orders.manage').send({ active: true, duration: { unlimited: true } }), 'SUPER_ADMIN')
+    const res = await as(
+      request(app)
+        .put('/api/v1/admin/staff/s9/permissions/orders.manage')
+        .send({ active: true, duration: { unlimited: true } }),
+      'SUPER_ADMIN',
+    )
     expect(res.status).toBe(200)
-    expect(Staff.setPermission).toHaveBeenCalledWith('s9', 'orders.manage', { active: true, duration: { unlimited: true } }, 's1')
-    const bad = await as(request(app).put('/api/v1/admin/staff/s9/permissions/usuarios.todo').send({ active: true }), 'SUPER_ADMIN')
+    expect(Staff.setPermission).toHaveBeenCalledWith(
+      's9',
+      'orders.manage',
+      { active: true, duration: { unlimited: true } },
+      's1',
+    )
+    const bad = await as(
+      request(app).put('/api/v1/admin/staff/s9/permissions/usuarios.todo').send({ active: true }),
+      'SUPER_ADMIN',
+    )
     expect(bad.status).toBe(400)
   })
 })
 
 describe('POST /auth/accept-invitation', () => {
   it('token con formato inválido → 400 sin tocar la BD', async () => {
-    const res = await request(app).post('/api/v1/auth/accept-invitation').send({ token: '123456', password: 'Clave12345' })
+    const res = await request(app)
+      .post('/api/v1/auth/accept-invitation')
+      .send({ token: '123456', password: 'Clave12345' })
     expect(res.status).toBe(400)
     expect(Staff.acceptInvitation).not.toHaveBeenCalled()
   })
 
   it('contraseña débil → 400', async () => {
-    const res = await request(app).post('/api/v1/auth/accept-invitation').send({ token: 'a'.repeat(64), password: 'corta' })
+    const res = await request(app)
+      .post('/api/v1/auth/accept-invitation')
+      .send({ token: 'a'.repeat(64), password: 'corta' })
     expect(res.status).toBe(400)
   })
 
   it('válido → crea la contraseña', async () => {
     Staff.acceptInvitation.mockResolvedValue({ ok: true })
-    const res = await request(app).post('/api/v1/auth/accept-invitation').send({ token: 'a'.repeat(64), password: 'Clave12345' })
+    const res = await request(app)
+      .post('/api/v1/auth/accept-invitation')
+      .send({ token: 'a'.repeat(64), password: 'Clave12345' })
     expect(res.status).toBe(200)
   })
 })

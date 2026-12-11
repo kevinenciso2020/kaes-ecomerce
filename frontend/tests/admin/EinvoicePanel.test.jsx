@@ -23,7 +23,9 @@ beforeEach(() => vi.clearAllMocks())
 describe('buyerLabel', () => {
   it('muestra consumidor final o el documento con DV', () => {
     expect(buyerLabel({})).toBe('Consumidor final')
-    expect(buyerLabel({ buyerDocType: '31', buyerDocNumber: '800197268', buyerDv: '4', buyerName: 'EMPRESA' })).toBe('EMPRESA · NIT 800197268-4')
+    expect(buyerLabel({ buyerDocType: '31', buyerDocNumber: '800197268', buyerDv: '4', buyerName: 'EMPRESA' })).toBe(
+      'EMPRESA · NIT 800197268-4',
+    )
   })
 })
 
@@ -37,7 +39,17 @@ describe('EinvoicePanel', () => {
   it('muestra la factura validada con sus descargas', async () => {
     api.admin.einvoice.mockResolvedValue({
       enabled: true,
-      documents: [{ id: 'd1', type: 'INVOICE', status: 'ACCEPTED', fullNumber: 'SETP990000001', cufe: 'abc', environment: '1', emailedAt: '2026-10-10T10:05:00Z' }],
+      documents: [
+        {
+          id: 'd1',
+          type: 'INVOICE',
+          status: 'ACCEPTED',
+          fullNumber: 'SETP990000001',
+          cufe: 'abc',
+          environment: '1',
+          emailedAt: '2026-10-10T10:05:00Z',
+        },
+      ],
     })
     render(<EinvoicePanel order={order} />)
     expect(await screen.findByText('Factura SETP990000001')).toBeTruthy()
@@ -51,9 +63,21 @@ describe('EinvoicePanel', () => {
     const showToast = vi.fn()
     api.admin.einvoice.mockResolvedValue({
       enabled: true,
-      documents: [{ id: 'd1', type: 'INVOICE', status: 'REJECTED', fullNumber: 'SETP990000001', cufe: 'abc', lastError: 'Regla: FAK24, Rechazo: DV incorrecto' }],
+      documents: [
+        {
+          id: 'd1',
+          type: 'INVOICE',
+          status: 'REJECTED',
+          fullNumber: 'SETP990000001',
+          cufe: 'abc',
+          lastError: 'Regla: FAK24, Rechazo: DV incorrecto',
+        },
+      ],
     })
-    api.admin.retryEinvoice.mockResolvedValue({ enabled: true, documents: [{ id: 'd1', type: 'INVOICE', status: 'ACCEPTED', fullNumber: 'SETP990000001', cufe: 'abc' }] })
+    api.admin.retryEinvoice.mockResolvedValue({
+      enabled: true,
+      documents: [{ id: 'd1', type: 'INVOICE', status: 'ACCEPTED', fullNumber: 'SETP990000001', cufe: 'abc' }],
+    })
     render(<EinvoicePanel order={order} showToast={showToast} />)
     expect(await screen.findByText(/FAK24/)).toBeTruthy()
     fireEvent.click(screen.getByText('Reintentar'))

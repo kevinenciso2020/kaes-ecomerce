@@ -64,14 +64,20 @@ export const withEnv = (vars) => {
 
 const xsdDir = join(fixtures, 'dian-xsd')
 const preload = ['common', 'maindoc'].flatMap((dir) =>
-  readdirSync(join(xsdDir, dir)).map((f) => ({ fileName: `${dir}/${f}`, contents: readFileSync(join(xsdDir, dir, f), 'utf8') })),
+  readdirSync(join(xsdDir, dir)).map((f) => ({
+    fileName: `${dir}/${f}`,
+    contents: readFileSync(join(xsdDir, dir, f), 'utf8'),
+  })),
 )
 
 const MAIN_XSD = {
   Invoice: ['urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', 'maindoc/UBL-Invoice-2.1.xsd'],
   CreditNote: ['urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2', 'maindoc/UBL-CreditNote-2.1.xsd'],
   DebitNote: ['urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2', 'maindoc/UBL-DebitNote-2.1.xsd'],
-  AttachedDocument: ['urn:oasis:names:specification:ubl:schema:xsd:AttachedDocument-2', 'maindoc/UBL-AttachedDocument-2.1.xsd'],
+  AttachedDocument: [
+    'urn:oasis:names:specification:ubl:schema:xsd:AttachedDocument-2',
+    'maindoc/UBL-AttachedDocument-2.1.xsd',
+  ],
 }
 
 /**

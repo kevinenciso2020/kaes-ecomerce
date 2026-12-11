@@ -9,7 +9,10 @@ vi.mock('../../src/services/email.service.js', () => ({
   sendContactNotification: vi.fn().mockResolvedValue(true),
   sendEmailChangeConfirmation: vi.fn().mockResolvedValue(true),
   sendAccountSecurityNotice: vi.fn().mockResolvedValue(true),
-  sendStaffInvitation: vi.fn(async (user, token) => { sent.push({ user, token }); return true }),
+  sendStaffInvitation: vi.fn(async (user, token) => {
+    sent.push({ user, token })
+    return true
+  }),
 }))
 
 const { prisma } = await import('../../src/config/prisma.js')
@@ -20,18 +23,29 @@ let owner
 
 beforeEach(async () => {
   sent.length = 0
-  await prisma.$executeRawUnsafe('TRUNCATE "staff_activities", "staff_permissions", "password_reset_tokens", "refresh_tokens", "users" CASCADE')
-  owner = await prisma.user.create({ data: { email: 'dueno@k.co', password: 'x', name: 'Dueño', role: 'SUPER_ADMIN', emailVerified: true } })
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE "staff_activities", "staff_permissions", "password_reset_tokens", "refresh_tokens", "users" CASCADE',
+  )
+  owner = await prisma.user.create({
+    data: { email: 'dueno@k.co', password: 'x', name: 'Dueño', role: 'SUPER_ADMIN', emailVerified: true },
+  })
 })
 
-afterAll(async () => { await prisma.$disconnect() })
+afterAll(async () => {
+  await prisma.$disconnect()
+})
 
 describe('Equipo (BD real)', () => {
   it('invitar → aceptar → iniciar sesión; el enlace sirve una sola vez', async () => {
-    const member = await Staff.inviteStaff({
-      name: 'Ana', email: 'Ana@K.co', role: 'COLLABORATOR',
-      permissions: [{ permission: 'orders.prepare', duration: { unlimited: true } }],
-    }, owner)
+    const member = await Staff.inviteStaff(
+      {
+        name: 'Ana',
+        email: 'Ana@K.co',
+        role: 'COLLABORATOR',
+        permissions: [{ permission: 'orders.prepare', duration: { unlimited: true } }],
+      },
+      owner,
+    )
     expect(member.invitationPending).toBe(true)
     expect(member.email).toBe('ana@k.co')
     expect(sent).toHaveLength(1)
@@ -43,7 +57,9 @@ describe('Equipo (BD real)', () => {
     const session = await loginUser({ email: 'ana@k.co', password: 'Clave12345' })
     expect(session.user.role).toBe('COLLABORATOR')
 
-    await expect(Staff.acceptInvitation({ token: sent[0].token, password: 'Otra12345' })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+    await expect(Staff.acceptInvitation({ token: sent[0].token, password: 'Otra12345' })).rejects.toMatchObject({
+      code: 'INVITATION_INVALID',
+    })
 
     const after = await Staff.getStaffMember(member.id)
     expect(after.invitationPending).toBe(false)
@@ -53,14 +69,20 @@ describe('Equipo (BD real)', () => {
 
   it('no reutiliza el correo de una cuenta existente', async () => {
     await prisma.user.create({ data: { email: 'cliente@k.co', password: 'x', name: 'Cliente' } })
-    await expect(Staff.inviteStaff({ name: 'C', email: 'cliente@k.co', role: 'SUPERVISOR' }, owner)).rejects.toMatchObject({ status: 409 })
+    await expect(
+      Staff.inviteStaff({ name: 'C', email: 'cliente@k.co', role: 'SUPERVISOR' }, owner),
+    ).rejects.toMatchObject({ status: 409 })
   })
 
   it('reenviar invitación anula el enlace anterior', async () => {
     const m = await Staff.inviteStaff({ name: 'Leo', email: 'leo@k.co', role: 'SUPERVISOR' }, owner)
     await Staff.resendInvitation(m.id)
-    await expect(Staff.acceptInvitation({ token: sent[0].token, password: 'Clave12345' })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
-    await expect(Staff.acceptInvitation({ token: sent[1].token, password: 'Clave12345' })).resolves.toEqual({ ok: true })
+    await expect(Staff.acceptInvitation({ token: sent[0].token, password: 'Clave12345' })).rejects.toMatchObject({
+      code: 'INVITATION_INVALID',
+    })
+    await expect(Staff.acceptInvitation({ token: sent[1].token, password: 'Clave12345' })).resolves.toEqual({
+      ok: true,
+    })
   })
 
   it('permisos: dar con vencimiento, vencer, revocar y volver a dar', async () => {
@@ -71,7 +93,10 @@ describe('Equipo (BD real)', () => {
     expect(await Staff.getActivePermissionKeys(m.id, 'SUPERVISOR')).toEqual(['orders.manage'])
 
     // Vence
-    await prisma.staffPermission.updateMany({ where: { userId: m.id }, data: { expiresAt: new Date(Date.now() - 1000) } })
+    await prisma.staffPermission.updateMany({
+      where: { userId: m.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    })
     expect(await Staff.getActivePermissionKeys(m.id, 'SUPERVISOR')).toEqual([])
     const expired = await Staff.getStaffMember(m.id)
     expect(expired.permissions.find((p) => p.key === 'orders.manage').status).toBe('expired')
@@ -86,7 +111,9 @@ describe('Equipo (BD real)', () => {
 
   it('un permiso de supervisor no se le puede dar a un colaborador', async () => {
     const m = await Staff.inviteStaff({ name: 'Eva', email: 'eva@k.co', role: 'COLLABORATOR' }, owner)
-    await expect(Staff.setPermission(m.id, 'sales.view', { active: true, duration: { unlimited: true } }, owner.id)).rejects.toMatchObject({ status: 400 })
+    await expect(
+      Staff.setPermission(m.id, 'sales.view', { active: true, duration: { unlimited: true } }, owner.id),
+    ).rejects.toMatchObject({ status: 400 })
   })
 
   it('desactivar cierra sus sesiones', async () => {
@@ -101,11 +128,23 @@ describe('Equipo (BD real)', () => {
 
   it('updateStock: sólo existencias y sólo variantes del producto', async () => {
     const cat = await prisma.category.create({ data: { name: 'Camisetas', slug: 'camisetas' } })
-    const p = await prisma.product.create({ data: { name: 'Básica', slug: 'basica', description: 'Camiseta', price: 50000, basePrice: 50000, stock: 3, categoryId: cat.id } })
+    const p = await prisma.product.create({
+      data: {
+        name: 'Básica',
+        slug: 'basica',
+        description: 'Camiseta',
+        price: 50000,
+        basePrice: 50000,
+        stock: 3,
+        categoryId: cat.id,
+      },
+    })
     await Staff.updateStock(p.id, { stock: 9 })
     const fresh = await prisma.product.findUnique({ where: { id: p.id } })
     expect(fresh.stock).toBe(9)
     expect(Number(fresh.price)).toBe(50000)
-    await expect(Staff.updateStock(p.id, { variants: [{ id: 'ajena', stock: 1 }] })).rejects.toMatchObject({ status: 400 })
+    await expect(Staff.updateStock(p.id, { variants: [{ id: 'ajena', stock: 1 }] })).rejects.toMatchObject({
+      status: 400,
+    })
   })
 })

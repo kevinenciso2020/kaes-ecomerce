@@ -10,19 +10,13 @@ const roundMoney = (n) => Math.round(n)
 // startsAt/endsAt en NULL significan "sin límite" en ese extremo.
 const activeWindowWhere = (now) => ({
   isActive: true,
-  AND: [
-    { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-    { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-  ],
+  AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
 })
 
-export const normalizeCouponCode = (code) =>
-  typeof code === 'string' ? code.trim().toUpperCase() : ''
+export const normalizeCouponCode = (code) => (typeof code === 'string' ? code.trim().toUpperCase() : '')
 
 export const computeCouponDiscount = (coupon, subtotal) => {
-  const raw = coupon.type === 'PERCENTAGE'
-    ? subtotal * (parseFloat(coupon.value) / 100)
-    : parseFloat(coupon.value)
+  const raw = coupon.type === 'PERCENTAGE' ? subtotal * (parseFloat(coupon.value) / 100) : parseFloat(coupon.value)
   return roundMoney(Math.max(0, Math.min(raw, subtotal)))
 }
 
@@ -38,7 +32,12 @@ export const hasPaidPurchase = async ({ userId, email } = {}, db = prisma) => {
   const mail = typeof email === 'string' ? email.trim().toLowerCase() : ''
   const who = [
     ...(userId ? [{ userId }] : []),
-    ...(mail ? [{ guestEmail: { equals: mail, mode: 'insensitive' } }, { user: { email: { equals: mail, mode: 'insensitive' } } }] : []),
+    ...(mail
+      ? [
+          { guestEmail: { equals: mail, mode: 'insensitive' } },
+          { user: { email: { equals: mail, mode: 'insensitive' } } },
+        ]
+      : []),
   ]
   if (who.length === 0) return false
   const order = await db.order.findFirst({ where: { paidAt: { not: null }, OR: who }, select: { id: true } })
@@ -68,10 +67,14 @@ export const validateCoupon = async (code, subtotal = 0, db = prisma, customer =
   }
 
   if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) {
-    return { valid: false, error: 'Cupón alcanzado en límite de usos', message: 'Este cupón ya alcanzó su límite de usos' }
+    return {
+      valid: false,
+      error: 'Cupón alcanzado en límite de usos',
+      message: 'Este cupón ya alcanzó su límite de usos',
+    }
   }
 
-  if (coupon.firstPurchaseOnly && customer && await hasPaidPurchase(customer, db)) {
+  if (coupon.firstPurchaseOnly && customer && (await hasPaidPurchase(customer, db))) {
     return { valid: false, error: FIRST_PURCHASE_ERROR, message: 'Ya hiciste una compra con esta cuenta o este correo' }
   }
 

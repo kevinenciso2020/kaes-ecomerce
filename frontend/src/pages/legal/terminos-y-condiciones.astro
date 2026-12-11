@@ -11,10 +11,7 @@ import { SITE_CONFIG } from '../../lib/site-config.js'
 import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.astro'
 ---
 
-<ShopLayout
-  title="Términos y Condiciones"
-  description="Términos y condiciones de uso de Kaes Store."
->
+<ShopLayout title="Términos y Condiciones" description="Términos y condiciones de uso de Kaes Store.">
   <article class="legal-page container">
     <header class="legal-header">
       <p class="legal-eyebrow">Documento legal</p>
@@ -27,27 +24,25 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>1. Información de la empresa</h2>
       <p>
-        El presente sitio web es operado por <strong>{SITE_CONFIG.legalName}</strong>,
-        persona natural identificada con NIT <strong>{SITE_CONFIG.nit}</strong>, con domicilio en
-        <strong>{SITE_CONFIG.address}</strong>, ciudad de <strong>{SITE_CONFIG.city}</strong>,
-        {SITE_CONFIG.department}, Colombia. Correo electrónico de contacto:
+        El presente sitio web es operado por <strong>{SITE_CONFIG.legalName}</strong>, persona natural identificada con
+        NIT <strong>{SITE_CONFIG.nit}</strong>, con domicilio en
+        <strong>{SITE_CONFIG.address}</strong>, ciudad de <strong>{SITE_CONFIG.city}</strong>,{SITE_CONFIG.department},
+        Colombia. Correo electrónico de contacto:
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>. Teléfono:
         <strong>{SITE_CONFIG.phone}</strong>.
       </p>
       <p>
-        La adquisición de productos a través de este sitio web implica la
-        aceptación plena y sin reservas de todas las disposiciones incluidas en
-        estos Términos y Condiciones.
+        La adquisición de productos a través de este sitio web implica la aceptación plena y sin reservas de todas las
+        disposiciones incluidas en estos Términos y Condiciones.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>2. Objeto</h2>
       <p>
-        <strong>{SITE_CONFIG.legalName}</strong> ofrece a través de este sitio web la
-        venta de prendas de vestir y accesorios de moda, en adelante
-        &ldquo;los productos&rdquo;, a personas naturales o jurídicas, en
-        adelante &ldquo;el cliente&rdquo; o &ldquo;el usuario&rdquo;.
+        <strong>{SITE_CONFIG.legalName}</strong> ofrece a través de este sitio web la venta de prendas de vestir y
+        accesorios de moda, en adelante &ldquo;los productos&rdquo;, a personas naturales o jurídicas, en adelante
+        &ldquo;el cliente&rdquo; o &ldquo;el usuario&rdquo;.
       </p>
     </section>
 
@@ -56,8 +51,13 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       <ol>
         <li>El cliente selecciona los productos y los agrega al carrito de compras.</li>
         <li>El cliente registra sus datos de envío y facturación.</li>
-        <li>El cliente paga con <strong>MercadoPago</strong>, con el medio que prefiera entre los que ofrece la pasarela.</li>
-        <li>Una vez confirmado el pago, <strong>{SITE_CONFIG.legalName}</strong> enviará un correo electrónico de confirmación con el número de pedido.</li>
+        <li>
+          El cliente paga con <strong>MercadoPago</strong>, con el medio que prefiera entre los que ofrece la pasarela.
+        </li>
+        <li>
+          Una vez confirmado el pago, <strong>{SITE_CONFIG.legalName}</strong> enviará un correo electrónico de
+          confirmación con el número de pedido.
+        </li>
         <li>La orden pasará a estado de procesamiento y preparación para envío.</li>
       </ol>
     </section>
@@ -65,12 +65,10 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>4. Precios y disponibilidad</h2>
       <p>
-        Todos los precios están expresados en pesos colombianos (COP) y son el
-        valor final a pagar por cada producto. El vendedor es persona natural
-        no responsable de IVA, por lo que los precios no incluyen ni discriminan
-        este impuesto. Los gastos de envío se calculan durante el proceso de compra y
-        pueden variar según la dirección de entrega. La disponibilidad de los
-        productos está sujeta al inventario existente al momento del pedido.
+        Todos los precios están expresados en pesos colombianos (COP) y son el valor final a pagar por cada producto. El
+        vendedor es persona natural no responsable de IVA, por lo que los precios no incluyen ni discriminan este
+        impuesto. Los gastos de envío se calculan durante el proceso de compra y pueden variar según la dirección de
+        entrega. La disponibilidad de los productos está sujeta al inventario existente al momento del pedido.
       </p>
     </section>
 
@@ -78,24 +76,22 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
       <h2>5. Métodos de pago</h2>
       <p>
         Los pagos se procesan a través de la pasarela certificada
-        <strong>MercadoPago</strong>, que ofrece tarjetas de crédito y débito,
-        PSE y los demás medios que tenga habilitados al momento de la compra.
+        <strong>MercadoPago</strong>, que ofrece tarjetas de crédito y débito, PSE y los demás medios que tenga
+        habilitados al momento de la compra.
       </p>
       <p>
-        <strong>{SITE_CONFIG.legalName}</strong> no almacena datos de tarjetas de
-        crédito ni débito. Toda la información financiera es procesada
-        directamente por las pasarelas de pago bajo sus propios términos y
-        políticas de seguridad.
+        <strong>{SITE_CONFIG.legalName}</strong> no almacena datos de tarjetas de crédito ni débito. Toda la información
+        financiera es procesada directamente por las pasarelas de pago bajo sus propios términos y políticas de
+        seguridad.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>6. Derecho de retracto (Ley 1480 de 2011, Estatuto del Consumidor)</h2>
       <p>
-        De conformidad con el artículo 47 de la Ley 1480 de 2011, el cliente
-        tiene derecho a retractarse de la compra dentro de los
-        <strong>cinco (5) días hábiles</strong> siguientes a la entrega del
-        producto, siempre que:
+        De conformidad con el artículo 47 de la Ley 1480 de 2011, el cliente tiene derecho a retractarse de la compra
+        dentro de los
+        <strong>cinco (5) días hábiles</strong> siguientes a la entrega del producto, siempre que:
       </p>
       <ul>
         <li>El producto no haya sido usado, lavado o dañado.</li>
@@ -103,11 +99,10 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
         <li>Se presente el comprobante de compra.</li>
       </ul>
       <p>
-        Para ejercer este derecho, el cliente debe comunicarlo por escrito al
-        correo <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> dentro
-        del plazo indicado. Una vez recibido el producto devuelto y verificado
-        su estado, <strong>{SITE_CONFIG.legalName}</strong> reembolsará el valor
-        pagado en un plazo máximo de <strong>quince (15) días calendario</strong>
+        Para ejercer este derecho, el cliente debe comunicarlo por escrito al correo{' '}
+        <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> dentro del plazo indicado. Una vez recibido el
+        producto devuelto y verificado su estado, <strong>{SITE_CONFIG.legalName}</strong> reembolsará el valor pagado
+        en un plazo máximo de <strong>quince (15) días calendario</strong>
         utilizando el mismo medio de pago empleado por el cliente.
       </p>
     </section>
@@ -115,43 +110,38 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>7. Garantía legal</h2>
       <p>
-        Todos los productos comercializados en este sitio cuentan con la
-        garantía legal de conformidad establecida en los artículos 7 a 14 de
-        la Ley 1480 de 2011. En caso de defectos de fabricación o
-        inconformidad con las características ofrecidas, el cliente podrá
-        solicitar la reparación, sustitución o devolución del dinero dentro de
-        los plazos legales aplicables.
+        Todos los productos comercializados en este sitio cuentan con la garantía legal de conformidad establecida en
+        los artículos 7 a 14 de la Ley 1480 de 2011. En caso de defectos de fabricación o inconformidad con las
+        características ofrecidas, el cliente podrá solicitar la reparación, sustitución o devolución del dinero dentro
+        de los plazos legales aplicables.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>8. Envíos y entregas</h2>
       <p>
-        Los pedidos se despachan en un plazo de <strong>{SITE_CONFIG.processingDays}</strong> días
-        hábiles después de confirmado el pago. Los tiempos de entrega
-        varían según la ciudad de destino y la transportadora seleccionada. El
-        cliente recibirá un número de guía para el seguimiento del envío.
+        Los pedidos se despachan en un plazo de <strong>{SITE_CONFIG.processingDays}</strong> días hábiles después de
+        confirmado el pago. Los tiempos de entrega varían según la ciudad de destino y la transportadora seleccionada.
+        El cliente recibirá un número de guía para el seguimiento del envío.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>9. Política de devoluciones y cambios</h2>
       <p>
-        Para cambios de talla, color o referencia por parte del cliente (no
-        derivados de defectos), <strong>{SITE_CONFIG.legalName}</strong> acepta
-        cambios dentro de los <strong>{SITE_CONFIG.exchangeDays}</strong> días calendario
-        siguientes a la entrega, siempre que el producto cumpla las
-        condiciones mencionadas en la sección de retracto. Los costos de
-        envío asociados al cambio corren por cuenta del cliente.
+        Para cambios de talla, color o referencia por parte del cliente (no derivados de defectos),{' '}
+        <strong>{SITE_CONFIG.legalName}</strong> acepta cambios dentro de los{' '}
+        <strong>{SITE_CONFIG.exchangeDays}</strong> días calendario siguientes a la entrega, siempre que el producto
+        cumpla las condiciones mencionadas en la sección de retracto. Los costos de envío asociados al cambio corren por
+        cuenta del cliente.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>10. Tratamiento de datos personales</h2>
       <p>
-        El tratamiento de los datos personales recolectados a través de este
-        sitio se realiza conforme a la <strong>Ley 1581 de 2012</strong> y el
-        Decreto 1377 de 2013. El detalle de los derechos como titular y la
+        El tratamiento de los datos personales recolectados a través de este sitio se realiza conforme a la{' '}
+        <strong>Ley 1581 de 2012</strong> y el Decreto 1377 de 2013. El detalle de los derechos como titular y la
         finalidad del tratamiento se describe en nuestra
         <a href="/legal/politica-de-privacidad">Política de Privacidad</a>.
       </p>
@@ -160,46 +150,40 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     <section class="legal-section">
       <h2>11. Limitación de responsabilidad</h2>
       <p>
-        <strong>{SITE_CONFIG.legalName}</strong> no será responsable por daños
-        derivados del uso indebido de los productos, ni por retrasos atribuibles
-        a la transportadora, fuerza mayor o caso fortuito.
+        <strong>{SITE_CONFIG.legalName}</strong> no será responsable por daños derivados del uso indebido de los
+        productos, ni por retrasos atribuibles a la transportadora, fuerza mayor o caso fortuito.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>12. Propiedad intelectual</h2>
       <p>
-        Todos los contenidos del sitio (textos, imágenes, logotipos, diseños)
-        son propiedad de <strong>{SITE_CONFIG.legalName}</strong> o de sus titulares
-        y están protegidos por las normas de propiedad intelectual. Queda
-        prohibida su reproducción total o parcial sin autorización previa y
-        por escrito.
+        Todos los contenidos del sitio (textos, imágenes, logotipos, diseños) son propiedad de{' '}
+        <strong>{SITE_CONFIG.legalName}</strong> o de sus titulares y están protegidos por las normas de propiedad
+        intelectual. Queda prohibida su reproducción total o parcial sin autorización previa y por escrito.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>13. Legislación aplicable y jurisdicción</h2>
       <p>
-        Estos términos se rigen por las leyes de la República de Colombia.
-        Cualquier controversia será resuelta por los jueces competentes de
-        <strong>{SITE_CONFIG.city}</strong>, conforme a las reglas de competencia
-        territorial aplicables.
+        Estos términos se rigen por las leyes de la República de Colombia. Cualquier controversia será resuelta por los
+        jueces competentes de
+        <strong>{SITE_CONFIG.city}</strong>, conforme a las reglas de competencia territorial aplicables.
       </p>
     </section>
 
     <section class="legal-section">
       <h2>14. Contacto</h2>
       <p>
-        Para cualquier solicitud relacionada con estos términos, el cliente
-        puede escribir a
+        Para cualquier solicitud relacionada con estos términos, el cliente puede escribir a
         <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.
       </p>
     </section>
 
     <p class="legal-draft-notice">
-      <strong>Borrador — pendiente de revisión legal.</strong> Este documento
-      es una plantilla genérica y debe ser validado por un abogado antes de su
-      publicación.
+      <strong>Borrador — pendiente de revisión legal.</strong> Este documento es una plantilla genérica y debe ser
+      validado por un abogado antes de su publicación.
     </p>
   </article>
 </ShopLayout>
@@ -211,7 +195,11 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     padding: calc(var(--header-height) + 2rem) var(--container-padding) 4rem;
   }
 
-  .legal-header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--color-gray-200); }
+  .legal-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+  }
 
   .legal-eyebrow {
     font-size: 0.7rem;
@@ -235,7 +223,9 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     color: var(--color-gray-500);
   }
 
-  .legal-section { margin-bottom: 2rem; }
+  .legal-section {
+    margin-bottom: 2rem;
+  }
 
   .legal-section h2 {
     font-family: var(--font-serif);
@@ -245,15 +235,22 @@ import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice.a
     margin-bottom: 0.75rem;
   }
 
-  .legal-section p, .legal-section li {
+  .legal-section p,
+  .legal-section li {
     font-size: 0.95rem;
     color: var(--color-gray-700);
     margin-bottom: 0.75rem;
   }
 
-  .legal-section ol, .legal-section ul { padding-left: 1.5rem; }
+  .legal-section ol,
+  .legal-section ul {
+    padding-left: 1.5rem;
+  }
 
-  .legal-section a { color: var(--color-black); text-decoration: underline; }
+  .legal-section a {
+    color: var(--color-black);
+    text-decoration: underline;
+  }
 
   .legal-draft-notice {
     margin-top: 2rem;

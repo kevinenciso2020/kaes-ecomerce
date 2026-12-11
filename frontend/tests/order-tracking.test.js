@@ -4,11 +4,27 @@ import { renderTracking, currentStep, mountTracking } from '../src/lib/order-tra
 const shipped = (tracking = {}) => ({
   status: 'SHIPPED',
   tracking: {
-    carrierName: 'Interrapidísimo', trackingNumber: 'AB123', trackingUrl: 'https://inter.co/r/AB123',
-    status: 'IN_TRANSIT', statusLabel: 'En camino', estimatedDeliveryAt: '2026-12-12T17:00:00Z',
+    carrierName: 'Interrapidísimo',
+    trackingNumber: 'AB123',
+    trackingUrl: 'https://inter.co/r/AB123',
+    status: 'IN_TRANSIT',
+    statusLabel: 'En camino',
+    estimatedDeliveryAt: '2026-12-12T17:00:00Z',
     events: [
-      { id: 'e2', status: 'IN_TRANSIT', description: 'Viajando a Pasto', location: 'Cali', occurredAt: '2026-12-10T15:00:00Z' },
-      { id: 'e1', status: 'PICKED_UP', description: 'Paquete entregado a Interrapidísimo', location: null, occurredAt: '2026-12-09T15:00:00Z' },
+      {
+        id: 'e2',
+        status: 'IN_TRANSIT',
+        description: 'Viajando a Pasto',
+        location: 'Cali',
+        occurredAt: '2026-12-10T15:00:00Z',
+      },
+      {
+        id: 'e1',
+        status: 'PICKED_UP',
+        description: 'Paquete entregado a Interrapidísimo',
+        location: null,
+        occurredAt: '2026-12-09T15:00:00Z',
+      },
     ],
     ...tracking,
   },
@@ -47,10 +63,19 @@ describe('renderTracking', () => {
 
   it('escapa el texto de la transportadora y no enlaza URLs que no son https', () => {
     const el = document.createElement('div')
-    el.innerHTML = renderTracking(shipped({
-      trackingUrl: 'javascript:alert(1)',
-      events: [{ id: 'x', status: 'IN_TRANSIT', description: '<img src=x onerror=alert(1)>', occurredAt: '2026-12-10T15:00:00Z' }],
-    }))
+    el.innerHTML = renderTracking(
+      shipped({
+        trackingUrl: 'javascript:alert(1)',
+        events: [
+          {
+            id: 'x',
+            status: 'IN_TRANSIT',
+            description: '<img src=x onerror=alert(1)>',
+            occurredAt: '2026-12-10T15:00:00Z',
+          },
+        ],
+      }),
+    )
     expect(el.querySelector('img')).toBeNull()
     expect(el.querySelector('.trk-link')).toBeNull()
     expect(el.querySelector('.trk-event-desc').textContent).toBe('<img src=x onerror=alert(1)>')

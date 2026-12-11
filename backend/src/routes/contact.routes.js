@@ -1,8 +1,6 @@
 import { Router } from 'express'
 import { validate } from '../middleware/validate.js'
-import {
-  submitContactMessage,
-} from '../controllers/contact.controller.js'
+import { submitContactMessage } from '../controllers/contact.controller.js'
 import { createContactMessage } from '../validators/contact.validator.js'
 import { authIpLimiter, contactLimiter } from '../middleware/rateLimit.middleware.js'
 

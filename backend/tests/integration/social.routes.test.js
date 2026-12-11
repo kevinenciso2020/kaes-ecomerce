@@ -12,8 +12,7 @@ import request from 'supertest'
 import app from '../../src/app.js'
 import { prisma } from '../../src/config/prisma.js'
 
-const token = (role) =>
-  jwt.sign({ id: 'u1', email: 'u@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
+const token = (role) => jwt.sign({ id: 'u1', email: 'u@a.com', role }, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 const empty = { instagram: null, facebook: null, tiktok: null, x: null, whatsapp: null }
 
@@ -34,8 +33,13 @@ describe('GET /settings/social (público)', () => {
 
   it('devuelve sólo las redes configurables, sin campos internos', async () => {
     prisma.socialSetting.findUnique.mockResolvedValue({
-      id: 1, instagram: 'https://instagram.com/kaes', facebook: null, tiktok: null, x: null,
-      updatedById: 'u1', updatedAt: new Date(),
+      id: 1,
+      instagram: 'https://instagram.com/kaes',
+      facebook: null,
+      tiktok: null,
+      x: null,
+      updatedById: 'u1',
+      updatedAt: new Date(),
     })
     const res = await request(app).get('/api/v1/settings/social')
     expect(res.body).toEqual({ ...empty, instagram: 'https://instagram.com/kaes' })
@@ -44,7 +48,10 @@ describe('GET /settings/social (público)', () => {
 
 describe('PATCH /admin/social', () => {
   const patch = (role, body) =>
-    request(app).patch('/api/v1/admin/social').set('Authorization', `Bearer ${token(role)}`).send(body)
+    request(app)
+      .patch('/api/v1/admin/social')
+      .set('Authorization', `Bearer ${token(role)}`)
+      .send(body)
 
   it('SUPER_ADMIN guarda una red normalizada', async () => {
     prisma.socialSetting.findUnique.mockResolvedValue({ ...empty, tiktok: 'https://www.tiktok.com/@kaes' })
@@ -62,7 +69,10 @@ describe('PATCH /admin/social', () => {
     prisma.socialSetting.findUnique.mockResolvedValue({ ...empty, whatsapp: 'https://wa.me/573177775704' })
     const res = await patch('SUPER_ADMIN', { whatsapp: '317 777 5704' })
     expect(res.status).toBe(200)
-    expect(prisma.socialSetting.upsert.mock.calls[0][0].update).toEqual({ whatsapp: 'https://wa.me/573177775704', updatedById: 'u1' })
+    expect(prisma.socialSetting.upsert.mock.calls[0][0].update).toEqual({
+      whatsapp: 'https://wa.me/573177775704',
+      updatedById: 'u1',
+    })
     expect(res.body.whatsapp).toBe('https://wa.me/573177775704')
   })
 
@@ -99,7 +109,9 @@ describe('PATCH /admin/social', () => {
 
 describe('GET /admin/social', () => {
   it('un ADMIN puede verlas', async () => {
-    const res = await request(app).get('/api/v1/admin/social').set('Authorization', `Bearer ${token('ADMIN')}`)
+    const res = await request(app)
+      .get('/api/v1/admin/social')
+      .set('Authorization', `Bearer ${token('ADMIN')}`)
     expect(res.status).toBe(200)
     expect(res.body).toEqual(empty)
   })

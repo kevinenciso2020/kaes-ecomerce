@@ -5,22 +5,44 @@ vi.mock('../../src/config/prisma.js', () => ({
   prisma: {
     user: { findFirst: vi.fn() },
     product: {
-      findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(),
-      create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      count: vi.fn(),
     },
     productImage: {
-      findFirst: vi.fn(), findMany: vi.fn(),
-      create: vi.fn(), createMany: vi.fn(),
-      update: vi.fn(), updateMany: vi.fn(), delete: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      createMany: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+      delete: vi.fn(),
     },
     productVariant: {
-      findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(),
-      createMany: vi.fn(), deleteMany: vi.fn(), upsert: vi.fn(), create: vi.fn(), update: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      count: vi.fn(),
+      createMany: vi.fn(),
+      deleteMany: vi.fn(),
+      upsert: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
     },
     productAvailableSize: { deleteMany: vi.fn(), createMany: vi.fn() },
     category: { findUnique: vi.fn(), findMany: vi.fn() },
     taxSetting: { findUnique: vi.fn() },
-    color: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), aggregate: vi.fn(), delete: vi.fn() },
+    color: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      aggregate: vi.fn(),
+      delete: vi.fn(),
+    },
     size: { findMany: vi.fn(), findUnique: vi.fn() },
     orderItem: { count: vi.fn() },
     cartItem: { deleteMany: vi.fn() },
@@ -32,7 +54,7 @@ vi.mock('../../src/config/prisma.js', () => ({
 vi.mock('../../src/config/cloudinary.js', () => ({
   default: {
     uploader: {
-      upload:  vi.fn(),
+      upload: vi.fn(),
       destroy: vi.fn(),
     },
   },
@@ -68,9 +90,7 @@ describe('GET /api/v1/admin/colors', () => {
       { id: 'c1', name: 'Negro', slug: 'negro', hex: '#000', order: 1 },
       { id: 'c2', name: 'Blanco', slug: 'blanco', hex: '#FFF', order: 2 },
     ])
-    const res = await request(app)
-      .get('/api/v1/admin/colors')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/colors').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(200)
     expect(res.body).toHaveLength(2)
     expect(res.body[0]).toMatchObject({ slug: 'negro' })
@@ -90,22 +110,16 @@ describe('GET /api/v1/admin/colors', () => {
 
 describe('GET /api/v1/admin/sizes', () => {
   it('returns sizes filtered by scale when ?scale=LETTER', async () => {
-    prisma.size.findMany.mockResolvedValueOnce([
-      { id: 's1', value: 'M', scale: 'LETTER', order: 3 },
-    ])
+    prisma.size.findMany.mockResolvedValueOnce([{ id: 's1', value: 'M', scale: 'LETTER', order: 3 }])
     const res = await request(app)
       .get('/api/v1/admin/sizes?scale=LETTER')
       .set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(200)
-    expect(prisma.size.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { scale: 'LETTER' } }),
-    )
+    expect(prisma.size.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { scale: 'LETTER' } }))
   })
 
   it('rejects invalid scale', async () => {
-    const res = await request(app)
-      .get('/api/v1/admin/sizes?scale=BOGUS')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/sizes?scale=BOGUS').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(400)
   })
 })
@@ -113,14 +127,21 @@ describe('GET /api/v1/admin/sizes', () => {
 describe('GET /api/v1/admin/products (admin list)', () => {
   it('returns products with pagination shape', async () => {
     prisma.product.findMany.mockResolvedValueOnce([
-      { id: 'p1', name: 'X', slug: 'x', price: 100, stock: 5, lowStockThreshold: 5,
-        isActive: true, isFeatured: false, variants: [{ stock: 1, lowStockThreshold: 5 }] },
+      {
+        id: 'p1',
+        name: 'X',
+        slug: 'x',
+        price: 100,
+        stock: 5,
+        lowStockThreshold: 5,
+        isActive: true,
+        isFeatured: false,
+        variants: [{ stock: 1, lowStockThreshold: 5 }],
+      },
     ])
     prisma.product.count.mockResolvedValueOnce(1)
 
-    const res = await request(app)
-      .get('/api/v1/admin/products')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/products').set('Authorization', `Bearer ${adminToken()}`)
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
@@ -145,9 +166,7 @@ describe('GET /api/v1/admin/products (admin list)', () => {
 
   it('returns 403 for non-admin', async () => {
     const token = jwt.sign({ id: 'u1', role: 'CUSTOMER' }, process.env.JWT_SECRET)
-    const res = await request(app)
-      .get('/api/v1/admin/products')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).get('/api/v1/admin/products').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(403)
   })
 })
@@ -155,15 +174,18 @@ describe('GET /api/v1/admin/products (admin list)', () => {
 describe('GET /api/v1/admin/products/:id', () => {
   it('returns the product with full includes', async () => {
     prisma.product.findUnique.mockResolvedValueOnce({
-      id: 'p1', name: 'X', slug: 'x', price: 100,
+      id: 'p1',
+      name: 'X',
+      slug: 'x',
+      price: 100,
       category: { id: 'cat1', name: 'Cat' },
-      images: [], variants: [], availableSizes: [],
+      images: [],
+      variants: [],
+      availableSizes: [],
       discounts: [],
     })
 
-    const res = await request(app)
-      .get('/api/v1/admin/products/p1')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/products/p1').set('Authorization', `Bearer ${adminToken()}`)
 
     expect(res.status).toBe(200)
     expect(res.body.id).toBe('p1')
@@ -171,9 +193,7 @@ describe('GET /api/v1/admin/products/:id', () => {
 
   it('returns 404 when not found', async () => {
     prisma.product.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .get('/api/v1/admin/products/ghost')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/products/ghost').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(404)
   })
 })
@@ -181,7 +201,10 @@ describe('GET /api/v1/admin/products/:id', () => {
 describe('DELETE /api/v1/admin/products/:id/images/:imageId', () => {
   it('deletes an image and calls cloudinary.destroy', async () => {
     prisma.productImage.findFirst.mockResolvedValueOnce({
-      id: 'img1', publicId: 'pid1', isMain: false, productId: 'p1',
+      id: 'img1',
+      publicId: 'pid1',
+      isMain: false,
+      productId: 'p1',
     })
     prisma.productImage.delete.mockResolvedValueOnce({ id: 'img1' })
     prisma.productImage.findFirst.mockResolvedValueOnce(null)
@@ -207,11 +230,19 @@ describe('DELETE /api/v1/admin/products/:id/images/:imageId', () => {
 describe('PATCH /api/v1/admin/products/:id/images/:imageId/main', () => {
   it('marks the image as main within a transaction', async () => {
     prisma.productImage.findFirst.mockResolvedValueOnce({
-      id: 'img2', productId: 'p1', isMain: false,
+      id: 'img2',
+      productId: 'p1',
+      isMain: false,
     })
     prisma.$transaction.mockResolvedValueOnce([{ count: 3 }, { id: 'img2' }])
     prisma.product.findUnique.mockResolvedValueOnce({
-      id: 'p1', name: 'X', variants: [], images: [], category: null, availableSizes: [], discounts: [],
+      id: 'p1',
+      name: 'X',
+      variants: [],
+      images: [],
+      category: null,
+      availableSizes: [],
+      discounts: [],
     })
 
     const res = await request(app)
@@ -226,15 +257,14 @@ describe('PATCH /api/v1/admin/products/:id/images/:imageId/main', () => {
 describe('DELETE /api/v1/admin/products/:id', () => {
   it('por defecto ARCHIVA (isActive=false) y conserva las imágenes', async () => {
     prisma.product.findUnique.mockResolvedValueOnce({
-      id: 'p1', isActive: true,
+      id: 'p1',
+      isActive: true,
       images: [{ id: 'i1', publicId: 'pid1' }],
       _count: { orderItems: 3 },
     })
     prisma.product.update.mockResolvedValueOnce({ id: 'p1', isActive: false })
 
-    const res = await request(app)
-      .delete('/api/v1/admin/products/p1')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).delete('/api/v1/admin/products/p1').set('Authorization', `Bearer ${adminToken()}`)
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ id: 'p1', archived: true })
@@ -245,7 +275,11 @@ describe('DELETE /api/v1/admin/products/:id', () => {
 
   it('hard=true elimina definitivamente y borra las imágenes si nunca se vendió', async () => {
     prisma.product.findUnique.mockResolvedValueOnce({
-      id: 'p1', images: [{ id: 'i1', publicId: 'pid1' }, { id: 'i2', publicId: 'pid2' }],
+      id: 'p1',
+      images: [
+        { id: 'i1', publicId: 'pid1' },
+        { id: 'i2', publicId: 'pid2' },
+      ],
       _count: { orderItems: 0 },
     })
     prisma.$transaction.mockResolvedValueOnce([])
@@ -271,9 +305,7 @@ describe('DELETE /api/v1/admin/products/:id', () => {
 
   it('returns 404 when product does not exist', async () => {
     prisma.product.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .delete('/api/v1/admin/products/nope')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).delete('/api/v1/admin/products/nope').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(404)
   })
 })
@@ -340,8 +372,13 @@ describe('POST /api/v1/admin/products — imágenes por URL de Cloudinary', () =
       .post('/api/v1/admin/products')
       .set('Authorization', `Bearer ${adminToken()}`)
       .send({
-        name: 'Camiseta', basePrice: '20000', categorySlug: 'camisetas',
-        variants: JSON.stringify([{ size: 'M', color: 'Azul', stock: 3, basePrice: 30000 }, { size: 'L', color: 'Azul', stock: 1 }]),
+        name: 'Camiseta',
+        basePrice: '20000',
+        categorySlug: 'camisetas',
+        variants: JSON.stringify([
+          { size: 'M', color: 'Azul', stock: 3, basePrice: 30000 },
+          { size: 'L', color: 'Azul', stock: 1 },
+        ]),
       })
     const v = prisma.product.create.mock.calls[0][0].data.variants.create
     expect(v[0]).toMatchObject({ basePrice: 30000, price: 35700 })
@@ -363,7 +400,9 @@ describe('POST /api/v1/admin/products — imágenes por URL de Cloudinary', () =
       .set('Authorization', `Bearer ${adminToken()}`)
       // (multer está mockeado en los tests; el form llega como JSON)
       .send({
-        name: 'Camiseta', basePrice: '59900', categorySlug: 'camisetas',
+        name: 'Camiseta',
+        basePrice: '59900',
+        categorySlug: 'camisetas',
         imageUrls: JSON.stringify([
           'https://res.cloudinary.com/test_cloud/image/upload/v1/ecommerce-ropa/products/a.jpg',
           'https://res.cloudinary.com/test_cloud/image/upload/w_800,c_fill/b.png',
@@ -373,7 +412,12 @@ describe('POST /api/v1/admin/products — imágenes por URL de Cloudinary', () =
     expect(res.status).toBe(201)
     const data = prisma.product.create.mock.calls[0][0].data
     expect(data.images.create).toEqual([
-      expect.objectContaining({ url: expect.stringContaining('/a.jpg'), publicId: 'ecommerce-ropa/products/a', isMain: true, order: 0 }),
+      expect.objectContaining({
+        url: expect.stringContaining('/a.jpg'),
+        publicId: 'ecommerce-ropa/products/a',
+        isMain: true,
+        order: 0,
+      }),
       expect.objectContaining({ url: expect.stringContaining('/b.png'), publicId: 'b', isMain: false, order: 1 }),
     ])
     expect(cloudinary.uploader.upload).not.toHaveBeenCalled()
@@ -394,19 +438,30 @@ describe('POST /api/v1/admin/products — imágenes por URL de Cloudinary', () =
 
   it('pide a Cloudinary que cargue una URL https externa', async () => {
     prisma.category.findUnique.mockResolvedValue({ id: 'cat1' })
-    cloudinary.uploader.upload.mockResolvedValue({ secure_url: 'https://res.cloudinary.com/demo/image/upload/ecommerce-ropa/products/x.jpg', public_id: 'ecommerce-ropa/products/x' })
+    cloudinary.uploader.upload.mockResolvedValue({
+      secure_url: 'https://res.cloudinary.com/demo/image/upload/ecommerce-ropa/products/x.jpg',
+      public_id: 'ecommerce-ropa/products/x',
+    })
     await request(app)
       .post('/api/v1/admin/products')
       .set('Authorization', `Bearer ${adminToken()}`)
-      .send({ name: 'Camiseta', basePrice: '59900', categorySlug: 'camisetas', imageUrls: JSON.stringify(['https://cdn.ejemplo.com/foto.jpg']) })
-    expect(cloudinary.uploader.upload).toHaveBeenCalledWith('https://cdn.ejemplo.com/foto.jpg', expect.objectContaining({ folder: 'ecommerce-ropa/products' }))
+      .send({
+        name: 'Camiseta',
+        basePrice: '59900',
+        categorySlug: 'camisetas',
+        imageUrls: JSON.stringify(['https://cdn.ejemplo.com/foto.jpg']),
+      })
+    expect(cloudinary.uploader.upload).toHaveBeenCalledWith(
+      'https://cdn.ejemplo.com/foto.jpg',
+      expect.objectContaining({ folder: 'ecommerce-ropa/products' }),
+    )
   })
 
   it('genera un slug único si el nombre ya existe', async () => {
     prisma.category.findUnique.mockResolvedValue({ id: 'cat1' })
     prisma.product.findUnique
-      .mockResolvedValueOnce({ id: 'otro' })   // "camiseta" ocupado
-      .mockResolvedValueOnce(null)             // "camiseta-2" libre
+      .mockResolvedValueOnce({ id: 'otro' }) // "camiseta" ocupado
+      .mockResolvedValueOnce(null) // "camiseta-2" libre
       .mockResolvedValue({ id: 'p-new', images: [], variants: [], availableSizes: [], discounts: [] })
     prisma.product.create.mockResolvedValueOnce({ id: 'p-new' })
     prisma.$transaction.mockImplementation(async (cb) => cb(prisma))
@@ -471,33 +526,51 @@ describe('Validation guards on product payloads', () => {
   })
 
   it.each([[0], [-10], ['abc']])('POST /products rechaza basePrice %s', async (bp) => {
-    const res = await request(app).post('/api/v1/admin/products').set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
       .send({ name: 'Test', basePrice: bp, categorySlug: 'camisetas' })
     expect(res.status).toBe(400)
-    expect(res.body.errors).toEqual(expect.arrayContaining([{ field: 'basePrice', message: 'El precio debe ser un número mayor que 0' }]))
+    expect(res.body.errors).toEqual(
+      expect.arrayContaining([{ field: 'basePrice', message: 'El precio debe ser un número mayor que 0' }]),
+    )
   })
 
   it('POST /products rechaza basePrice sobre el tope técnico', async () => {
-    const res = await request(app).post('/api/v1/admin/products').set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
       .send({ name: 'Test', basePrice: 70000001, categorySlug: 'camisetas' })
     expect(res.status).toBe(400)
-    expect(res.body.errors).toEqual(expect.arrayContaining([{ field: 'basePrice', message: 'El precio es demasiado alto para el sistema (máximo $70.000.000)' }]))
+    expect(res.body.errors).toEqual(
+      expect.arrayContaining([
+        { field: 'basePrice', message: 'El precio es demasiado alto para el sistema (máximo $70.000.000)' },
+      ]),
+    )
   })
 
   it.each([[1], [50], [99], [70000000]])('POST /products acepta basePrice %s', async (bp) => {
-    const res = await request(app).post('/api/v1/admin/products').set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set('Authorization', `Bearer ${adminToken()}`)
       .send({ name: 'Test', basePrice: bp, categorySlug: 'camisetas' })
     expect(JSON.stringify(res.body.errors || [])).not.toContain('basePrice')
   })
 
   it.each([[0], [-10], ['abc'], [70000001]])('PUT /products/:id rechaza basePrice %s', async (bp) => {
-    const res = await request(app).put('/api/v1/admin/products/p1').set('Authorization', `Bearer ${adminToken()}`).send({ basePrice: bp })
+    const res = await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ basePrice: bp })
     expect(res.status).toBe(400)
     expect(res.body.errors.some((e) => e.field === 'basePrice')).toBe(true)
   })
 
   it.each([[1], [50], [70000000]])('PUT /products/:id acepta basePrice %s', async (bp) => {
-    const res = await request(app).put('/api/v1/admin/products/p1').set('Authorization', `Bearer ${adminToken()}`).send({ basePrice: bp })
+    const res = await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ basePrice: bp })
     expect(JSON.stringify(res.body.errors || [])).not.toContain('basePrice')
   })
 
@@ -522,8 +595,10 @@ describe('PUT /api/v1/admin/products/:id (IVA)', () => {
 
   it('cambiar basePrice recalcula price', async () => {
     setupUpdate()
-    await request(app).put('/api/v1/admin/products/p1')
-      .set('Authorization', `Bearer ${adminToken()}`).send({ basePrice: 30000 })
+    await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ basePrice: 30000 })
     const data = prisma.product.update.mock.calls[0][0].data
     expect(data.basePrice).toBe(30000)
     expect(data.price).toBe(35700)
@@ -531,8 +606,10 @@ describe('PUT /api/v1/admin/products/:id (IVA)', () => {
 
   it('pasar a exento (taxRate 0) recalcula price desde la base existente', async () => {
     setupUpdate()
-    await request(app).put('/api/v1/admin/products/p1')
-      .set('Authorization', `Bearer ${adminToken()}`).send({ taxRate: 0 })
+    await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ taxRate: 0 })
     const data = prisma.product.update.mock.calls[0][0].data
     expect(data.taxRate).toBe(0)
     expect(data.price).toBe(20000)
@@ -540,8 +617,10 @@ describe('PUT /api/v1/admin/products/:id (IVA)', () => {
 
   it('sin tocar precio ni tasa no escribe price', async () => {
     setupUpdate()
-    await request(app).put('/api/v1/admin/products/p1')
-      .set('Authorization', `Bearer ${adminToken()}`).send({ stock: 9 })
+    await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .send({ stock: 9 })
     const data = prisma.product.update.mock.calls[0][0].data
     expect(data).not.toHaveProperty('price')
     expect(data).not.toHaveProperty('basePrice')
@@ -589,7 +668,9 @@ describe('IVA en productos: casos adicionales (dinero)', () => {
     prisma.$transaction.mockImplementation(async (cb) => cb(prisma))
     prisma.productVariant.findMany.mockResolvedValue([])
     prisma.productVariant.create.mockResolvedValue({})
-    const res = await request(app).patch('/api/v1/admin/products/p1/variants').set(auth())
+    const res = await request(app)
+      .patch('/api/v1/admin/products/p1/variants')
+      .set(auth())
       .send({ variants: [{ size: 'M', color: 'Azul', stock: 2, basePrice: 10000 }] })
     expect(res.status).toBe(200)
     expect(prisma.productVariant.create.mock.calls[0][0].data).toMatchObject({ basePrice: 10000, price: 10500 })
@@ -608,44 +689,64 @@ describe('basePrice de variantes: validación', () => {
   const variantsWith = (basePrice) => [{ size: 'M', color: 'Azul', stock: 1, basePrice }]
 
   it.each([[-5], ['abc'], [0]])('POST rechaza basePrice de variante %s', async (bp) => {
-    const res = await request(app).post('/api/v1/admin/products').set(auth())
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set(auth())
       .send({ name: 'Camiseta', basePrice: 20000, categorySlug: 'c', variants: variantsWith(bp) })
     expect(res.status).toBe(400)
     expect(JSON.stringify(res.body)).toContain('El precio debe ser un número mayor que 0')
   })
 
   it('POST rechaza basePrice de variante sobre el tope técnico', async () => {
-    const res = await request(app).post('/api/v1/admin/products').set(auth())
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set(auth())
       .send({ name: 'Camiseta', basePrice: 20000, categorySlug: 'c', variants: variantsWith(70000001) })
     expect(res.status).toBe(400)
     expect(JSON.stringify(res.body)).toContain('El precio es demasiado alto para el sistema (máximo $70.000.000)')
   })
 
   it.each([[1], [50], [70000000]])('POST acepta basePrice de variante %s', async (bp) => {
-    const res = await request(app).post('/api/v1/admin/products').set(auth())
+    const res = await request(app)
+      .post('/api/v1/admin/products')
+      .set(auth())
       .send({ name: 'Camiseta', basePrice: 20000, categorySlug: 'c', variants: variantsWith(bp) })
     expect(JSON.stringify(res.body)).not.toContain('El precio')
   })
 
   it('PUT rechaza basePrice de variante negativo (variants como JSON string)', async () => {
-    const res = await request(app).put('/api/v1/admin/products/p1').set(auth())
+    const res = await request(app)
+      .put('/api/v1/admin/products/p1')
+      .set(auth())
       .send({ variants: JSON.stringify(variantsWith(-1)) })
     expect(res.status).toBe(400)
   })
 
   it.each([[-5], ['abc']])('PATCH variants rechaza basePrice %s', async (bp) => {
-    const res = await request(app).patch('/api/v1/admin/products/p1/variants').set(auth())
+    const res = await request(app)
+      .patch('/api/v1/admin/products/p1/variants')
+      .set(auth())
       .send({ variants: variantsWith(bp) })
     expect(res.status).toBe(400)
   })
 
   it('PATCH variants acepta basePrice válido, vacío o ausente', async () => {
-    prisma.product.findUnique.mockResolvedValueOnce({ id: 'p1', taxRate: 19 }).mockResolvedValue({ id: 'p1', images: [], variants: [], availableSizes: [], discounts: [] })
+    prisma.product.findUnique
+      .mockResolvedValueOnce({ id: 'p1', taxRate: 19 })
+      .mockResolvedValue({ id: 'p1', images: [], variants: [], availableSizes: [], discounts: [] })
     prisma.$transaction.mockImplementation(async (cb) => cb(prisma))
     prisma.productVariant.findMany.mockResolvedValue([])
     prisma.productVariant.create.mockResolvedValue({})
-    const res = await request(app).patch('/api/v1/admin/products/p1/variants').set(auth())
-      .send({ variants: [{ size: 'M', stock: 1, basePrice: 15000 }, { size: 'L', stock: 1, basePrice: '' }, { size: 'S', stock: 1 }] })
+    const res = await request(app)
+      .patch('/api/v1/admin/products/p1/variants')
+      .set(auth())
+      .send({
+        variants: [
+          { size: 'M', stock: 1, basePrice: 15000 },
+          { size: 'L', stock: 1, basePrice: '' },
+          { size: 'S', stock: 1 },
+        ],
+      })
     expect(res.status).toBe(200)
   })
 })
@@ -685,7 +786,11 @@ describe('Formulario de admin desactualizado y decimales de taxRate', () => {
     ['solo basePrice', { size: 'M', color: 'Azul', stock: 1, basePrice: 30000 }],
     ['price y basePrice', { size: 'M', color: 'Azul', stock: 1, price: 35700, basePrice: 30000 }],
   ])('variantes con %s no se rechazan por obsoletas', async (_n, variant) => {
-    for (const [method, url] of [['post', '/products'], ['put', '/products/p1'], ['patch', '/products/p1/variants']]) {
+    for (const [method, url] of [
+      ['post', '/products'],
+      ['put', '/products/p1'],
+      ['patch', '/products/p1/variants'],
+    ]) {
       const res = await send(method, url, { ...(method === 'post' ? base : {}), variants: [variant] })
       const msgs = (res.body.errors || []).map((e) => e.message)
       expect(msgs).not.toContain(OBSOLETO)
@@ -697,13 +802,21 @@ describe('Formulario de admin desactualizado y decimales de taxRate', () => {
     expect(res.body.errors.filter((e) => e.field === 'variants')).toHaveLength(1)
   })
 
-  it.each([['post', '/products'], ['put', '/products/p1']])('%s taxRate con más de 2 decimales → 400', async (method, url) => {
+  it.each([
+    ['post', '/products'],
+    ['put', '/products/p1'],
+  ])('%s taxRate con más de 2 decimales → 400', async (method, url) => {
     const res = await send(method, url, { ...(method === 'post' ? base : {}), taxRate: 19.123 })
     expect(res.status).toBe(400)
-    expect(res.body.errors).toEqual(expect.arrayContaining([{ field: 'taxRate', message: 'La tasa de IVA admite máximo 2 decimales' }]))
+    expect(res.body.errors).toEqual(
+      expect.arrayContaining([{ field: 'taxRate', message: 'La tasa de IVA admite máximo 2 decimales' }]),
+    )
   })
   it.each([[19], ['19'], [5.5], ['19.25'], [0]])('taxRate %s es válida', async (taxRate) => {
-    for (const [method, url] of [['post', '/products'], ['put', '/products/p1']]) {
+    for (const [method, url] of [
+      ['post', '/products'],
+      ['put', '/products/p1'],
+    ]) {
       const res = await send(method, url, { ...(method === 'post' ? base : {}), taxRate })
       expect((res.body.errors || []).filter((e) => e.field === 'taxRate')).toEqual([])
     }

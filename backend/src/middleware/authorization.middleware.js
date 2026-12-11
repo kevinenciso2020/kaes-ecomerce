@@ -1,5 +1,3 @@
-import jwt from 'jsonwebtoken'
-
 const PERMISSIONS = {
   USER_CREATE_ADMIN: 'user:create_admin',
   USER_DELETE_ADMIN: 'user:delete_admin',
@@ -83,15 +81,10 @@ export const authorize = (...requiredPermissions) => {
     const userRole = req.user.role
     const userPermissions = ROLE_PERMISSIONS[userRole] || []
 
-    const hasPermission = requiredPermissions.some(perm =>
-      userPermissions.includes(perm)
-    )
+    const hasPermission = requiredPermissions.some((perm) => userPermissions.includes(perm))
 
     if (!hasPermission) {
-      req.log?.warn(
-        { reqId: req.id, userId: req.user.id, userRole, requiredPermissions },
-        'authz.permission_denied'
-      )
+      req.log?.warn({ reqId: req.id, userId: req.user.id, userRole, requiredPermissions }, 'authz.permission_denied')
       return res.status(403).json({
         error: 'Sin permisos suficientes',
         required: requiredPermissions,
@@ -113,16 +106,13 @@ export const authorizeRole = (...allowedRoles) => {
     const userRole = req.user.role
     const userLevel = getRoleLevel(userRole)
 
-    const hasAccess = allowedRoles.some(role => {
+    const hasAccess = allowedRoles.some((role) => {
       const requiredLevel = getRoleLevel(role)
       return userLevel >= requiredLevel
     })
 
     if (!hasAccess) {
-      req.log?.warn(
-        { reqId: req.id, userId: req.user.id, userRole, allowedRoles },
-        'authz.role_denied'
-      )
+      req.log?.warn({ reqId: req.id, userId: req.user.id, userRole, allowedRoles }, 'authz.role_denied')
       return res.status(403).json({
         error: 'Rol insuficiente',
         required: allowedRoles,
@@ -136,10 +126,7 @@ export const authorizeRole = (...allowedRoles) => {
 
 export const canManageAdmins = (req, res, next) => {
   if (!req.user || req.user.role !== ROLES.SUPER_ADMIN) {
-    req.log?.warn(
-      { reqId: req.id, userId: req.user?.id, role: req.user?.role },
-      'authz.super_admin_required'
-    )
+    req.log?.warn({ reqId: req.id, userId: req.user?.id, role: req.user?.role }, 'authz.super_admin_required')
     return res.status(403).json({ error: 'Solo SUPER_ADMIN puede gestionar administradores' })
   }
   next()

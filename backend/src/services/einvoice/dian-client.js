@@ -27,7 +27,8 @@ const EXC_C14N = 'http://www.w3.org/2001/10/xml-exc-c14n#'
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /** Comprime un XML en un ZIP (un solo archivo) y lo devuelve en base64. */
-export const zipBase64 = (fileName, xml) => Buffer.from(zipSync({ [fileName]: strToU8(xml) }, { level: 6 })).toString('base64')
+export const zipBase64 = (fileName, xml) =>
+  Buffer.from(zipSync({ [fileName]: strToU8(xml) }, { level: 6 })).toString('base64')
 
 const excC14n = (xml, localName, namespaceURI, prefixList) => {
   const doc = new DOMParser().parseFromString(xml, 'text/xml')
@@ -81,7 +82,9 @@ export const buildSignedEnvelope = ({ action, bodyXml, endpoint, cert, now = new
     '</soap:Envelope>'
 
   const draft = envelope('', '')
-  const digest = createHash('sha256').update(excC14n(draft, 'To', NS.wsa, ['soap', 'wcf'])).digest('base64')
+  const digest = createHash('sha256')
+    .update(excC14n(draft, 'To', NS.wsa, ['soap', 'wcf']))
+    .digest('base64')
   const withDigest = envelope(digest, '')
   const canonicalSignedInfo = excC14n(withDigest, 'SignedInfo', NS.ds, ['wsa', 'soap', 'wcf'])
   const signatureValue = createSign('RSA-SHA256').update(canonicalSignedInfo).sign(cert.privateKey, 'base64')
@@ -189,7 +192,10 @@ export const createDianClient = ({ environment, cert, http = axios, timeoutMs = 
 
     /** Producción: envío síncrono. Devuelve la validación de la DIAN. */
     async sendBillSync(zipFileName, zipB64) {
-      const doc = await call('SendBillSync', `<wcf:SendBillSync><wcf:fileName>${esc(zipFileName)}</wcf:fileName><wcf:contentFile>${zipB64}</wcf:contentFile></wcf:SendBillSync>`)
+      const doc = await call(
+        'SendBillSync',
+        `<wcf:SendBillSync><wcf:fileName>${esc(zipFileName)}</wcf:fileName><wcf:contentFile>${zipB64}</wcf:contentFile></wcf:SendBillSync>`,
+      )
       return parseDianResponse(byLocalName(doc, 'SendBillSyncResult')[0] ?? doc)
     },
 
@@ -200,13 +206,18 @@ export const createDianClient = ({ environment, cert, http = axios, timeoutMs = 
         `<wcf:SendTestSetAsync><wcf:fileName>${esc(zipFileName)}</wcf:fileName><wcf:contentFile>${zipB64}</wcf:contentFile><wcf:testSetId>${esc(testSetId)}</wcf:testSetId></wcf:SendTestSetAsync>`,
       )
       const zipKey = textOf(doc, 'ZipKey')
-      const errors = byLocalName(doc, 'ErrorMessageList').flatMap((l) => byLocalName(l, 'ProcessedMessage').map((m) => m.textContent))
+      const errors = byLocalName(doc, 'ErrorMessageList').flatMap((l) =>
+        byLocalName(l, 'ProcessedMessage').map((m) => m.textContent),
+      )
       return { zipKey, errors }
     },
 
     /** Estado de un envío asíncrono (habilitación). */
     async getStatusZip(trackId) {
-      const doc = await call('GetStatusZip', `<wcf:GetStatusZip><wcf:trackId>${esc(trackId)}</wcf:trackId></wcf:GetStatusZip>`)
+      const doc = await call(
+        'GetStatusZip',
+        `<wcf:GetStatusZip><wcf:trackId>${esc(trackId)}</wcf:trackId></wcf:GetStatusZip>`,
+      )
       const responses = byLocalName(doc, 'DianResponse')
       return (responses.length ? responses : [doc]).map(parseDianResponse)
     },

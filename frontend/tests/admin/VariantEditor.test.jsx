@@ -47,7 +47,9 @@ describe('VariantEditor', () => {
 
   it('"Aplicar" pone el mismo stock en todas las variantes y muestra el total', () => {
     const onChange = vi.fn()
-    const { rerender } = render(<VariantEditor colors={[negro, blanco]} sizes={[S, M]} cells={{}} onChange={onChange} />)
+    const { rerender } = render(
+      <VariantEditor colors={[negro, blanco]} sizes={[S, M]} cells={{}} onChange={onChange} />,
+    )
     fireEvent.change(screen.getByPlaceholderText('ej. 10'), { target: { value: '5' } })
     fireEvent.click(screen.getByText('Aplicar'))
     const next = onChange.mock.calls.at(-1)[0]

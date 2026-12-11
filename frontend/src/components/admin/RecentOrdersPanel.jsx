@@ -2,34 +2,49 @@ import React, { useState, useEffect } from 'react'
 import { api } from '../../lib/api.js'
 
 const STATUS_LABELS = {
-  PENDING:    'Pendiente',
-  CONFIRMED:  'Confirmado',
+  PENDING: 'Pendiente',
+  CONFIRMED: 'Confirmado',
   PROCESSING: 'Procesando',
-  SHIPPED:    'Enviado',
-  DELIVERED:  'Entregado',
-  CANCELLED:  'Cancelado',
-  REFUNDED:   'Reembolsado',
+  SHIPPED: 'Enviado',
+  DELIVERED: 'Entregado',
+  CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
 }
 
 export default function RecentOrdersPanel() {
-  const [items, setItems]     = useState([])
+  const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError]     = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    api.admin.dashboard.recentOrders({ limit: 8 })
-      .then((res) => { if (!cancelled) { setItems(res.orders || []); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .recentOrders({ limit: 8 })
+      .then((res) => {
+        if (!cancelled) {
+          setItems(res.orders || [])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (
     <div className="panel">
       <div className="panel-header">
         <h3>Órdenes recientes</h3>
-        <a href="/admin/ordenes" className="panel-link">Ver todas →</a>
+        <a href="/admin/ordenes" className="panel-link">
+          Ver todas →
+        </a>
       </div>
       <div className="panel-body">
         {loading ? (

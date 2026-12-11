@@ -13,15 +13,30 @@ vi.mock('../../src/services/email.service.js', () => ({
 
 const { prisma } = await import('../../src/config/prisma.js')
 const { createOrder, createGuestOrder, quoteOrder } = await import('../../src/services/order.service.js')
-const { processPaymentUpdate, expireStaleOrders, purgeAbandonedOrders, PAY } = await import('../../src/services/payment.service.js')
+const { processPaymentUpdate, expireStaleOrders, purgeAbandonedOrders, PAY } =
+  await import('../../src/services/payment.service.js')
 const { updateOrderStatus } = await import('../../src/services/admin-orders.service.js')
 const { sendOrderConfirmation } = await import('../../src/services/email.service.js')
 const { reviewTransfer } = await import('../../src/services/bank-transfer.service.js')
 
 const TABLES = [
-  'payment_events', 'payments', 'order_status_logs', 'order_items', 'orders', 'cart_items',
-  'addresses', 'refresh_tokens', 'product_discounts', 'discounts', 'coupons',
-  'product_variants', 'product_images', 'product_available_sizes', 'products', 'categories', 'users',
+  'payment_events',
+  'payments',
+  'order_status_logs',
+  'order_items',
+  'orders',
+  'cart_items',
+  'addresses',
+  'refresh_tokens',
+  'product_discounts',
+  'discounts',
+  'coupons',
+  'product_variants',
+  'product_images',
+  'product_available_sizes',
+  'products',
+  'categories',
+  'users',
 ]
 
 beforeEach(async () => {
@@ -43,25 +58,43 @@ const makeUser = (data = {}) =>
 
 const makeProduct = async ({ price = 50000, stock = 10, variants } = {}) => {
   const category = await prisma.category.upsert({
-    where: { slug: 'camisetas' }, update: {}, create: { name: 'Camisetas', slug: 'camisetas' },
+    where: { slug: 'camisetas' },
+    update: {},
+    create: { name: 'Camisetas', slug: 'camisetas' },
   })
   return prisma.product.create({
     data: {
-      name: `Producto ${++seq}`, slug: `producto-${seq}`, description: '', price, basePrice: Math.round(price / 1.19), stock, categoryId: category.id,
+      name: `Producto ${++seq}`,
+      slug: `producto-${seq}`,
+      description: '',
+      price,
+      basePrice: Math.round(price / 1.19),
+      stock,
+      categoryId: category.id,
       variants: variants ? { create: variants } : undefined,
     },
     include: { variants: true },
   })
 }
 
-const address = { fullName: 'Ana Pérez', phone: '3001234567', street: 'Calle 1 # 2-3', departamento: 'Antioquia', municipio: 'Medellín' }
+const address = {
+  fullName: 'Ana Pérez',
+  phone: '3001234567',
+  street: 'Calle 1 # 2-3',
+  departamento: 'Antioquia',
+  municipio: 'Medellín',
+}
 
-const order = (user, items, extra = {}) =>
-  createOrder(user.id, { items, address, acceptTerms: true, ...extra })
+const order = (user, items, extra = {}) => createOrder(user.id, { items, address, acceptTerms: true, ...extra })
 
 const approve = (o, paymentId, amount = Number(o.total), extra = {}) =>
   processPaymentUpdate({
-    provider: 'WOMPI', orderId: o.id, providerPaymentId: paymentId, status: PAY.APPROVED, amount, ...extra,
+    provider: 'WOMPI',
+    orderId: o.id,
+    providerPaymentId: paymentId,
+    status: PAY.APPROVED,
+    amount,
+    ...extra,
   })
 
 const stockOf = async (productId) => (await prisma.product.findUnique({ where: { id: productId } })).stock
@@ -89,7 +122,10 @@ describe('Crear orden y aprobar pago (flujo completo)', () => {
     const result = await approve(created, 'tx-1')
     expect(result.outcome).toBe('CONFIRMED')
 
-    const fresh = await prisma.order.findUnique({ where: { id: created.id }, include: { payment: true, statusLogs: true } })
+    const fresh = await prisma.order.findUnique({
+      where: { id: created.id },
+      include: { payment: true, statusLogs: true },
+    })
     expect(fresh.status).toBe('CONFIRMED')
     expect(fresh.stockDeducted).toBe(true)
     expect(fresh.paidAt).toBeInstanceOf(Date)
@@ -154,7 +190,8 @@ describe('Carrera por el último producto', () => {
     const product = await makeProduct({ stock: 0, variants: [{ size: 'M', color: 'Negro', stock: 3 }] })
     const users = await Promise.all(Array.from({ length: 10 }, () => makeUser()))
     const orders = []
-    for (const u of users) orders.push(await order(u, [{ productId: product.id, size: 'M', color: 'Negro', quantity: 1 }]))
+    for (const u of users)
+      orders.push(await order(u, [{ productId: product.id, size: 'M', color: 'Negro', quantity: 1 }]))
 
     const results = await Promise.all(orders.map((o, i) => approve(o, `tx-${i}`)))
     expect(results.filter((r) => r.outcome === 'CONFIRMED')).toHaveLength(3)
@@ -165,7 +202,9 @@ describe('Carrera por el último producto', () => {
 
   it('la BD rechaza stock negativo aunque alguien lo intente directo (CHECK constraint)', async () => {
     const product = await makeProduct({ stock: 1 })
-    await expect(prisma.product.update({ where: { id: product.id }, data: { stock: { decrement: 2 } } })).rejects.toThrow()
+    await expect(
+      prisma.product.update({ where: { id: product.id }, data: { stock: { decrement: 2 } } }),
+    ).rejects.toThrow()
   })
 })
 
@@ -188,7 +227,13 @@ describe('Montos y estados', () => {
     const product = await makeProduct({ stock: 5 })
     const created = await order(user, [{ productId: product.id, quantity: 1 }])
     await approve(created, 'tx-1')
-    await processPaymentUpdate({ provider: 'WOMPI', orderId: created.id, providerPaymentId: 'tx-1', status: PAY.PENDING, amount: Number(created.total) })
+    await processPaymentUpdate({
+      provider: 'WOMPI',
+      orderId: created.id,
+      providerPaymentId: 'tx-1',
+      status: PAY.PENDING,
+      amount: Number(created.total),
+    })
 
     const fresh = await prisma.order.findUnique({ where: { id: created.id }, include: { payment: true } })
     expect(fresh.status).toBe('CONFIRMED')
@@ -201,7 +246,13 @@ describe('Montos y estados', () => {
     const product = await makeProduct({ stock: 5 })
     const created = await order(user, [{ productId: product.id, quantity: 1 }])
 
-    const declined = await processPaymentUpdate({ provider: 'WOMPI', orderId: created.id, providerPaymentId: 'tx-no', status: PAY.DECLINED, amount: Number(created.total) })
+    const declined = await processPaymentUpdate({
+      provider: 'WOMPI',
+      orderId: created.id,
+      providerPaymentId: 'tx-no',
+      status: PAY.DECLINED,
+      amount: Number(created.total),
+    })
     expect(declined.outcome).toBe('DECLINED')
     let fresh = await prisma.order.findUnique({ where: { id: created.id }, include: { payment: true } })
     expect(fresh.status).toBe('PENDING')
@@ -230,7 +281,10 @@ describe('Expiración y cancelación', () => {
     const user = await makeUser()
     const product = await makeProduct({ stock: 5 })
     const created = await order(user, [{ productId: product.id, quantity: 1 }])
-    await prisma.order.update({ where: { id: created.id }, data: { createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000) } })
+    await prisma.order.update({
+      where: { id: created.id },
+      data: { createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000) },
+    })
 
     expect(await expireStaleOrders()).toBe(1)
     expect((await prisma.order.findUnique({ where: { id: created.id } })).status).toBe('CANCELLED')
@@ -276,7 +330,11 @@ describe('Cálculo del pedido (servidor)', () => {
   it('usa el precio de la variante, el mejor descuento vigente y el envío configurado', async () => {
     process.env.SHIPPING_FLAT_RATE = '12000'
     process.env.FREE_SHIPPING_FROM = '200000'
-    const product = await makeProduct({ price: 50000, stock: 0, variants: [{ size: 'L', color: 'Azul', stock: 4, price: 60000 }] })
+    const product = await makeProduct({
+      price: 50000,
+      stock: 0,
+      variants: [{ size: 'L', color: 'Azul', stock: 4, price: 60000 }],
+    })
     const discount = await prisma.discount.create({ data: { name: 'Temporada', type: 'PERCENTAGE', value: 20 } })
     await prisma.productDiscount.create({ data: { productId: product.id, discountId: discount.id } })
 
@@ -293,30 +351,43 @@ describe('Cálculo del pedido (servidor)', () => {
 
   it('exige elegir variante válida cuando el producto tiene variantes', async () => {
     const product = await makeProduct({ variants: [{ size: 'S', color: 'Rojo', stock: 2 }] })
-    await expect(quoteOrder({ items: [{ productId: product.id, quantity: 1 }] }))
-      .rejects.toMatchObject({ status: 400, code: 'VARIANT_REQUIRED' })
+    await expect(quoteOrder({ items: [{ productId: product.id, quantity: 1 }] })).rejects.toMatchObject({
+      status: 400,
+      code: 'VARIANT_REQUIRED',
+    })
   })
 
   it('rechaza pedir más de lo disponible y cupones inválidos al crear la orden', async () => {
     const user = await makeUser()
     const product = await makeProduct({ stock: 1 })
-    await expect(order(user, [{ productId: product.id, quantity: 2 }])).rejects.toMatchObject({ status: 409, code: 'INSUFFICIENT_STOCK' })
-    await expect(order(user, [{ productId: product.id, quantity: 1 }], { couponCode: 'NOEXISTE' })).rejects.toMatchObject({ status: 400, code: 'INVALID_COUPON' })
+    await expect(order(user, [{ productId: product.id, quantity: 2 }])).rejects.toMatchObject({
+      status: 409,
+      code: 'INSUFFICIENT_STOCK',
+    })
+    await expect(
+      order(user, [{ productId: product.id, quantity: 1 }], { couponCode: 'NOEXISTE' }),
+    ).rejects.toMatchObject({ status: 400, code: 'INVALID_COUPON' })
   })
 
   it('no permite usar la dirección de otro usuario (IDOR)', async () => {
     const [u1, u2] = await Promise.all([makeUser(), makeUser()])
     const product = await makeProduct({ stock: 3 })
     const foreign = await prisma.address.create({ data: { userId: u2.id, street: 'x', city: 'y', department: 'z' } })
-    await expect(createOrder(u1.id, { items: [{ productId: product.id, quantity: 1 }], shippingAddressId: foreign.id, acceptTerms: true }))
-      .rejects.toMatchObject({ status: 400 })
+    await expect(
+      createOrder(u1.id, {
+        items: [{ productId: product.id, quantity: 1 }],
+        shippingAddressId: foreign.id,
+        acceptTerms: true,
+      }),
+    ).rejects.toMatchObject({ status: 400 })
   })
 
   it('exige aceptar términos y tratamiento de datos', async () => {
     const user = await makeUser()
     const product = await makeProduct({ stock: 3 })
-    await expect(createOrder(user.id, { items: [{ productId: product.id, quantity: 1 }], address }))
-      .rejects.toMatchObject({ status: 400, code: 'TERMS_REQUIRED' })
+    await expect(
+      createOrder(user.id, { items: [{ productId: product.id, quantity: 1 }], address }),
+    ).rejects.toMatchObject({ status: 400, code: 'TERMS_REQUIRED' })
   })
 })
 
@@ -330,8 +401,12 @@ describe('Transferencia manual', () => {
       data: { paymentProvider: 'BANK_TRANSFER', paymentProofPublicId: publicId, paymentProofAt: new Date() },
     })
     await processPaymentUpdate({
-      provider: 'BANK_TRANSFER', orderId: o.id, providerPaymentId: `proof:${publicId}`,
-      status: PAY.PENDING, amount: Number(o.total), source: 'transfer_proof',
+      provider: 'BANK_TRANSFER',
+      orderId: o.id,
+      providerPaymentId: `proof:${publicId}`,
+      status: PAY.PENDING,
+      amount: Number(o.total),
+      source: 'transfer_proof',
     })
   }
 
@@ -348,7 +423,10 @@ describe('Transferencia manual', () => {
     ])
     expect([a.outcome, b.outcome].sort()).toEqual(['CONFIRMED', 'DUPLICATE'])
 
-    const fresh = await prisma.order.findUnique({ where: { id: created.id }, include: { payment: true, statusLogs: true } })
+    const fresh = await prisma.order.findUnique({
+      where: { id: created.id },
+      include: { payment: true, statusLogs: true },
+    })
     expect(fresh.status).toBe('CONFIRMED')
     expect(fresh.paymentProvider).toBe('BANK_TRANSFER')
     expect(fresh.payment.status).toBe('COMPLETED')
@@ -398,7 +476,10 @@ describe('Transferencia manual', () => {
 
     expect(await expireStaleOrders()).toBe(0) // rechazo reciente
 
-    await prisma.order.update({ where: { id: created.id }, data: { transferReviewedAt: new Date(Date.now() - 3 * HOURS) } })
+    await prisma.order.update({
+      where: { id: created.id },
+      data: { transferReviewedAt: new Date(Date.now() - 3 * HOURS) },
+    })
     expect(await expireStaleOrders()).toBe(1)
   })
 
@@ -420,8 +501,11 @@ describe('Transferencia manual', () => {
 describe('Compra como invitado', () => {
   const guestOrder = (items, extra = {}) =>
     createGuestOrder({
-      items, address, acceptTerms: true,
-      contact: { email: 'Invitado@Correo.com', name: 'Ana Pérez', phone: '3001234567' }, ...extra,
+      items,
+      address,
+      acceptTerms: true,
+      contact: { email: 'Invitado@Correo.com', name: 'Ana Pérez', phone: '3001234567' },
+      ...extra,
     })
 
   it('crea la orden SIN usuario ni dirección y el pago aprobado confirma y descuenta stock', async () => {
@@ -455,7 +539,9 @@ describe('Limpieza de pedidos abandonados (30 días)', () => {
   const DAY = 24 * 60 * 60 * 1000
   const abandonedGuest = async (product, ageDays) => {
     const { order: o } = await createGuestOrder({
-      items: [{ productId: product.id, quantity: 1 }], address, acceptTerms: true,
+      items: [{ productId: product.id, quantity: 1 }],
+      address,
+      acceptTerms: true,
       contact: { email: 'a@b.co', name: 'Ana', phone: '3001234567' },
     })
     await prisma.order.update({ where: { id: o.id }, data: { createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000) } })
@@ -478,11 +564,11 @@ describe('Limpieza de pedidos abandonados (30 días)', () => {
 
   it('conserva lo reciente, lo pagado, lo revisado y lo cancelado por un admin', async () => {
     const product = await makeProduct({ stock: 20 })
-    const recent = await abandonedGuest(product, 10)               // < 30 días
-    const paid = await abandonedGuest(product, 40)                 // pago aprobado tardío → CONFIRMED
+    const recent = await abandonedGuest(product, 10) // < 30 días
+    const paid = await abandonedGuest(product, 40) // pago aprobado tardío → CONFIRMED
     await approve(paid, 'tx-late-paid')
     await prisma.order.update({ where: { id: paid.id }, data: { updatedAt: new Date(Date.now() - 40 * DAY) } })
-    const proof = await abandonedGuest(product, 40)                // subió comprobante
+    const proof = await abandonedGuest(product, 40) // subió comprobante
     await prisma.order.update({ where: { id: proof.id }, data: { paymentProofPublicId: 'proof-1' } })
     const user = await makeUser()
     const byAdmin = await order(user, [{ productId: product.id, quantity: 1 }])

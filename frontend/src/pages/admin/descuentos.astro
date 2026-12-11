@@ -4,21 +4,26 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
 <ShopLayout title="Admin - Descuentos">
   <div class="admin-page container" id="admin-content" style="display:none">
-
     <div class="admin-header">
       <h1 class="admin-title">Descuentos</h1>
       <p class="admin-sub">Gestiona descuentos y cupones</p>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="coupons">Cupones</button>
-      <button class="tab-btn" data-tab="discounts">Descuentos</button>
+      <button class="tab-btn active" data-tab="coupons">
+        Cupones
+      </button>
+      <button class="tab-btn" data-tab="discounts">
+        Descuentos
+      </button>
     </div>
 
     <div class="tab-content" id="coupons-tab">
       <div class="section-header">
         <h2>Cupones</h2>
-        <button class="btn btn-primary" id="add-coupon-btn">+ Nuevo cupón</button>
+        <button class="btn btn-primary" id="add-coupon-btn">
+          + Nuevo cupón
+        </button>
       </div>
       <div class="items-table-wrap">
         <table class="items-table">
@@ -34,7 +39,11 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
             </tr>
           </thead>
           <tbody id="coupons-tbody">
-            <tr><td colspan="7" class="loading">Cargando...</td></tr>
+            <tr>
+              <td colspan="7" class="loading">
+                Cargando...
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -43,7 +52,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     <div class="tab-content" id="discounts-tab" style="display:none">
       <div class="section-header">
         <h2>Descuentos por producto</h2>
-        <button class="btn btn-primary" id="add-discount-btn">+ Nuevo descuento</button>
+        <button class="btn btn-primary" id="add-discount-btn">
+          + Nuevo descuento
+        </button>
       </div>
       <div class="items-table-wrap">
         <table class="items-table">
@@ -59,24 +70,31 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
             </tr>
           </thead>
           <tbody id="discounts-tbody">
-            <tr><td colspan="7" class="loading">Cargando...</td></tr>
+            <tr>
+              <td colspan="7" class="loading">
+                Cargando...
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
     </div>
-
   </div>
 
   <div id="no-access" style="display:none" class="no-access">
     <p>No tienes permisos para ver esta página</p>
-    <a href="/" class="btn btn-primary">Volver al inicio</a>
+    <a href="/" class="btn btn-primary">
+      Volver al inicio
+    </a>
   </div>
 
   <div id="coupon-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="coupon-modal-title">Nuevo cupón</h2>
-        <button class="modal-close" id="close-coupon-modal">&times;</button>
+        <button class="modal-close" id="close-coupon-modal">
+          &times;
+        </button>
       </div>
       <form id="coupon-form" class="admin-form">
         <input type="hidden" id="coupon-id" />
@@ -107,8 +125,18 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </div>
           <div class="form-group">
             <label class="form-label">Usos máximos</label>
-            <input type="number" id="coupon-max" class="form-input" min="1" max="1000000" step="1" placeholder="Vacío = ilimitado" />
-            <small style="color:#666;">Total de veces que se puede usar entre todos los clientes. Déjalo vacío para no limitar.</small>
+            <input
+              type="number"
+              id="coupon-max"
+              class="form-input"
+              min="1"
+              max="1000000"
+              step="1"
+              placeholder="Vacío = ilimitado"
+            />
+            <small style="color:#666;">
+              Total de veces que se puede usar entre todos los clientes. Déjalo vacío para no limitar.
+            </small>
           </div>
         </div>
 
@@ -123,14 +151,27 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </div>
         </div>
 
-        <label class="coupon-first" style="display:flex;gap:.5rem;align-items:flex-start;margin:.25rem 0 1rem;font-size:.9rem;cursor:pointer;">
+        <label
+          class="coupon-first"
+          style="display:flex;gap:.5rem;align-items:flex-start;margin:.25rem 0 1rem;font-size:.9rem;cursor:pointer;"
+        >
           <input type="checkbox" id="coupon-first" style="margin-top:.2rem;" />
-          <span><strong>Solo primera compra</strong><br /><small style="color:#666;">Vale una sola vez por cuenta o correo, y solo si nunca ha comprado en la tienda.</small></span>
+          <span>
+            <strong>Solo primera compra</strong>
+            <br />
+            <small style="color:#666;">
+              Vale una sola vez por cuenta o correo, y solo si nunca ha comprado en la tienda.
+            </small>
+          </span>
         </label>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" id="cancel-coupon-btn">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button type="button" class="btn btn-secondary" id="cancel-coupon-btn">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Guardar
+          </button>
         </div>
       </form>
     </div>
@@ -140,7 +181,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="discount-modal-title">Nuevo descuento</h2>
-        <button class="modal-close" id="close-discount-modal">&times;</button>
+        <button class="modal-close" id="close-discount-modal">
+          &times;
+        </button>
       </div>
       <form id="discount-form" class="admin-form">
         <input type="hidden" id="discount-id" />
@@ -192,8 +235,12 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" id="cancel-discount-btn">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button type="button" class="btn btn-secondary" id="cancel-discount-btn">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Guardar
+          </button>
         </div>
       </form>
     </div>
@@ -202,7 +249,6 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
 <script>
   import { api, bootstrapAuth } from '../../lib/api.js'
-  import { currentUser } from '../../stores/auth.store.js'
   import { escapeHtml } from '../../lib/sanitize.js'
   import { toColombiaDateInput, formatColombiaDate } from '../../lib/dates.js'
 
@@ -228,7 +274,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       const [couponsData, discountsData, productsData] = await Promise.all([
         api.admin.coupons(),
         api.admin.discounts(),
-        api.admin.products({ limit: 100 })
+        api.admin.products({ limit: 100 }),
       ])
       coupons = couponsData
       discounts = discountsData
@@ -248,7 +294,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       return
     }
 
-    tbody.innerHTML = coupons.map(c => `
+    tbody.innerHTML = coupons
+      .map(
+        (c) => `
       <tr>
         <td><code class="coupon-code">${escapeHtml(c.code)}</code>${c.firstPurchaseOnly ? '<br><small>1.ª compra</small>' : ''}</td>
         <td>${c.type === 'PERCENTAGE' ? '%' : '$'}</td>
@@ -260,9 +308,11 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           <button class="btn-icon edit-coupon-btn" data-id="${c.id}" title="Editar">✏️</button>
         </td>
       </tr>
-    `).join('')
+    `,
+      )
+      .join('')
 
-    document.querySelectorAll('.edit-coupon-btn').forEach(btn => {
+    document.querySelectorAll('.edit-coupon-btn').forEach((btn) => {
       btn.addEventListener('click', () => openEditCouponModal(btn.getAttribute('data-id')!))
     })
   }
@@ -274,9 +324,10 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       return
     }
 
-    tbody.innerHTML = discounts.map(d => {
-      const productNames = d.products?.map((p: any) => escapeHtml(p.product?.name)).join(', ') || '—'
-      return `
+    tbody.innerHTML = discounts
+      .map((d) => {
+        const productNames = d.products?.map((p: any) => escapeHtml(p.product?.name)).join(', ') || '—'
+        return `
         <tr>
           <td>${escapeHtml(d.name)}</td>
           <td>${d.type === 'PERCENTAGE' ? '%' : '$'}</td>
@@ -293,12 +344,13 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </td>
         </tr>
       `
-    }).join('')
+      })
+      .join('')
 
-    document.querySelectorAll('.edit-discount-btn').forEach(btn => {
+    document.querySelectorAll('.edit-discount-btn').forEach((btn) => {
       btn.addEventListener('click', () => openEditDiscountModal(btn.getAttribute('data-id')!))
     })
-    document.querySelectorAll('.delete-discount-btn').forEach(btn => {
+    document.querySelectorAll('.delete-discount-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('¿Eliminar este descuento? Los productos volverán a su precio normal.')) return
         try {
@@ -313,31 +365,43 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
   function populateProductSelect() {
     const sel = document.getElementById('discount-products') as HTMLSelectElement
-    sel.innerHTML = products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
+    sel.innerHTML = products.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
   }
 
   function setupEventListeners() {
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')!))
     })
 
     document.getElementById('add-coupon-btn')!.addEventListener('click', openCouponModal)
     document.getElementById('add-discount-btn')!.addEventListener('click', openDiscountModal)
 
-    document.getElementById('close-coupon-modal')!.addEventListener('click', () => document.getElementById('coupon-modal')!.style.display = 'none')
-    document.getElementById('cancel-coupon-btn')!.addEventListener('click', () => document.getElementById('coupon-modal')!.style.display = 'none')
-    document.getElementById('coupon-modal')!.addEventListener('click', (e) => { if (e.target === e.currentTarget) (e.target as HTMLElement).style.display = 'none' })
+    document
+      .getElementById('close-coupon-modal')!
+      .addEventListener('click', () => (document.getElementById('coupon-modal')!.style.display = 'none'))
+    document
+      .getElementById('cancel-coupon-btn')!
+      .addEventListener('click', () => (document.getElementById('coupon-modal')!.style.display = 'none'))
+    document.getElementById('coupon-modal')!.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) (e.target as HTMLElement).style.display = 'none'
+    })
 
-    document.getElementById('close-discount-modal')!.addEventListener('click', () => document.getElementById('discount-modal')!.style.display = 'none')
-    document.getElementById('cancel-discount-btn')!.addEventListener('click', () => document.getElementById('discount-modal')!.style.display = 'none')
-    document.getElementById('discount-modal')!.addEventListener('click', (e) => { if (e.target === e.currentTarget) (e.target as HTMLElement).style.display = 'none' })
+    document
+      .getElementById('close-discount-modal')!
+      .addEventListener('click', () => (document.getElementById('discount-modal')!.style.display = 'none'))
+    document
+      .getElementById('cancel-discount-btn')!
+      .addEventListener('click', () => (document.getElementById('discount-modal')!.style.display = 'none'))
+    document.getElementById('discount-modal')!.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) (e.target as HTMLElement).style.display = 'none'
+    })
 
     document.getElementById('coupon-form')!.addEventListener('submit', handleCouponSubmit)
     document.getElementById('discount-form')!.addEventListener('submit', handleDiscountSubmit)
   }
 
   function switchTab(tab: string) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'))
+    document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.remove('active'))
     document.querySelector(`.tab-btn[data-tab="${tab}"]`)!.classList.add('active')
 
     document.getElementById('coupons-tab')!.style.display = tab === 'coupons' ? 'block' : 'none'
@@ -352,7 +416,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   }
 
   function openEditCouponModal(id: string) {
-    const c = coupons.find(x => x.id === id)
+    const c = coupons.find((x) => x.id === id)
     if (!c) return
 
     document.getElementById('coupon-modal-title')!.textContent = 'Editar cupón'
@@ -377,7 +441,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   }
 
   function openEditDiscountModal(id: string) {
-    const d = discounts.find(x => x.id === id)
+    const d = discounts.find((x) => x.id === id)
     if (!d) return
 
     document.getElementById('discount-modal-title')!.textContent = 'Editar descuento'
@@ -391,7 +455,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
     const sel = document.getElementById('discount-products') as HTMLSelectElement
     const productIds = d.products?.map((p: any) => p.productId) || []
-    Array.from(sel.options).forEach(opt => { opt.selected = productIds.includes(opt.value) })
+    Array.from(sel.options).forEach((opt) => {
+      opt.selected = productIds.includes(opt.value)
+    })
 
     document.getElementById('discount-modal')!.style.display = 'flex'
   }
@@ -432,7 +498,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       startsAt: (document.getElementById('discount-start') as HTMLInputElement).value || null,
       endsAt: (document.getElementById('discount-end') as HTMLInputElement).value || null,
       isActive: (document.getElementById('discount-active') as HTMLSelectElement).value === 'true',
-      productIds: Array.from((document.getElementById('discount-products') as HTMLSelectElement).selectedOptions).map(o => o.value),
+      productIds: Array.from((document.getElementById('discount-products') as HTMLSelectElement).selectedOptions).map(
+        (o) => o.value,
+      ),
     }
 
     try {
@@ -447,71 +515,234 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 </script>
 
 <style>
-  .admin-page { padding-top: calc(60px + 2rem); padding-bottom: 4rem; }
+  .admin-page {
+    padding-top: calc(60px + 2rem);
+    padding-bottom: 4rem;
+  }
 
-  .admin-header { margin-bottom: 2rem; }
+  .admin-header {
+    margin-bottom: 2rem;
+  }
 
-  .admin-title { font-family: var(--font-serif); font-size: 2rem; font-weight: 600; color: var(--color-black); }
+  .admin-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--color-black);
+  }
 
-  .admin-sub { font-size: 0.875rem; color: var(--color-gray-400); margin-top: 0.25rem; }
+  .admin-sub {
+    font-size: 0.875rem;
+    color: var(--color-gray-400);
+    margin-top: 0.25rem;
+  }
 
-  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-gray-200); }
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+  }
 
-  .tab-btn { padding: 0.75rem 1.5rem; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--color-gray-500); }
+  .tab-btn {
+    padding: 0.75rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-gray-500);
+  }
 
-  .tab-btn.active { color: var(--color-black); border-bottom-color: var(--color-black); }
+  .tab-btn.active {
+    color: var(--color-black);
+    border-bottom-color: var(--color-black);
+  }
 
-  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
 
-  .section-header h2 { font-size: 1.125rem; font-weight: 600; }
+  .section-header h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
 
-  .items-table-wrap { background: var(--color-white); border: 1px solid var(--color-gray-200); border-radius: 8px; overflow-x: auto; margin-bottom: 2rem; }
+  .items-table-wrap {
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: 8px;
+    overflow-x: auto;
+    margin-bottom: 2rem;
+  }
 
-  .items-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
 
-  .items-table th { text-align: left; padding: 1rem; background: var(--color-gray-50); font-weight: 600; color: var(--color-gray-500); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .items-table th {
+    text-align: left;
+    padding: 1rem;
+    background: var(--color-gray-50);
+    font-weight: 600;
+    color: var(--color-gray-500);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
 
-  .items-table td { padding: 1rem; border-top: 1px solid var(--color-gray-100); }
+  .items-table td {
+    padding: 1rem;
+    border-top: 1px solid var(--color-gray-100);
+  }
 
-  .coupon-code { background: var(--color-gray-100); padding: 0.25rem 0.5rem; border-radius: 4px; font-family: monospace; }
+  .coupon-code {
+    background: var(--color-gray-100);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-family: monospace;
+  }
 
-  .status-badge { display: inline-block; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+  .status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
 
-  .status-badge.active { background: #dcfce7; color: #166534; }
+  .status-badge.active {
+    background: #dcfce7;
+    color: #166534;
+  }
 
-  .status-badge.inactive { background: #fee2e2; color: #991b1b; }
+  .status-badge.inactive {
+    background: #fee2e2;
+    color: #991b1b;
+  }
 
-  .btn-icon { background: none; border: none; cursor: pointer; padding: 0.25rem; font-size: 1rem; }
+  .btn-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    font-size: 1rem;
+  }
 
-  .loading, .empty { text-align: center; padding: 2rem; color: var(--color-gray-400); }
+  .loading,
+  .empty {
+    text-align: center;
+    padding: 2rem;
+    color: var(--color-gray-400);
+  }
 
-  .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
 
-  .modal-content { background: var(--color-white); border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  .modal-content {
+    background: var(--color-white);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
 
-  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid var(--color-gray-200); }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--color-gray-200);
+  }
 
-  .modal-header h2 { font-size: 1.25rem; font-weight: 600; }
+  .modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
 
-  .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
 
-  .admin-form { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .admin-form {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
 
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
 
-  .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
 
-  .form-label { font-size: 0.875rem; font-weight: 500; }
+  .form-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
 
-  .form-input { padding: 0.625rem 1rem; border: 1px solid var(--color-gray-200); border-radius: 8px; font-size: 0.875rem; }
+  .form-input {
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 8px;
+    font-size: 0.875rem;
+  }
 
-  .form-input:focus { outline: none; border-color: var(--color-black); }
+  .form-input:focus {
+    outline: none;
+    border-color: var(--color-black);
+  }
 
-  .form-input[multiple] { height: auto; }
+  .form-input[multiple] {
+    height: auto;
+  }
 
-  .form-group small { font-size: 0.75rem; color: var(--color-gray-400); }
+  .form-group small {
+    font-size: 0.75rem;
+    color: var(--color-gray-400);
+  }
 
-  .form-actions { display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1rem; }
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
+  }
 
-  .no-access { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; color: var(--color-gray-400); }
+  .no-access {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--color-gray-400);
+  }
 </style>

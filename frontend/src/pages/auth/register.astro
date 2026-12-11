@@ -5,7 +5,6 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 <ShopLayout title="Crear cuenta">
   <div class="auth-page">
     <div class="auth-card">
-
       <div id="state-form" class="auth-state">
         <div class="auth-header">
           <h1 class="auth-title">Crear cuenta</h1>
@@ -16,18 +15,16 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
         <div class="auth-form">
           <div class="form-group">
-            <label class="form-label" for="name">Nombre completo</label>
-            <input
-              type="text"
-              id="name"
-              class="form-input"
-              placeholder="Tu nombre"
-              autocomplete="name"
-            />
+            <label class="form-label" for="name">
+              Nombre completo
+            </label>
+            <input type="text" id="name" class="form-input" placeholder="Tu nombre" autocomplete="name" />
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="email">Correo electrónico</label>
+            <label class="form-label" for="email">
+              Correo electrónico
+            </label>
             <input
               type="email"
               id="email"
@@ -39,7 +36,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="password">Contraseña</label>
+            <label class="form-label" for="password">
+              Contraseña
+            </label>
             <input
               type="password"
               id="password"
@@ -50,7 +49,9 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="confirm-password">Confirmar contraseña</label>
+            <label class="form-label" for="confirm-password">
+              Confirmar contraseña
+            </label>
             <input
               type="password"
               id="confirm-password"
@@ -64,9 +65,14 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
             <input type="checkbox" id="accept-privacy" />
             <span>
               Autorizo el tratamiento de mis datos personales conforme a la
-              <a href="/legal/politica-de-privacidad" target="_blank" rel="noopener">Política de tratamiento de datos</a>
+              <a href="/legal/politica-de-privacidad" target="_blank" rel="noopener">
+                Política de tratamiento de datos
+              </a>
               (Ley 1581 de 2012) y acepto los
-              <a href="/legal/terminos-y-condiciones" target="_blank" rel="noopener">Términos y condiciones</a>.
+              <a href="/legal/terminos-y-condiciones" target="_blank" rel="noopener">
+                Términos y condiciones
+              </a>
+              .
             </span>
           </label>
 
@@ -76,12 +82,16 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
         </div>
 
         <div class="auth-footer">
-          <p>¿Ya tienes cuenta? <a href="/auth/login">Inicia sesión</a></p>
+          <p>
+            ¿Ya tienes cuenta? <a href="/auth/login">Inicia sesión</a>
+          </p>
         </div>
       </div>
 
       <div id="state-sent" class="auth-state" hidden>
-        <div class="state-icon state-icon-success" aria-hidden="true">✓</div>
+        <div class="state-icon state-icon-success" aria-hidden="true">
+          ✓
+        </div>
         <h1 class="auth-title">¡Revisa tu correo!</h1>
         <p class="auth-subtitle">
           Te enviamos un enlace de verificación a <strong id="sent-email"></strong>.
@@ -94,14 +104,17 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
           <p class="resend-label">¿No te llegó?</p>
           <div class="resend-row">
             <input type="email" id="resend-email" class="form-input" autocomplete="email" />
-            <button type="button" id="resend-btn" class="btn btn-outline">Reenviar</button>
+            <button type="button" id="resend-btn" class="btn btn-outline">
+              Reenviar
+            </button>
           </div>
           <div id="resend-message" class="resend-message" hidden></div>
         </div>
 
-        <a href="/auth/login" class="auth-link">Ya verifiqué mi correo, iniciar sesión</a>
+        <a href="/auth/login" class="auth-link">
+          Ya verifiqué mi correo, iniciar sesión
+        </a>
       </div>
-
     </div>
   </div>
 </ShopLayout>
@@ -112,17 +125,17 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
   const formState = document.getElementById('state-form')
   const sentState = document.getElementById('state-sent')
 
-  const nameInput     = document.getElementById('name')
-  const emailInput    = document.getElementById('email')
+  const nameInput = document.getElementById('name')
+  const emailInput = document.getElementById('email')
   const passwordInput = document.getElementById('password')
-  const confirmInput  = document.getElementById('confirm-password')
-  const registerBtn   = document.getElementById('register-btn')
-  const errorDiv      = document.getElementById('auth-error')
+  const confirmInput = document.getElementById('confirm-password')
+  const registerBtn = document.getElementById('register-btn')
+  const errorDiv = document.getElementById('auth-error')
 
-  const sentEmailEl   = document.getElementById('sent-email')
-  const resendInput   = document.getElementById('resend-email')
-  const resendBtn     = document.getElementById('resend-btn')
-  const resendMsg     = document.getElementById('resend-message')
+  const sentEmailEl = document.getElementById('sent-email')
+  const resendInput = document.getElementById('resend-email')
+  const resendBtn = document.getElementById('resend-btn')
+  const resendMsg = document.getElementById('resend-message')
 
   const showError = (msg) => {
     if (!errorDiv) return
@@ -132,7 +145,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
   const setLoading = (loading) => {
     if (!registerBtn) return
-    registerBtn.disabled    = loading
+    registerBtn.disabled = loading
     registerBtn.textContent = loading ? 'Creando cuenta...' : 'Crear cuenta'
   }
 
@@ -140,10 +153,10 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     if (!errorDiv) return
     errorDiv.hidden = true
 
-    const name     = nameInput.value.trim()
-    const email    = emailInput.value.trim()
+    const name = nameInput.value.trim()
+    const email = emailInput.value.trim()
     const password = passwordInput.value
-    const confirm  = confirmInput.value
+    const confirm = confirmInput.value
 
     if (!name || !email || !password) {
       showError('Por favor completa todos los campos')
@@ -197,7 +210,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
       return
     }
 
-    resendBtn.disabled    = true
+    resendBtn.disabled = true
     resendBtn.textContent = 'Enviando...'
 
     try {
@@ -214,7 +227,7 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
         resendMsg.className = 'resend-message error'
       }
     } finally {
-      resendBtn.disabled    = false
+      resendBtn.disabled = false
       resendBtn.textContent = 'Reenviar'
     }
   })
@@ -222,22 +235,22 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
 
 <style>
   .auth-page {
-    min-height:      100dvh;
-    display:         flex;
-    align-items:     center;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    padding:         calc(var(--header-height) + 1rem) 1rem 2rem;
-    background:      var(--color-gray-50);
+    padding: calc(var(--header-height) + 1rem) 1rem 2rem;
+    background: var(--color-gray-50);
   }
 
   .auth-card {
-    width:         100%;
-    max-width:     480px;
-    background:    var(--color-white);
+    width: 100%;
+    max-width: 480px;
+    background: var(--color-white);
     border-radius: var(--radius-lg);
-    border:        1.5px solid var(--color-gray-200);
-    padding:       1.5rem;
-    box-shadow:    var(--shadow-sm);
+    border: 1.5px solid var(--color-gray-200);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
   }
 
   .auth-state {
@@ -246,117 +259,169 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     gap: 0.85rem;
   }
 
-  .auth-header { text-align: center; margin-bottom: 1.5rem; }
+  .auth-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
 
   .auth-title {
-    font-family:   var(--font-serif);
-    font-size:     1.6rem;
-    font-weight:   600;
-    color:         var(--color-black);
-    margin:        0;
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--color-black);
+    margin: 0;
   }
 
   .auth-title.text-center,
-  .auth-state:not(#state-form) .auth-title { text-align: center; }
+  .auth-state:not(#state-form) .auth-title {
+    text-align: center;
+  }
 
   .auth-subtitle {
-    font-size:   0.9rem;
-    color:       var(--color-gray-500);
-    margin:      0;
-    text-align:  center;
+    font-size: 0.9rem;
+    color: var(--color-gray-500);
+    margin: 0;
+    text-align: center;
   }
 
   .auth-hint {
-    font-size:   0.85rem;
-    color:       var(--color-gray-600);
-    text-align:  center;
-    margin:      0;
+    font-size: 0.85rem;
+    color: var(--color-gray-600);
+    text-align: center;
+    margin: 0;
   }
 
   .state-icon {
-    width:           56px;
-    height:          56px;
-    border-radius:   50%;
-    display:         flex;
-    align-items:     center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    font-size:       1.6rem;
-    font-weight:     700;
-    margin:          0 auto 0.25rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 auto 0.25rem;
   }
-  .state-icon-success { background: #dcfce7; color: #166534; }
+  .state-icon-success {
+    background: #dcfce7;
+    color: #166534;
+  }
 
   .auth-error {
-    background:    #fee2e2;
-    color:         #991b1b;
-    padding:       0.75rem 1rem;
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 0.75rem 1rem;
     border-radius: var(--radius-md);
-    font-size:     0.875rem;
+    font-size: 0.875rem;
     margin-bottom: 0.85rem;
   }
 
-  .auth-form { display: flex; flex-direction: column; gap: 0.85rem; }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
 
-  .form-input { font-size: 16px; }
-  .consent-row { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.8rem; color: var(--color-gray-600); margin: 0.25rem 0 1rem; line-height: 1.45; cursor: pointer; }
-  .consent-row input { margin-top: 0.2rem; width: 18px; height: 18px; flex-shrink: 0; }
-  .consent-row a { text-decoration: underline; }
+  .form-input {
+    font-size: 16px;
+  }
+  .consent-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.8rem;
+    color: var(--color-gray-600);
+    margin: 0.25rem 0 1rem;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .consent-row input {
+    margin-top: 0.2rem;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .consent-row a {
+    text-decoration: underline;
+  }
 
-  .btn-full { width: 100%; padding: 0.85rem 1.5rem; }
+  .btn-full {
+    width: 100%;
+    padding: 0.85rem 1.5rem;
+  }
 
   .auth-footer {
     text-align: center;
     margin-top: 1.25rem;
-    font-size:  0.875rem;
-    color:      var(--color-gray-600);
+    font-size: 0.875rem;
+    color: var(--color-gray-600);
   }
-  .auth-footer a { color: var(--color-black); font-weight: 500; }
-  .auth-footer a:hover { text-decoration: underline; }
+  .auth-footer a {
+    color: var(--color-black);
+    font-weight: 500;
+  }
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
 
   .resend-block {
-    margin-top:    0.5rem;
-    padding:       1rem;
-    background:    var(--color-gray-50);
-    border:        1px solid var(--color-gray-200);
+    margin-top: 0.5rem;
+    padding: 1rem;
+    background: var(--color-gray-50);
+    border: 1px solid var(--color-gray-200);
     border-radius: var(--radius-md);
   }
 
   .resend-label {
-    font-size:   0.85rem;
-    color:       var(--color-gray-700);
-    margin:      0 0 0.6rem 0;
+    font-size: 0.85rem;
+    color: var(--color-gray-700);
+    margin: 0 0 0.6rem 0;
   }
 
   .resend-row {
     display: flex;
-    gap:     0.5rem;
+    gap: 0.5rem;
   }
 
-  .resend-row .form-input { flex: 1; }
+  .resend-row .form-input {
+    flex: 1;
+  }
 
   .resend-message {
     margin-top: 0.6rem;
-    font-size:  0.85rem;
+    font-size: 0.85rem;
   }
-  .resend-message.error   { color: #991b1b; }
-  .resend-message.success { color: #166534; }
+  .resend-message.error {
+    color: #991b1b;
+  }
+  .resend-message.success {
+    color: #166534;
+  }
 
   .auth-link {
-    display:     inline-block;
-    margin-top:  0.5rem;
-    color:       var(--color-black);
-    font-size:   0.875rem;
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--color-black);
+    font-size: 0.875rem;
     font-weight: 500;
-    text-align:  center;
+    text-align: center;
   }
-  .auth-link:hover { text-decoration: underline; }
+  .auth-link:hover {
+    text-decoration: underline;
+  }
 
   @media (min-width: 768px) {
-    .auth-card  { padding: 2.5rem; }
-    .auth-title { font-size: 2rem; }
+    .auth-card {
+      padding: 2.5rem;
+    }
+    .auth-title {
+      font-size: 2rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .auth-card { box-shadow: none; }
+    .auth-card {
+      box-shadow: none;
+    }
   }
 </style>

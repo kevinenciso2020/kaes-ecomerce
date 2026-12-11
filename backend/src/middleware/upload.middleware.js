@@ -9,7 +9,7 @@ const TMP_DIR = path.join(os.tmpdir(), 'ecommerce-uploads')
 await fs.mkdir(TMP_DIR, { recursive: true })
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const ALLOWED_EXT  = new Set(['jpg', 'jpeg', 'png', 'webp'])
+const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp'])
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const MAX_FILES = 10
 
@@ -57,7 +57,7 @@ export const verifyMagicNumbers = async (files) => {
       await fs.unlink(file.path).catch(() => {})
       throw Object.assign(
         new Error(`Contenido del archivo "${file.originalname}" no coincide con un formato de imagen permitido.`),
-        { status: 400, code: 'INVALID_FILE_CONTENT' }
+        { status: 400, code: 'INVALID_FILE_CONTENT' },
       )
     }
   }
@@ -66,7 +66,7 @@ export const verifyMagicNumbers = async (files) => {
 
 export const cleanupTempFiles = async (files) => {
   if (!files?.length) return
-  await Promise.allSettled(files.map(f => fs.unlink(f.path).catch(() => {})))
+  await Promise.allSettled(files.map((f) => fs.unlink(f.path).catch(() => {})))
 }
 
 export const uploadConstants = {

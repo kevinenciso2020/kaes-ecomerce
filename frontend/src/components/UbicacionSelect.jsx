@@ -25,7 +25,7 @@ export default function UbicacionSelect({
     window.dispatchEvent(
       new CustomEvent('ubicacion-change', {
         detail: { departamento, municipio },
-      })
+      }),
     )
   }, [departamento, municipio])
 
@@ -66,9 +66,7 @@ export default function UbicacionSelect({
           disabled={!departamento}
           onChange={(e) => setMunicipio(e.target.value)}
         >
-          <option value="">
-            {departamento ? 'Selecciona un municipio' : 'Selecciona primero un departamento'}
-          </option>
+          <option value="">{departamento ? 'Selecciona un municipio' : 'Selecciona primero un departamento'}</option>
           {municipios.map((m) => (
             <option key={m} value={m}>
               {m}

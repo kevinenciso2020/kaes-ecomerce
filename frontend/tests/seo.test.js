@@ -12,8 +12,9 @@ import {
 
 describe('resolveSiteUrl / absoluteUrl', () => {
   it('prefiere el dominio configurado y quita la "/" final', () => {
-    expect(resolveSiteUrl(new URL('https://kaes-simplyeternal.co/'), 'https://x.vercel.app'))
-      .toBe('https://kaes-simplyeternal.co')
+    expect(resolveSiteUrl(new URL('https://kaes-simplyeternal.co/'), 'https://x.vercel.app')).toBe(
+      'https://kaes-simplyeternal.co',
+    )
   })
 
   it('sin dominio configurado usa el origen de la petición', () => {
@@ -27,13 +28,28 @@ describe('resolveSiteUrl / absoluteUrl', () => {
 })
 
 describe('isNoIndexPath', () => {
-  it.each(['/admin', '/admin/ordenes', '/equipo', '/equipo/activar', '/perfil', '/perfil/ordenes/1', '/checkout', '/checkout/resultado', '/carrito', '/auth/login'])(
-    '%s es privada', (path) => expect(isNoIndexPath(path)).toBe(true),
-  )
+  it.each([
+    '/admin',
+    '/admin/ordenes',
+    '/equipo',
+    '/equipo/activar',
+    '/perfil',
+    '/perfil/ordenes/1',
+    '/checkout',
+    '/checkout/resultado',
+    '/carrito',
+    '/auth/login',
+  ])('%s es privada', (path) => expect(isNoIndexPath(path)).toBe(true))
 
-  it.each(['/', '/productos', '/productos/camiseta', '/contacto', '/legal/politica-de-privacidad', '/administracion-de-tallas', '/equipos-de-futbol'])(
-    '%s es indexable', (path) => expect(isNoIndexPath(path)).toBe(false),
-  )
+  it.each([
+    '/',
+    '/productos',
+    '/productos/camiseta',
+    '/contacto',
+    '/legal/politica-de-privacidad',
+    '/administracion-de-tallas',
+    '/equipos-de-futbol',
+  ])('%s es indexable', (path) => expect(isNoIndexPath(path)).toBe(false))
 })
 
 describe('robots.txt', () => {
@@ -90,11 +106,21 @@ describe('productJsonLd', () => {
   const product = { name: 'Camiseta', description: 'Algodón', variants: [{ sku: 'CAM-NEG-M' }] }
 
   it('genera un Product de schema.org con oferta en COP', () => {
-    const ld = productJsonLd({ product, url: 'https://k.co/productos/camiseta', image: 'https://res.cloudinary.com/x.jpg', price: 89900.4, inStock: true })
+    const ld = productJsonLd({
+      product,
+      url: 'https://k.co/productos/camiseta',
+      image: 'https://res.cloudinary.com/x.jpg',
+      price: 89900.4,
+      inStock: true,
+    })
     expect(ld['@type']).toBe('Product')
     expect(ld.sku).toBe('CAM-NEG-M')
     expect(ld.image).toEqual(['https://res.cloudinary.com/x.jpg'])
-    expect(ld.offers).toMatchObject({ priceCurrency: 'COP', price: '89900', availability: 'https://schema.org/InStock' })
+    expect(ld.offers).toMatchObject({
+      priceCurrency: 'COP',
+      price: '89900',
+      availability: 'https://schema.org/InStock',
+    })
   })
 
   it('marca agotado y omite imagen/sku si no hay', () => {

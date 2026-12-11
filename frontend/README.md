@@ -1,43 +1,32 @@
-# Astro Starter Kit: Minimal
+# Kaes Store — frontend
 
-```sh
-pnpm create astro@latest --template minimal
+Astro 7 con `output: 'server'` desplegado en **Cloudflare Workers** (`wrangler.jsonc`), con islas
+React y estado en nanostores. Visión general del proyecto: [`../README.md`](../README.md).
+
+```bash
+pnpm install
+PUBLIC_API_URL=http://localhost:3001/api/v1 pnpm run dev   # http://localhost:4321
+pnpm test                                                  # Vitest + jsdom
+PUBLIC_API_URL=… pnpm run build && pnpm exec wrangler dev  # el Worker real, en local
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Dónde está cada cosa
 
-## 🚀 Project Structure
+| Ruta | Qué |
+|---|---|
+| `src/pages/` | Rutas en español: `/productos`, `/carrito`, `/checkout`, `/perfil`, `/pedido`, `/admin/*`, `/equipo/*` |
+| `src/layouts/` | `BaseLayout.astro` y `ShopLayout.astro` |
+| `src/components/` | Componentes; los del panel en `components/admin/` |
+| `src/lib/api.js` | **Único** cliente del API (cookies, renovación de sesión, reintentos) |
+| `src/stores/` | `auth`, `cart` (localStorage para invitados) y `coupon` |
+| `src/middleware.js` | Redirección `www` → dominio, guardia de `/admin`, caché del borde y cabeceras de seguridad |
+| `src/lib/security-headers.js` + `public/_headers` | Cabeceras de seguridad: **deben coincidir** |
+| `src/lib/site-config.js` | Datos del negocio para las páginas legales |
 
-Inside of your Astro project, you'll see the following folders and files:
+## Variables
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+Ver `.env.example`.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm run dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm run build`           | Build your production site to `./dist/`          |
-| `pnpm run preview`         | Preview your build locally, before deploying     |
-| `pnpm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm run astro --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- `PUBLIC_API_URL` y `SITE_URL` se fijan al **construir**: si cambian, hay que volver a desplegar.
+- `SSR_API_KEY` (secreto, mismo valor que en el backend) y `ADMIN_SSR_GUARD` son variables de
+  **runtime** del Worker.

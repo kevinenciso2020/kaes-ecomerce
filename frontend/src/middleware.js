@@ -28,7 +28,11 @@ import { readCachedPage, storePage } from './lib/page-cache.js'
 const isAdminRole = (role) => role === 'ADMIN' || role === 'SUPER_ADMIN'
 
 const readCookie = (header, name) =>
-  header?.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1)
+  header
+    ?.split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
 
 export const guardAdmin = async (context, next) => {
   const { url, request, locals } = context

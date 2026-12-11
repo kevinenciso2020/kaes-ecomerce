@@ -22,7 +22,8 @@ const WEBHOOK_PATHS = [
   '/api/v1/shipping/webhooks/envia',
 ]
 
-export const isWebhookPath = (path) => WEBHOOK_PATHS.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`))
+export const isWebhookPath = (path) =>
+  WEBHOOK_PATHS.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`))
 
 const isWebhook = (req) => isWebhookPath(req.path)
 
@@ -80,7 +81,10 @@ export const csrfProtection = (req, res, next) => {
 
   const allowed = allowedOrigins()
   if (!allowed.includes(requestOrigin)) {
-    req.log?.warn({ reqId: req.id, method: req.method, path: req.path, ip: req.ip, origin: requestOrigin }, 'csrf.origin_rejected')
+    req.log?.warn(
+      { reqId: req.id, method: req.method, path: req.path, ip: req.ip, origin: requestOrigin },
+      'csrf.origin_rejected',
+    )
     return res.status(403).json({ error: 'Origen no permitido por CSRF' })
   }
 

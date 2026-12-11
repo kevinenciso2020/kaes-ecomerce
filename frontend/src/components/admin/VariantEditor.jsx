@@ -78,10 +78,21 @@ export default function VariantEditor({ colors = [], sizes = [], cells = {}, onC
       <div className="ve-toolbar">
         <label className="ve-bulk">
           <span>Mismo stock para todas</span>
-          <input type="number" min="0" inputMode="numeric" value={bulkStock} onChange={(e) => setBulkStock(e.target.value)} placeholder="ej. 10" />
+          <input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            value={bulkStock}
+            onChange={(e) => setBulkStock(e.target.value)}
+            placeholder="ej. 10"
+          />
         </label>
-        <button type="button" className="ve-btn" onClick={applyBulk}>Aplicar</button>
-        <span className="ve-total">Total: <strong>{total}</strong> unidades · {combos.length} variantes</span>
+        <button type="button" className="ve-btn" onClick={applyBulk}>
+          Aplicar
+        </button>
+        <span className="ve-total">
+          Total: <strong>{total}</strong> unidades · {combos.length} variantes
+        </span>
       </div>
 
       <div className="ve-scroll">
@@ -90,13 +101,17 @@ export default function VariantEditor({ colors = [], sizes = [], cells = {}, onC
             <thead>
               <tr>
                 <th className="ve-corner">Color \ Talla</th>
-                {sizes.map((s) => <th key={s.id}>{s.value}</th>)}
+                {sizes.map((s) => (
+                  <th key={s.id}>{s.value}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {colors.map((c) => (
                 <tr key={c.name}>
-                  <th className="ve-rowhead"><ColorSwatch hex={c.hex} name={c.name} size={12} /></th>
+                  <th className="ve-rowhead">
+                    <ColorSwatch hex={c.hex} name={c.name} size={12} />
+                  </th>
                   {sizes.map((s) => (
                     <td key={s.id} className={Number(get(s.value, c.name).stock) > 0 ? 'has-stock' : ''}>
                       {stockInput(s.value, c.name, `Stock ${c.name} talla ${s.value}`)}
@@ -109,7 +124,10 @@ export default function VariantEditor({ colors = [], sizes = [], cells = {}, onC
         ) : (
           <table className="ve-table">
             <thead>
-              <tr><th className="ve-corner">{colors.length ? 'Color' : 'Talla'}</th><th>Stock</th></tr>
+              <tr>
+                <th className="ve-corner">{colors.length ? 'Color' : 'Talla'}</th>
+                <th>Stock</th>
+              </tr>
             </thead>
             <tbody>
               {combos.map((c) => (
@@ -135,9 +153,24 @@ export default function VariantEditor({ colors = [], sizes = [], cells = {}, onC
             const label = [c.color, c.size].filter(Boolean).join(' · ')
             return (
               <div key={variantKey(c.size, c.color)} className="ve-adv-row">
-                <span className="ve-adv-label">{c.color ? <ColorSwatch hex={c.colorHex} name={label} size={10} /> : label}</span>
-                <input type="text" placeholder="SKU" value={cell.sku || ''} maxLength={60} onChange={(e) => update(c.size, c.color, 'sku', e.target.value)} />
-                <input type="number" min="0" step="any" placeholder="Precio sin IVA (vacío = el del producto)" value={cell.basePrice ?? ''} onChange={(e) => update(c.size, c.color, 'basePrice', e.target.value)} />
+                <span className="ve-adv-label">
+                  {c.color ? <ColorSwatch hex={c.colorHex} name={label} size={10} /> : label}
+                </span>
+                <input
+                  type="text"
+                  placeholder="SKU"
+                  value={cell.sku || ''}
+                  maxLength={60}
+                  onChange={(e) => update(c.size, c.color, 'sku', e.target.value)}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="Precio sin IVA (vacío = el del producto)"
+                  value={cell.basePrice ?? ''}
+                  onChange={(e) => update(c.size, c.color, 'basePrice', e.target.value)}
+                />
               </div>
             )
           })}

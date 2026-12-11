@@ -3,24 +3,39 @@ import { api } from '../../lib/api.js'
 import { cloudinaryUrl, ANCHO_MINIATURA } from '../../lib/images.js'
 
 export default function LowStockPanel() {
-  const [items, setItems]     = useState([])
+  const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError]     = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    api.admin.dashboard.lowStock({ limit: 10 })
-      .then((res) => { if (!cancelled) { setItems(res.products || []); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .lowStock({ limit: 10 })
+      .then((res) => {
+        if (!cancelled) {
+          setItems(res.products || [])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (
     <div className="panel">
       <div className="panel-header">
         <h3>Stock bajo</h3>
-        <a href="/admin/productos?lowStock=true" className="panel-link">Ver todos →</a>
+        <a href="/admin/productos?lowStock=true" className="panel-link">
+          Ver todos →
+        </a>
       </div>
       <div className="panel-body">
         {loading ? (
@@ -35,12 +50,18 @@ export default function LowStockPanel() {
               <li key={p.id} className="lowstock-item">
                 <div className="lowstock-product">
                   {p.images?.[0]?.url && (
-                    <img src={cloudinaryUrl(p.images[0].url, { width: ANCHO_MINIATURA })} alt="" className="lowstock-thumb" loading="lazy" />
+                    <img
+                      src={cloudinaryUrl(p.images[0].url, { width: ANCHO_MINIATURA })}
+                      alt=""
+                      className="lowstock-thumb"
+                      loading="lazy"
+                    />
                   )}
                   <div>
                     <p className="lowstock-name">{p.name}</p>
                     <p className="lowstock-meta">
-                      {p.lowVariants.length} variante{p.lowVariants.length !== 1 ? 's' : ''} baja{p.lowVariants.length !== 1 ? 's' : ''}
+                      {p.lowVariants.length} variante{p.lowVariants.length !== 1 ? 's' : ''} baja
+                      {p.lowVariants.length !== 1 ? 's' : ''}
                     </p>
                   </div>
                 </div>
@@ -49,19 +70,19 @@ export default function LowStockPanel() {
                     <span key={idx} className="variant-chip warn">
                       <span
                         style={{
-                          display:        'inline-block',
-                          width:          8, height: 8, borderRadius: '50%',
+                          display: 'inline-block',
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
                           backgroundColor: v.colorHex || '#ccc',
-                          border:         `1px solid #ddd`,
-                          marginRight:    4,
+                          border: `1px solid #ddd`,
+                          marginRight: 4,
                         }}
                       />
                       {v.color}/{v.size} · <strong>{v.stock}</strong>
                     </span>
                   ))}
-                  {p.lowVariants.length > 3 && (
-                    <span className="variant-chip more">+{p.lowVariants.length - 3}</span>
-                  )}
+                  {p.lowVariants.length > 3 && <span className="variant-chip more">+{p.lowVariants.length - 3}</span>}
                 </div>
               </li>
             ))}

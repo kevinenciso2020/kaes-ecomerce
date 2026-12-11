@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { signGuestToken, verifyGuestToken, canAccessOrder, withGuestCustomer } from '../../src/services/guest.service.js'
+import {
+  signGuestToken,
+  verifyGuestToken,
+  canAccessOrder,
+  withGuestCustomer,
+} from '../../src/services/guest.service.js'
 
 afterEach(() => vi.useRealTimers())
 
@@ -47,11 +52,31 @@ describe('canAccessOrder', () => {
 describe('withGuestCustomer', () => {
   it('expone user y shippingAddress con la forma de una orden normal', () => {
     const o = withGuestCustomer({
-      id: 'o1', userId: null, guestEmail: 'a@b.co', guestName: 'Ana', guestPhone: '3001112233',
-      guestShipping: { fullName: 'Ana P', phone: '3001112233', street: 'Calle 1', departamento: 'Antioquia', municipio: 'Medellín' },
+      id: 'o1',
+      userId: null,
+      guestEmail: 'a@b.co',
+      guestName: 'Ana',
+      guestPhone: '3001112233',
+      guestShipping: {
+        fullName: 'Ana P',
+        phone: '3001112233',
+        street: 'Calle 1',
+        departamento: 'Antioquia',
+        municipio: 'Medellín',
+        departamentoCode: '05',
+        municipioCode: '05001',
+      },
     })
     expect(o.user).toEqual({ name: 'Ana', email: 'a@b.co', phone: '3001112233' })
-    expect(o.shippingAddress).toMatchObject({ fullName: 'Ana P', street: 'Calle 1', municipio: 'Medellín', city: 'Medellín' })
+    expect(o.shippingAddress).toMatchObject({
+      fullName: 'Ana P',
+      street: 'Calle 1',
+      municipio: 'Medellín',
+      departamentoCode: '05',
+      municipioCode: '05001',
+    })
+    // city/department son obsoletas: ya no se exponen.
+    expect(o.shippingAddress).not.toHaveProperty('city')
   })
 
   it('no toca órdenes de cuentas ni null', () => {

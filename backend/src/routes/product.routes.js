@@ -5,8 +5,8 @@ const router = Router()
 
 // Rutas públicas — cualquiera puede ver productos sin login.
 // La gestión (crear/editar/eliminar productos y categorías) vive en /api/v1/admin.
-router.get('/',              getProducts)
-router.get('/categories',    getCategories)
-router.get('/:slug',         getProductBySlug)
+router.get('/', getProducts)
+router.get('/categories', getCategories)
+router.get('/:slug', getProductBySlug)
 
 export default router

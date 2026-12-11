@@ -12,8 +12,17 @@ import ProfitPanel from '../../src/components/admin/ProfitPanel.jsx'
 describe('ProfitPanel', () => {
   it('muestra ventas, descuentos y ganancia del período, con los avisos', async () => {
     api.admin.dashboard.profit.mockResolvedValue({
-      range: '30d', orders: 3, sales: 300000, fees: 14000, taxWithheld: 5700, shipping: 20000, cost: 120000,
-      netProfit: 146000, margin: 48.7, ordersWithoutCost: 1, ordersWithoutFee: 0,
+      range: '30d',
+      orders: 3,
+      sales: 300000,
+      fees: 14000,
+      taxWithheld: 5700,
+      shipping: 20000,
+      cost: 120000,
+      netProfit: 146000,
+      margin: 48.7,
+      ordersWithoutCost: 1,
+      ordersWithoutFee: 0,
     })
     const { container } = render(<ProfitPanel />)
     await waitFor(() => expect(screen.getByText('$146.000')).toBeTruthy())

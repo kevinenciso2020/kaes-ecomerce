@@ -17,14 +17,14 @@ const cookieBaseOptions = () => {
 
 const setAuthCookies = (res, accessToken, refreshToken) => {
   const base = cookieBaseOptions()
-  res.cookie('accessToken',  accessToken,  { ...base, maxAge: 15 * 60 * 1000 })
+  res.cookie('accessToken', accessToken, { ...base, maxAge: 15 * 60 * 1000 })
   // El refresh token sólo viaja a /api/v1/auth (refresh/logout).
   res.cookie('refreshToken', refreshToken, { ...base, path: '/api/v1/auth', maxAge: 7 * 24 * 60 * 60 * 1000 })
 }
 
 const clearAuthCookies = (res) => {
   const base = cookieBaseOptions()
-  res.clearCookie('accessToken',  base)
+  res.clearCookie('accessToken', base)
   res.clearCookie('refreshToken', { ...base, path: '/api/v1/auth' })
   // Cookie antigua con path "/" (antes del cambio de path)
   res.clearCookie('refreshToken', base)
@@ -35,7 +35,12 @@ export const register = async (req, res, next) => {
     const { name, email, password, acceptPrivacy } = req.body
 
     // Tras registrarse el usuario NO está logueado — debe verificar su email primero
-    const result = await AuthService.registerUser({ name, email, password, acceptPrivacy: acceptPrivacy === true || acceptPrivacy === 'true' })
+    const result = await AuthService.registerUser({
+      name,
+      email,
+      password,
+      acceptPrivacy: acceptPrivacy === true || acceptPrivacy === 'true',
+    })
     res.status(201).json(result)
   } catch (err) {
     next(err)

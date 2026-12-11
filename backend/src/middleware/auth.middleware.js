@@ -34,7 +34,11 @@ export const isAuth = (req, res, next) => {
 export const attachUserIfAny = (req, res, next) => {
   const token = getTokenFromRequest(req)
   if (token) {
-    try { req.user = jwt.verify(token, process.env.JWT_SECRET) } catch { /* sigue como anónimo */ }
+    try {
+      req.user = jwt.verify(token, process.env.JWT_SECRET)
+    } catch {
+      /* sigue como anónimo */
+    }
   }
   next()
 }
@@ -71,7 +75,7 @@ export const isAdmin = async (req, res, next) => {
   if (!req.user || (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN')) {
     req.log?.warn(
       { reqId: req.id, userId: req.user?.id, role: req.user?.role, requiredRole: 'ADMIN' },
-      'authz.forbidden'
+      'authz.forbidden',
     )
     return res.status(403).json({ error: 'Acceso denegado: se requiere rol de administrador' })
   }
@@ -83,7 +87,9 @@ export const isAdmin = async (req, res, next) => {
     })
     if (!current) {
       req.log?.warn({ reqId: req.id, userId: req.user.id, role: req.user.role }, 'authz.admin_token_outdated')
-      return res.status(401).json({ error: 'Tu sesión de administrador ya no es válida, inicia sesión de nuevo', code: 'SESSION_OUTDATED' })
+      return res
+        .status(401)
+        .json({ error: 'Tu sesión de administrador ya no es válida, inicia sesión de nuevo', code: 'SESSION_OUTDATED' })
     }
   } catch (err) {
     return next(err)

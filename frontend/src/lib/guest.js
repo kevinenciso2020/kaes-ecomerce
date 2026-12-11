@@ -22,7 +22,9 @@ export const saveGuestToken = (orderId, token) => {
     const ids = Object.keys(data)
     for (const id of ids.slice(0, Math.max(0, ids.length - MAX_ORDERS))) delete data[id]
     localStorage.setItem(KEY, JSON.stringify(data))
-  } catch { /* almacenamiento bloqueado: el enlace del correo sigue sirviendo */ }
+  } catch {
+    /* almacenamiento bloqueado: el enlace del correo sigue sirviendo */
+  }
 }
 
 export const getGuestToken = (orderId) => (orderId ? read()[orderId] || null : null)

@@ -14,15 +14,15 @@ import StaffAccount from './StaffAccount.jsx'
 
 // Pestañas del portal y el permiso (cualquiera de la lista) que las muestra.
 const TABS = [
-  { key: 'inicio',    label: 'Inicio',        perms: null },
-  { key: 'pedidos',   label: 'Pedidos',       perms: ['orders.manage', 'orders.prepare'] },
-  { key: 'envios',    label: 'Envíos',        perms: ['orders.manage', 'orders.prepare'] },
-  { key: 'productos', label: 'Productos',     perms: ['products.manage', 'stock.update', 'products.view'] },
-  { key: 'mensajes',  label: 'Mensajes',      perms: ['messages.read'] },
-  { key: 'cupones',   label: 'Cupones',       perms: ['coupons.create'] },
-  { key: 'ventas',    label: 'Ventas',        perms: ['sales.view'] },
-  { key: 'equipo',    label: 'Colaboradores', perms: ['team.view'] },
-  { key: 'cuenta',    label: 'Mi cuenta',     perms: null },
+  { key: 'inicio', label: 'Inicio', perms: null },
+  { key: 'pedidos', label: 'Pedidos', perms: ['orders.manage', 'orders.prepare'] },
+  { key: 'envios', label: 'Envíos', perms: ['orders.manage', 'orders.prepare'] },
+  { key: 'productos', label: 'Productos', perms: ['products.manage', 'stock.update', 'products.view'] },
+  { key: 'mensajes', label: 'Mensajes', perms: ['messages.read'] },
+  { key: 'cupones', label: 'Cupones', perms: ['coupons.create'] },
+  { key: 'ventas', label: 'Ventas', perms: ['sales.view'] },
+  { key: 'equipo', label: 'Colaboradores', perms: ['team.view'] },
+  { key: 'cuenta', label: 'Mi cuenta', perms: null },
 ]
 
 const readTab = () => (typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '') || 'inicio'
@@ -45,40 +45,86 @@ export default function StaffPortal() {
     ;(async () => {
       const user = await bootstrapAuth()
       if (!mounted) return
-      if (!user) { setState('guest'); return }
-      if (isAdminRole(user.role)) { setState('admin'); return }
-      if (!isStaffRole(user.role)) { setState('customer'); return }
-      try { await loadMe(); if (mounted) setState('ready') }
-      catch { if (mounted) setState('error') }
+      if (!user) {
+        setState('guest')
+        return
+      }
+      if (isAdminRole(user.role)) {
+        setState('admin')
+        return
+      }
+      if (!isStaffRole(user.role)) {
+        setState('customer')
+        return
+      }
+      try {
+        await loadMe()
+        if (mounted) setState('ready')
+      } catch {
+        if (mounted) setState('error')
+      }
     })()
     const onHash = () => setTab(readTab())
     window.addEventListener('hashchange', onHash)
-    return () => { mounted = false; window.removeEventListener('hashchange', onHash) }
+    return () => {
+      mounted = false
+      window.removeEventListener('hashchange', onHash)
+    }
   }, [loadMe])
 
   // Si un permiso se revoca o vence mientras trabaja, el API responde 403:
   // se recargan los permisos y se avisa.
   const onPermissionLost = useCallback(async () => {
     setNotice('Uno de tus permisos fue revocado o venció. Pídeselo al administrador si lo necesitas.')
-    try { await loadMe() } catch { /* sin conexión: se queda lo que había */ }
+    try {
+      await loadMe()
+    } catch {
+      /* sin conexión: se queda lo que había */
+    }
   }, [loadMe])
 
-  if (state === 'loading') return <div className="container" style={{ padding: '6rem 16px' }}>Cargando…</div>
-  if (state === 'guest') return <Center>Inicia sesión con el correo que te asignaron. <a href="/auth/login?redirect=/equipo">Iniciar sesión</a></Center>
-  if (state === 'admin') return <Center>Este es el panel del equipo. Como administrador, usa <a href="/admin">el panel de administración</a>.</Center>
-  if (state === 'customer') return <Center>Esta página es solo para el equipo de la tienda. <a href="/">Volver a la tienda</a></Center>
+  if (state === 'loading')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        Cargando…
+      </div>
+    )
+  if (state === 'guest')
+    return (
+      <Center>
+        Inicia sesión con el correo que te asignaron. <a href="/auth/login?redirect=/equipo">Iniciar sesión</a>
+      </Center>
+    )
+  if (state === 'admin')
+    return (
+      <Center>
+        Este es el panel del equipo. Como administrador, usa <a href="/admin">el panel de administración</a>.
+      </Center>
+    )
+  if (state === 'customer')
+    return (
+      <Center>
+        Esta página es solo para el equipo de la tienda. <a href="/">Volver a la tienda</a>
+      </Center>
+    )
   if (state === 'error') return <Center>No se pudo cargar tu panel. Recarga la página.</Center>
 
   const active = new Set(me.permissions.filter((p) => p.active).map((p) => p.key))
   const can = (...perms) => perms.some((p) => active.has(p))
   const visible = TABS.filter((t) => !t.perms || can(...t.perms))
   const current = visible.find((t) => t.key === tab) ? tab : 'inicio'
-  const go = (key) => { window.location.hash = key === 'inicio' ? '' : key; setTab(key); setNotice(null) }
+  const go = (key) => {
+    window.location.hash = key === 'inicio' ? '' : key
+    setTab(key)
+    setNotice(null)
+  }
   const common = { onPermissionLost }
 
   return (
     <div className="container team" style={{ padding: 'calc(60px + 1.5rem) 16px 4rem', maxWidth: 1100 }}>
-      <style>{SWITCH_CSS + `
+      <style>
+        {SWITCH_CSS +
+          `
         .team h1 { font-family: var(--font-serif); margin: 0; font-size: 1.8rem; }
         .team-sub { color: #666; margin: .2rem 0 1rem; font-size: .9rem; }
         .team-tabs { display: flex; gap: .25rem; border-bottom: 1px solid #eee; margin-bottom: 1.25rem; overflow-x: auto; }
@@ -103,24 +149,40 @@ export default function StaffPortal() {
         .team-empty { color: #666; padding: 1.5rem; text-align: center; }
         .team-err { color: #991b1b; } .team-ok { color: #166534; }
         @media (max-width: 640px) { .team-table .hide-sm { display: none; } }
-      `}</style>
+      `}
+      </style>
       <h1>Hola, {me.name.split(' ')[0]}</h1>
       <p className="team-sub">{me.roleLabel} de la tienda</p>
 
       <nav className="team-tabs" role="tablist">
         {visible.map((t) => (
-          <button key={t.key} role="tab" aria-selected={current === t.key} className={current === t.key ? 'on' : ''} onClick={() => go(t.key)}>{t.label}</button>
+          <button
+            key={t.key}
+            role="tab"
+            aria-selected={current === t.key}
+            className={current === t.key ? 'on' : ''}
+            onClick={() => go(t.key)}
+          >
+            {t.label}
+          </button>
         ))}
       </nav>
 
-      {notice && <div className="team-notice" role="alert">{notice}</div>}
+      {notice && (
+        <div className="team-notice" role="alert">
+          {notice}
+        </div>
+      )}
 
       {current === 'inicio' && <StaffHome me={me} visible={visible} go={go} />}
       {current === 'pedidos' && <StaffOrders canManage={can('orders.manage')} {...common} />}
       {current === 'envios' && <StaffShipping canManage={can('orders.manage')} {...common} />}
-      {current === 'productos' && (can('products.manage')
-        ? <ProductList client={api.staff} staffMode />
-        : <StaffStock canEdit={can('stock.update')} {...common} />)}
+      {current === 'productos' &&
+        (can('products.manage') ? (
+          <ProductList client={api.staff} staffMode />
+        ) : (
+          <StaffStock canEdit={can('stock.update')} {...common} />
+        ))}
       {current === 'mensajes' && <StaffMessages {...common} />}
       {current === 'cupones' && <StaffCoupons {...common} />}
       {current === 'ventas' && <StaffSales {...common} />}
@@ -141,16 +203,26 @@ function StaffHome({ me, visible, go }) {
           <div key={p.key} className="team-perm">
             <i className={`perm-dot ${p.status === 'active' ? 'on' : p.status}`} aria-hidden="true" />
             <strong>{p.label}</strong>
-            <small>{permissionStatusText(p)} — {p.description}</small>
+            <small>
+              {permissionStatusText(p)} — {p.description}
+            </small>
           </div>
         ))}
-        {shortcuts.length === 0 && <p style={{ marginTop: '.75rem', color: '#666' }}>Cuando el administrador te active un permiso, aparecerá aquí su sección.</p>}
+        {shortcuts.length === 0 && (
+          <p style={{ marginTop: '.75rem', color: '#666' }}>
+            Cuando el administrador te active un permiso, aparecerá aquí su sección.
+          </p>
+        )}
       </section>
       {shortcuts.length > 0 && (
         <section className="team-card">
           <h2>Ir a</h2>
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
-            {shortcuts.map((t) => <button key={t.key} className="btn btn-outline" onClick={() => go(t.key)}>{t.label}</button>)}
+            {shortcuts.map((t) => (
+              <button key={t.key} className="btn btn-outline" onClick={() => go(t.key)}>
+                {t.label}
+              </button>
+            ))}
           </div>
         </section>
       )}
@@ -159,5 +231,9 @@ function StaffHome({ me, visible, go }) {
 }
 
 function Center({ children }) {
-  return <div className="container" style={{ padding: '7rem 16px', textAlign: 'center' }}><p>{children}</p></div>
+  return (
+    <div className="container" style={{ padding: '7rem 16px', textAlign: 'center' }}>
+      <p>{children}</p>
+    </div>
+  )
 }

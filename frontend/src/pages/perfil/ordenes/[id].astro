@@ -5,13 +5,18 @@ import '../../../styles/order-tracking.css'
 
 <ShopLayout title="Detalle de orden">
   <div class="order-page container" id="order-content" hidden>
-
-    <a href="/perfil/ordenes" class="back-link">← Volver a mis pedidos</a>
+    <a href="/perfil/ordenes" class="back-link">
+      ← Volver a mis pedidos
+    </a>
     <div id="pay-banner" class="pay-banner" hidden></div>
 
     <div class="order-header">
-      <h1 class="page-title">Orden #<span id="order-id"></span></h1>
-      <p class="order-date">Fecha: <span id="order-date"></span></p>
+      <h1 class="page-title">
+        Orden #<span id="order-id"></span>
+      </h1>
+      <p class="order-date">
+        Fecha: <span id="order-date"></span>
+      </p>
       <span id="order-status" class="status-badge"></span>
     </div>
 
@@ -30,12 +35,22 @@ import '../../../styles/order-tracking.css'
         </div>
         <div class="order-card" id="pay-card" hidden>
           <h2 class="card-title">Pago pendiente</h2>
-          <p class="pay-text">Este pedido aún no está pagado. Puedes pagarlo ahora; se cancelará automáticamente si no se paga.</p>
+          <p class="pay-text">
+            Este pedido aún no está pagado. Puedes pagarlo ahora; se cancelará automáticamente si no se paga.
+          </p>
           <div class="pay-methods" id="pay-methods">
-            <button type="button" class="btn btn-primary btn-full" data-method="wompi" id="pay-wompi">Pagar con Wompi</button>
-            <button type="button" class="btn btn-outline btn-full" data-method="mercadopago" id="pay-mp">Pagar con MercadoPago</button>
-            <button type="button" class="btn btn-outline btn-full" data-method="addi" id="pay-addi" hidden>Pagar a cuotas con Addi</button>
-            <button type="button" class="btn btn-outline btn-full" data-method="transfer" id="pay-transfer" hidden>Pagar por transferencia (Nequi, Bancolombia, Bre-B)</button>
+            <button type="button" class="btn btn-primary btn-full" data-method="wompi" id="pay-wompi">
+              Pagar con Wompi
+            </button>
+            <button type="button" class="btn btn-outline btn-full" data-method="mercadopago" id="pay-mp">
+              Pagar con MercadoPago
+            </button>
+            <button type="button" class="btn btn-outline btn-full" data-method="addi" id="pay-addi" hidden>
+              Pagar a cuotas con Addi
+            </button>
+            <button type="button" class="btn btn-outline btn-full" data-method="transfer" id="pay-transfer" hidden>
+              Pagar por transferencia (Nequi, Bancolombia, Bre-B)
+            </button>
           </div>
           <p class="pay-error" id="pay-error" role="alert" hidden></p>
         </div>
@@ -43,7 +58,9 @@ import '../../../styles/order-tracking.css'
         <div class="order-card" id="invoice-card" hidden>
           <h2 class="card-title">Factura electrónica</h2>
           <p class="pay-text" id="invoice-text"></p>
-          <button type="button" class="btn btn-outline btn-full" id="invoice-download">Descargar factura (PDF)</button>
+          <button type="button" class="btn btn-outline btn-full" id="invoice-download">
+            Descargar factura (PDF)
+          </button>
           <p class="pay-error" id="invoice-error" role="alert" hidden></p>
         </div>
 
@@ -53,7 +70,6 @@ import '../../../styles/order-tracking.css'
         </div>
       </div>
     </div>
-
   </div>
 
   <div id="order-loading" class="loading-page">
@@ -62,12 +78,16 @@ import '../../../styles/order-tracking.css'
 
   <div id="order-error" hidden class="error-page">
     <p id="error-message">Error cargando la orden</p>
-    <a href="/perfil" class="btn btn-primary">Volver a mis órdenes</a>
+    <a href="/perfil" class="btn btn-primary">
+      Volver a mis órdenes
+    </a>
   </div>
 
   <div id="order-unauthorized" hidden class="error-page">
     <p>No tienes permisos para ver esta orden</p>
-    <a href="/perfil" class="btn btn-primary">Volver a mis órdenes</a>
+    <a href="/perfil" class="btn btn-primary">
+      Volver a mis órdenes
+    </a>
   </div>
 </ShopLayout>
 
@@ -80,17 +100,17 @@ import '../../../styles/order-tracking.css'
   const params = new URLSearchParams(window.location.search)
 
   const statusLabels = {
-    PENDING:    { label: 'Pendiente',    cls: 'pending' },
-    CONFIRMED:  { label: 'Confirmado',   cls: 'confirmed' },
-    PROCESSING: { label: 'Procesando',   cls: 'processing' },
-    SHIPPED:    { label: 'Enviado',      cls: 'shipped' },
-    DELIVERED:  { label: 'Entregado',    cls: 'delivered' },
-    CANCELLED:  { label: 'Cancelado',    cls: 'cancelled' },
-    REFUNDED:   { label: 'Reembolsado',  cls: 'refunded' },
+    PENDING: { label: 'Pendiente', cls: 'pending' },
+    CONFIRMED: { label: 'Confirmado', cls: 'confirmed' },
+    PROCESSING: { label: 'Procesando', cls: 'processing' },
+    SHIPPED: { label: 'Enviado', cls: 'shipped' },
+    DELIVERED: { label: 'Entregado', cls: 'delivered' },
+    CANCELLED: { label: 'Cancelado', cls: 'cancelled' },
+    REFUNDED: { label: 'Reembolsado', cls: 'refunded' },
   }
 
   const showOnly = (id) => {
-    ['order-loading', 'order-content', 'order-error', 'order-unauthorized'].forEach((k) => {
+    ;['order-loading', 'order-content', 'order-error', 'order-unauthorized'].forEach((k) => {
       const el = document.getElementById(k)
       if (el) el.hidden = k !== id
     })
@@ -102,7 +122,8 @@ import '../../../styles/order-tracking.css'
     const payable = order.status === 'PENDING' && !order.stockDeducted && !order.needsReview
     const banner = document.getElementById('pay-banner')
     if (params.get('pago') === 'error') {
-      banner.textContent = 'Tu pedido quedó creado, pero no pudimos abrir la pasarela de pago. Intenta pagarlo de nuevo aquí.'
+      banner.textContent =
+        'Tu pedido quedó creado, pero no pudimos abrir la pasarela de pago. Intenta pagarlo de nuevo aquí.'
       banner.hidden = false
     }
     if (order.needsReview) {
@@ -113,7 +134,8 @@ import '../../../styles/order-tracking.css'
 
     // Transferencia con comprobante ya enviado: esperar la revisión.
     if (order.paymentProvider === 'BANK_TRANSFER' && order.payment?.status === 'PENDING') {
-      banner.innerHTML = 'Recibimos tu comprobante de transferencia y lo estamos revisando. ' +
+      banner.innerHTML =
+        'Recibimos tu comprobante de transferencia y lo estamos revisando. ' +
         `<a href="/checkout/transferencia?orderId=${encodeURIComponent(order.id)}">Ver estado o cambiar comprobante</a>`
       banner.hidden = false
       return
@@ -126,13 +148,17 @@ import '../../../styles/order-tracking.css'
       document.getElementById('pay-mp').hidden = !methods.mercadopago
       document.getElementById('pay-addi').hidden = !methods.addi
       document.getElementById('pay-transfer').hidden = !methods.transfer
-    } catch { /* dejar Wompi y MercadoPago */ }
+    } catch {
+      /* dejar Wompi y MercadoPago */
+    }
 
     document.querySelectorAll('#pay-methods [data-method]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const errEl = document.getElementById('pay-error')
         errEl.hidden = true
-        document.querySelectorAll('#pay-methods button').forEach((b) => { b.disabled = true })
+        document.querySelectorAll('#pay-methods button').forEach((b) => {
+          b.disabled = true
+        })
         const original = btn.textContent
         btn.textContent = 'Conectando…'
         try {
@@ -142,16 +168,19 @@ import '../../../styles/order-tracking.css'
             window.location.href = `/checkout/transferencia?orderId=${encodeURIComponent(order.id)}`
             return
           }
-          const res = method === 'mercadopago'
-            ? await api.payments.createPreference(order.id)
-            : method === 'addi'
-              ? await api.payments.addi.createCheckout(order.id)
-              : await api.payments.wompi.createCheckout(order.id)
+          const res =
+            method === 'mercadopago'
+              ? await api.payments.createPreference(order.id)
+              : method === 'addi'
+                ? await api.payments.addi.createCheckout(order.id)
+                : await api.payments.wompi.createCheckout(order.id)
           window.location.href = res.checkoutUrl
         } catch (err) {
           errEl.textContent = err.message || 'No pudimos iniciar el pago'
           errEl.hidden = false
-          document.querySelectorAll('#pay-methods button').forEach((b) => { b.disabled = false })
+          document.querySelectorAll('#pay-methods button').forEach((b) => {
+            b.disabled = false
+          })
           btn.textContent = original
         }
       })
@@ -182,7 +211,9 @@ import '../../../styles/order-tracking.css'
       statusEl.className = `status-badge ${statusInfo?.cls || ''}`
 
       const itemsEl = document.getElementById('order-items')
-      itemsEl.innerHTML = (order.items || []).map((item) => `
+      itemsEl.innerHTML = (order.items || [])
+        .map(
+          (item) => `
         <div class="item-row">
           <div class="item-info">
             <span class="item-name">${escapeHtml(item.product?.name || 'Producto')}</span>
@@ -190,7 +221,9 @@ import '../../../styles/order-tracking.css'
           </div>
           <span class="item-price">$${(item.quantity * Number(item.price)).toLocaleString('es-CO')}</span>
         </div>
-      `).join('')
+      `,
+        )
+        .join('')
 
       document.getElementById('order-totals').innerHTML = `
         <div class="total-row"><span>Subtotal</span><span>$${Number(order.subtotal || 0).toLocaleString('es-CO')}</span></div>
@@ -202,7 +235,8 @@ import '../../../styles/order-tracking.css'
       const invoice = (order.electronicDocuments || []).find((d) => d.type === 'INVOICE')
       if (invoice) {
         document.getElementById('invoice-card').hidden = false
-        document.getElementById('invoice-text').textContent = `Factura ${invoice.fullNumber}, validada por la DIAN. También la enviamos a tu correo.`
+        document.getElementById('invoice-text').textContent =
+          `Factura ${invoice.fullNumber}, validada por la DIAN. También la enviamos a tu correo.`
         document.getElementById('invoice-download').onclick = async (e) => {
           const btn = e.currentTarget
           const errEl = document.getElementById('invoice-error')
@@ -223,10 +257,10 @@ import '../../../styles/order-tracking.css'
       if (order.shippingAddress) {
         const addr = order.shippingAddress
         const departamento = addr.departamento || addr.department || ''
-        const municipio    = addr.municipio || addr.city || ''
-        const zip          = addr.zipCode || addr.postalCode || ''
-        const fullName     = addr.fullName ? `<p>${escapeHtml(addr.fullName)}</p>` : ''
-        const phone        = addr.phone ? `<p>Tel: ${escapeHtml(addr.phone)}</p>` : ''
+        const municipio = addr.municipio || addr.city || ''
+        const zip = addr.zipCode || addr.postalCode || ''
+        const fullName = addr.fullName ? `<p>${escapeHtml(addr.fullName)}</p>` : ''
+        const phone = addr.phone ? `<p>Tel: ${escapeHtml(addr.phone)}</p>` : ''
         shippingEl.innerHTML = `
           ${fullName}
           ${phone}
@@ -237,7 +271,6 @@ import '../../../styles/order-tracking.css'
       } else {
         shippingEl.innerHTML = '<p>Retiro en tienda</p>'
       }
-
     } catch (err) {
       document.getElementById('error-message').textContent = err.message || 'Error cargando la orden'
       showOnly('order-error')
@@ -248,141 +281,221 @@ import '../../../styles/order-tracking.css'
 </script>
 
 <style>
-  .pay-banner { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.875rem; }
-  .pay-text { font-size: 0.85rem; color: var(--color-gray-600); margin-bottom: 0.85rem; }
-  .pay-methods { display: flex; flex-direction: column; gap: 0.5rem; }
-  .pay-methods button[hidden] { display: none; }
-  .pay-error { color: #991b1b; font-size: 0.85rem; margin-top: 0.6rem; }
+  .pay-banner {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+  }
+  .pay-text {
+    font-size: 0.85rem;
+    color: var(--color-gray-600);
+    margin-bottom: 0.85rem;
+  }
+  .pay-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .pay-methods button[hidden] {
+    display: none;
+  }
+  .pay-error {
+    color: #991b1b;
+    font-size: 0.85rem;
+    margin-top: 0.6rem;
+  }
   .order-page {
-    padding-top:    calc(var(--header-height) + 1.5rem);
+    padding-top: calc(var(--header-height) + 1.5rem);
     padding-bottom: 3rem;
   }
 
   .back-link {
-    display:       inline-block;
-    color:         var(--color-gray-500);
+    display: inline-block;
+    color: var(--color-gray-500);
     text-decoration: none;
-    font-size:     0.85rem;
+    font-size: 0.85rem;
     margin-bottom: 1.25rem;
   }
-  .back-link:hover { color: var(--color-black); }
+  .back-link:hover {
+    color: var(--color-black);
+  }
 
-  .order-header { margin-bottom: 1.5rem; }
+  .order-header {
+    margin-bottom: 1.5rem;
+  }
 
   .page-title {
     font-family: var(--font-serif);
-    font-size:   1.5rem;
+    font-size: 1.5rem;
     font-weight: 600;
-    color:       var(--color-black);
+    color: var(--color-black);
     margin-bottom: 0.4rem;
   }
 
   .order-date {
-    font-size:     0.85rem;
-    color:         var(--color-gray-500);
+    font-size: 0.85rem;
+    color: var(--color-gray-500);
     margin-bottom: 0.85rem;
   }
 
   .status-badge {
-    display:     inline-block;
-    padding:     0.3rem 0.85rem;
+    display: inline-block;
+    padding: 0.3rem 0.85rem;
     border-radius: var(--radius-full);
-    font-size:   0.78rem;
+    font-size: 0.78rem;
     font-weight: 500;
   }
 
-  .status-badge.pending    { background: #fef3c7; color: #92400e; }
-  .status-badge.confirmed  { background: #dbeafe; color: #1e40af; }
-  .status-badge.processing { background: #e0e7ff; color: #3730a3; }
-  .status-badge.shipped    { background: #d1fae5; color: #065f46; }
-  .status-badge.delivered  { background: #dcfce7; color: #166534; }
-  .status-badge.cancelled  { background: #fee2e2; color: #991b1b; }
-  .status-badge.refunded   { background: #f3e8ff; color: #6b21a8; }
+  .status-badge.pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .status-badge.confirmed {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  .status-badge.processing {
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+  .status-badge.shipped {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  .status-badge.delivered {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .status-badge.cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  .status-badge.refunded {
+    background: #f3e8ff;
+    color: #6b21a8;
+  }
 
   .order-grid {
-    display:               grid;
+    display: grid;
     grid-template-columns: 1fr;
-    gap:                   1.25rem;
-    align-items:           start;
+    gap: 1.25rem;
+    align-items: start;
   }
 
   .order-card {
-    background:    var(--color-white);
-    border:        1px solid var(--color-gray-200);
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    padding:       1.25rem;
+    padding: 1.25rem;
   }
 
   .card-title {
-    font-size:      0.7rem;
-    font-weight:    600;
+    font-size: 0.7rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color:          var(--color-gray-500);
-    margin-bottom:  0.85rem;
+    color: var(--color-gray-500);
+    margin-bottom: 0.85rem;
     padding-bottom: 0.6rem;
-    border-bottom:  1px solid var(--color-gray-100);
+    border-bottom: 1px solid var(--color-gray-100);
   }
 
   .item-row {
-    display:         flex;
+    display: flex;
     justify-content: space-between;
-    align-items:     center;
-    gap:             0.5rem;
-    padding:         0.75rem 0;
-    border-bottom:   1px solid var(--color-gray-100);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-gray-100);
   }
-  .item-row:last-child { border-bottom: none; }
+  .item-row:last-child {
+    border-bottom: none;
+  }
 
-  .item-info  { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-  .item-name  { font-weight: 500; color: var(--color-black); }
-  .item-qty   { font-size: 0.8rem; color: var(--color-gray-500); }
-  .item-price { font-weight: 600; color: var(--color-black); white-space: nowrap; }
+  .item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .item-name {
+    font-weight: 500;
+    color: var(--color-black);
+  }
+  .item-qty {
+    font-size: 0.8rem;
+    color: var(--color-gray-500);
+  }
+  .item-price {
+    font-weight: 600;
+    color: var(--color-black);
+    white-space: nowrap;
+  }
 
-  .totals { display: flex; flex-direction: column; gap: 0.4rem; }
+  .totals {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
 
   .total-row {
-    display:         flex;
+    display: flex;
     justify-content: space-between;
-    font-size:       0.85rem;
-    color:           var(--color-gray-600);
+    font-size: 0.85rem;
+    color: var(--color-gray-600);
   }
 
   .total-final {
-    padding-top:   0.6rem;
-    margin-top:    0.4rem;
-    border-top:    1px solid var(--color-gray-200);
-    font-weight:   600;
-    font-size:     0.95rem;
-    color:         var(--color-black);
+    padding-top: 0.6rem;
+    margin-top: 0.4rem;
+    border-top: 1px solid var(--color-gray-200);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--color-black);
   }
 
   #order-shipping p {
     font-size: 0.85rem;
-    color:     var(--color-gray-600);
-    margin:    0.2rem 0;
+    color: var(--color-gray-600);
+    margin: 0.2rem 0;
   }
 
   /* display:flex anula el atributo hidden: sin esto se ven los tres estados a la vez */
   .loading-page[hidden],
-  .error-page[hidden] { display: none; }
+  .error-page[hidden] {
+    display: none;
+  }
   .loading-page,
   .error-page {
     min-height: 60vh;
-    display:    flex;
+    display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap:        1rem;
-    color:      var(--color-gray-500);
-    padding:    1rem;
+    gap: 1rem;
+    color: var(--color-gray-500);
+    padding: 1rem;
     text-align: center;
   }
 
   @media (min-width: 768px) {
-    .order-page { padding-top: calc(var(--header-height) + 2rem); padding-bottom: 4rem; }
-    .order-grid { grid-template-columns: 1fr 340px; gap: 1.5rem; }
-    .order-card { padding: 1.5rem; }
-    .page-title { font-size: 1.75rem; }
+    .order-page {
+      padding-top: calc(var(--header-height) + 2rem);
+      padding-bottom: 4rem;
+    }
+    .order-grid {
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+    }
+    .order-card {
+      padding: 1.5rem;
+    }
+    .page-title {
+      font-size: 1.75rem;
+    }
   }
 </style>

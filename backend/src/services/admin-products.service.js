@@ -16,7 +16,7 @@ const buildListWhere = ({ search, category, isActive, lowStock }) => {
   const where = {}
   if (search) {
     where.OR = [
-      { name:        { contains: search, mode: 'insensitive' } },
+      { name: { contains: search, mode: 'insensitive' } },
       { description: { contains: search, mode: 'insensitive' } },
     ]
   }
@@ -27,10 +27,7 @@ const buildListWhere = ({ search, category, isActive, lowStock }) => {
   // El listado detallado de variantes bajas se hace vía /admin/products/low-stock
   // que sí respeta el threshold por variante.
   if (lowStock === 'true' || lowStock === true) {
-    const low = [
-      { variants: { some: { stock: { lte: 5 } } } },
-      { variants: { none: {} }, stock: { lte: 5 } },
-    ]
+    const low = [{ variants: { some: { stock: { lte: 5 } } } }, { variants: { none: {} }, stock: { lte: 5 } }]
     where.AND = [...(where.AND || []), { OR: low }]
   }
 
@@ -46,7 +43,7 @@ const parseCostPrice = (v) => {
 
 export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) => {
   const where = buildListWhere(filters)
-  const skip  = (page - 1) * limit
+  const skip = (page - 1) * limit
 
   const [products, total] = await Promise.all([
     prisma.product.findMany({
@@ -56,10 +53,10 @@ export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) =>
       orderBy: { createdAt: 'desc' },
       omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
       include: {
-        category:      { select: { id: true, name: true, slug: true } },
-        images:        { where: { isMain: true }, take: 1 },
+        category: { select: { id: true, name: true, slug: true } },
+        images: { where: { isMain: true }, take: 1 },
         availableSizes: { include: { size: true } },
-        _count:        { select: { variants: true, images: true } },
+        _count: { select: { variants: true, images: true } },
         variants: {
           select: { stock: true, lowStockThreshold: true },
         },
@@ -75,7 +72,9 @@ export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) =>
     const totalStock = hasVariants ? p.variants.reduce((sum, v) => sum + v.stock, 0) : p.stock
     const lowStockCount = hasVariants
       ? p.variants.filter((v) => v.stock <= (v.lowStockThreshold ?? p.lowStockThreshold)).length
-      : (p.stock <= p.lowStockThreshold ? 1 : 0)
+      : p.stock <= p.lowStockThreshold
+        ? 1
+        : 0
     return {
       ...p,
       totalStock,
@@ -97,11 +96,11 @@ export const getProductById = async (id) => {
     where: { id },
     omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
     include: {
-      category:       true,
-      images:         { orderBy: { order: 'asc' } },
-      variants:       { orderBy: [{ color: 'asc' }, { size: 'asc' }] },
+      category: true,
+      images: { orderBy: { order: 'asc' } },
+      variants: { orderBy: [{ color: 'asc' }, { size: 'asc' }] },
       availableSizes: { include: { size: true } },
-      discounts:      { where: { discount: { isActive: true } }, include: { discount: true } },
+      discounts: { where: { discount: { isActive: true } }, include: { discount: true } },
     },
   })
   if (!product) {
@@ -126,7 +125,7 @@ export const listLowStock = async ({ limit = 20 } = {}) => {
     },
     include: {
       category: { select: { name: true, slug: true } },
-      images:   { where: { isMain: true }, take: 1 },
+      images: { where: { isMain: true }, take: 1 },
       variants: {
         where: { stock: { lte: 5 } },
         orderBy: [{ size: 'asc' }, { color: 'asc' }],
@@ -138,9 +137,7 @@ export const listLowStock = async ({ limit = 20 } = {}) => {
   return products
     .map((p) => ({
       ...p,
-      lowStockVariants: p.variants.filter(
-        (v) => v.stock <= (v.lowStockThreshold ?? p.lowStockThreshold ?? 5),
-      ),
+      lowStockVariants: p.variants.filter((v) => v.stock <= (v.lowStockThreshold ?? p.lowStockThreshold ?? 5)),
     }))
     .filter((p) => p.lowStockVariants.length > 0)
 }
@@ -164,14 +161,17 @@ const normalizeVariant = (v, rate) => {
   const hasBase = v.basePrice !== undefined && v.basePrice !== null && v.basePrice !== ''
   const basePrice = hasBase ? Math.round(parseFloat(v.basePrice) * 100) / 100 : null
   return {
-    size:              v.size ? String(v.size).trim() : null,
-    color:             v.color ? String(v.color).trim() : null,
-    colorHex:          v.colorHex || null,
-    sku:               v.sku ? String(v.sku).trim() : null,
-    stock:             Math.max(0, parseInt(v.stock) || 0),
-    lowStockThreshold: v.lowStockThreshold !== undefined && v.lowStockThreshold !== null && v.lowStockThreshold !== '' ? parseInt(v.lowStockThreshold) : null,
+    size: v.size ? String(v.size).trim() : null,
+    color: v.color ? String(v.color).trim() : null,
+    colorHex: v.colorHex || null,
+    sku: v.sku ? String(v.sku).trim() : null,
+    stock: Math.max(0, parseInt(v.stock) || 0),
+    lowStockThreshold:
+      v.lowStockThreshold !== undefined && v.lowStockThreshold !== null && v.lowStockThreshold !== ''
+        ? parseInt(v.lowStockThreshold)
+        : null,
     basePrice,
-    price:             basePrice === null ? null : finalPrice(basePrice, rate),
+    price: basePrice === null ? null : finalPrice(basePrice, rate),
   }
 }
 
@@ -184,8 +184,7 @@ const assertTasaGuardada = (value) => {
   return n
 }
 
-const parseTaxRate = (value) =>
-  value === undefined || value === null || value === '' ? undefined : Number(value)
+const parseTaxRate = (value) => (value === undefined || value === null || value === '' ? undefined : Number(value))
 
 /** Genera un slug libre: "camiseta", "camiseta-2", "camiseta-3"… */
 const uniqueSlug = async (db, name, excludeId) => {
@@ -231,7 +230,7 @@ export const createProduct = async (data, files = []) => {
 
   let taxRate
   try {
-    taxRate = assertTasaGuardada(parseTaxRate(data.taxRate) ?? await getCurrentRate(prisma))
+    taxRate = assertTasaGuardada(parseTaxRate(data.taxRate) ?? (await getCurrentRate(prisma)))
   } catch (err) {
     await cleanupTempFiles(files)
     throw err
@@ -264,23 +263,34 @@ export const createProduct = async (data, files = []) => {
       const slug = await uniqueSlug(tx, data.name)
       return tx.product.create({
         data: {
-          name:              data.name,
+          name: data.name,
           slug,
-          description:       data.description || '',
+          description: data.description || '',
           basePrice,
           taxRate,
-          price:             finalPrice(basePrice, taxRate),
-          costPrice:         parseCostPrice(data.costPrice) ?? null,
-          stock:             Math.max(0, parseInt(data.stock) || 0),
-          lowStockThreshold: data.lowStockThreshold !== undefined && data.lowStockThreshold !== '' ? parseInt(data.lowStockThreshold) : 5,
-          isFeatured:        toBool(data.isFeatured),
-          isActive:          data.isActive === undefined ? true : toBool(data.isActive),
+          price: finalPrice(basePrice, taxRate),
+          costPrice: parseCostPrice(data.costPrice) ?? null,
+          stock: Math.max(0, parseInt(data.stock) || 0),
+          lowStockThreshold:
+            data.lowStockThreshold !== undefined && data.lowStockThreshold !== ''
+              ? parseInt(data.lowStockThreshold)
+              : 5,
+          isFeatured: toBool(data.isFeatured),
+          isActive: data.isActive === undefined ? true : toBool(data.isActive),
           categoryId,
-          gender:            data.gender || null,
-          variants:       variants.length ? { create: variants } : undefined,
+          gender: data.gender || null,
+          variants: variants.length ? { create: variants } : undefined,
           availableSizes: sizeIds.length ? { create: sizeIds.map((sizeId) => ({ sizeId })) } : undefined,
           images: images.length
-            ? { create: images.map((img, idx) => ({ url: img.url, publicId: img.publicId, isMain: idx === 0, order: idx, alt: data.name })) }
+            ? {
+                create: images.map((img, idx) => ({
+                  url: img.url,
+                  publicId: img.publicId,
+                  isMain: idx === 0,
+                  order: idx,
+                  alt: data.name,
+                })),
+              }
             : undefined,
         },
       })
@@ -314,7 +324,10 @@ export const updateProduct = async (id, data, files = []) => {
   let categoryId, variants, sizeIds, urlImages
   try {
     categoryId = await resolveCategoryId(data)
-    variants = data.variants !== undefined ? parseJsonArray(data.variants, 'variants').map((v) => normalizeVariant(v, taxRate)) : undefined
+    variants =
+      data.variants !== undefined
+        ? parseJsonArray(data.variants, 'variants').map((v) => normalizeVariant(v, taxRate))
+        : undefined
     sizeIds = data.sizeIds !== undefined ? parseJsonArray(data.sizeIds, 'sizeIds') : undefined
     urlImages = parseImageUrls(data.imageUrls)
   } catch (err) {
@@ -339,7 +352,7 @@ export const updateProduct = async (id, data, files = []) => {
         updateData.name = data.name
         updateData.slug = await uniqueSlug(tx, data.name, id)
       }
-      if (data.description !== undefined)       updateData.description = data.description
+      if (data.description !== undefined) updateData.description = data.description
       if (data.basePrice !== undefined) {
         const base = Math.round(parseFloat(data.basePrice) * 100) / 100
         updateData.basePrice = base
@@ -348,20 +361,24 @@ export const updateProduct = async (id, data, files = []) => {
         updateData.price = finalPrice(Number(existing.basePrice), taxRate)
       }
       if (rateChanged) updateData.taxRate = taxRate
-      if (data.costPrice !== undefined)         updateData.costPrice = parseCostPrice(data.costPrice)
-      if (data.stock !== undefined)             updateData.stock = Math.max(0, parseInt(data.stock) || 0)
-      if (data.lowStockThreshold !== undefined && data.lowStockThreshold !== '') updateData.lowStockThreshold = parseInt(data.lowStockThreshold)
-      if (data.isFeatured !== undefined)        updateData.isFeatured = toBool(data.isFeatured)
-      if (data.isActive !== undefined)          updateData.isActive = toBool(data.isActive)
-      if (categoryId)                           updateData.categoryId = categoryId
-      if (data.gender !== undefined)            updateData.gender = data.gender || null
+      if (data.costPrice !== undefined) updateData.costPrice = parseCostPrice(data.costPrice)
+      if (data.stock !== undefined) updateData.stock = Math.max(0, parseInt(data.stock) || 0)
+      if (data.lowStockThreshold !== undefined && data.lowStockThreshold !== '')
+        updateData.lowStockThreshold = parseInt(data.lowStockThreshold)
+      if (data.isFeatured !== undefined) updateData.isFeatured = toBool(data.isFeatured)
+      if (data.isActive !== undefined) updateData.isActive = toBool(data.isActive)
+      if (categoryId) updateData.categoryId = categoryId
+      if (data.gender !== undefined) updateData.gender = data.gender || null
 
       await tx.product.update({ where: { id }, data: updateData })
 
       if (rateChanged && variants === undefined) {
         const own = await tx.productVariant.findMany({ where: { productId: id, basePrice: { not: null } } })
         for (const v of own) {
-          await tx.productVariant.update({ where: { id: v.id }, data: { price: finalPrice(Number(v.basePrice), taxRate) } })
+          await tx.productVariant.update({
+            where: { id: v.id },
+            data: { price: finalPrice(Number(v.basePrice), taxRate) },
+          })
         }
       }
 
@@ -380,8 +397,12 @@ export const updateProduct = async (id, data, files = []) => {
         const hasImages = agg._count > 0
         await tx.productImage.createMany({
           data: newImages.map((img, idx) => ({
-            productId: id, url: img.url, publicId: img.publicId, alt: data.name || existing.name,
-            order: start + idx, isMain: !hasImages && idx === 0,
+            productId: id,
+            url: img.url,
+            publicId: img.publicId,
+            alt: data.name || existing.name,
+            order: start + idx,
+            isMain: !hasImages && idx === 0,
           })),
         })
       }
@@ -450,7 +471,10 @@ export const deleteProduct = async (id, { hard = false } = {}) => {
   }
 
   if (product._count.orderItems > 0) {
-    throw httpError(409, `No se puede eliminar definitivamente: tiene ${product._count.orderItems} venta(s) registradas. Archívalo en su lugar.`)
+    throw httpError(
+      409,
+      `No se puede eliminar definitivamente: tiene ${product._count.orderItems} venta(s) registradas. Archívalo en su lugar.`,
+    )
   }
 
   await prisma.$transaction([
@@ -535,7 +559,9 @@ export const upsertVariants = async (productId, variantsInput) => {
   const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true, taxRate: true } })
   if (!product) throw httpError(404, 'Producto no encontrado')
 
-  const variants = parseJsonArray(variantsInput, 'variants').map((v) => normalizeVariant(v, assertTasaGuardada(product.taxRate)))
+  const variants = parseJsonArray(variantsInput, 'variants').map((v) =>
+    normalizeVariant(v, assertTasaGuardada(product.taxRate)),
+  )
   await prisma.$transaction((tx) => syncVariants(tx, productId, variants))
   return getProductById(productId)
 }

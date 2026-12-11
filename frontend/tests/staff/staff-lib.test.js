@@ -24,8 +24,13 @@ describe('permissionStatusText', () => {
 
 describe('activityDetail', () => {
   it('cambio de estado de pedido', () => {
-    expect(activityDetail({ action: 'order.status_changed', entityId: 'abcdefgh12345678', meta: { from: 'CONFIRMED', to: 'SHIPPED', note: 'Guía 1' } }))
-      .toBe(' · pedido #12345678: Pagado → Enviado (Guía 1)')
+    expect(
+      activityDetail({
+        action: 'order.status_changed',
+        entityId: 'abcdefgh12345678',
+        meta: { from: 'CONFIRMED', to: 'SHIPPED', note: 'Guía 1' },
+      }),
+    ).toBe(' · pedido #12345678: Pagado → Enviado (Guía 1)')
   })
   it('nombre o código', () => {
     expect(activityDetail({ action: 'product.updated', meta: { name: 'Camisa' } })).toBe(' · Camisa')

@@ -14,7 +14,9 @@ const categories = [{ id: 'c1', name: 'Camisas' }]
 const setup = async () => {
   api.admin.tax.mockResolvedValue({ rate: 19 })
   api.admin.createProduct.mockResolvedValue({ id: 'p1' })
-  const utils = render(<ProductFormModal categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+  const utils = render(
+    <ProductFormModal categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />,
+  )
   await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
   return utils
 }
@@ -99,13 +101,29 @@ describe('ProductFormModal: precio sin IVA', () => {
 })
 
 const editProduct = (over = {}) => ({
-  id: 'p9', name: 'Camisa', basePrice: 20000, taxRate: 19, categoryId: 'c1', variants: [], images: [], ...over,
+  id: 'p9',
+  name: 'Camisa',
+  basePrice: 20000,
+  taxRate: 19,
+  categoryId: 'c1',
+  variants: [],
+  images: [],
+  ...over,
 })
 
 const saveEdit = async (product, rate = 21) => {
   api.admin.tax.mockResolvedValue({ rate })
   api.admin.updateProduct.mockResolvedValue({ id: product.id })
-  const { container } = render(<ProductFormModal product={product} categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+  const { container } = render(
+    <ProductFormModal
+      product={product}
+      categories={categories}
+      colors={[]}
+      sizes={[]}
+      onClose={() => {}}
+      onSaved={() => {}}
+    />,
+  )
   await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
   fireEvent.submit(container.querySelector('form'))
   await waitFor(() => expect(api.admin.updateProduct).toHaveBeenCalledTimes(1))
@@ -127,7 +145,16 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
   it('existente no exento, al marcar exento envía 0', async () => {
     api.admin.tax.mockResolvedValue({ rate: 21 })
     api.admin.updateProduct.mockResolvedValue({ id: 'p9' })
-    const { container } = render(<ProductFormModal product={editProduct({ taxRate: 19 })} categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+    const { container } = render(
+      <ProductFormModal
+        product={editProduct({ taxRate: 19 })}
+        categories={categories}
+        colors={[]}
+        sizes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
     await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
     fireEvent.click(screen.getByLabelText('Producto exento de IVA'))
     fireEvent.submit(container.querySelector('form'))
@@ -137,22 +164,44 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
   it('existente exento, al desmarcar envía la tasa general y la vista previa la usa', async () => {
     api.admin.tax.mockResolvedValue({ rate: 19 })
     api.admin.updateProduct.mockResolvedValue({ id: 'p9' })
-    const { container } = render(<ProductFormModal product={editProduct({ taxRate: 0 })} categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+    const { container } = render(
+      <ProductFormModal
+        product={editProduct({ taxRate: 0 })}
+        categories={categories}
+        colors={[]}
+        sizes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
     await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
     await waitFor(() => expect(screen.getByLabelText('Producto exento de IVA').checked).toBe(true))
     fireEvent.click(screen.getByLabelText('Producto exento de IVA'))
-    await waitFor(() => expect(container.querySelector('.pf-field small').textContent).toContain('Precio final: $23.800'))
+    await waitFor(() =>
+      expect(container.querySelector('.pf-field small').textContent).toContain('Precio final: $23.800'),
+    )
     fireEvent.submit(container.querySelector('form'))
     await waitFor(() => expect(api.admin.updateProduct).toHaveBeenCalledTimes(1))
     expect(api.admin.updateProduct.mock.calls[0][1].get('taxRate')).toBe('19')
   })
   it('existente exento, al desmarcar sin tasa general: error y no llama a la API', async () => {
     api.admin.tax.mockRejectedValue(new Error('fallo'))
-    const { container } = render(<ProductFormModal product={editProduct({ taxRate: 0 })} categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+    const { container } = render(
+      <ProductFormModal
+        product={editProduct({ taxRate: 0 })}
+        categories={categories}
+        colors={[]}
+        sizes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
     await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
     fireEvent.click(screen.getByLabelText('Producto exento de IVA'))
     fireEvent.submit(container.querySelector('form'))
-    expect(await screen.findByText('No se pudo leer la tasa de IVA vigente; recarga la página para quitar la exención.')).toBeTruthy()
+    expect(
+      await screen.findByText('No se pudo leer la tasa de IVA vigente; recarga la página para quitar la exención.'),
+    ).toBeTruthy()
     expect(api.admin.updateProduct).not.toHaveBeenCalled()
     expect(api.admin.createProduct).not.toHaveBeenCalled()
   })
@@ -174,7 +223,9 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
   it('nuevo con api.admin.tax rechazando: sin taxRate, aviso y sin precio final', async () => {
     api.admin.tax.mockRejectedValue(new Error('fallo'))
     api.admin.createProduct.mockResolvedValue({ id: 'p1' })
-    const { container } = render(<ProductFormModal categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+    const { container } = render(
+      <ProductFormModal categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />,
+    )
     expect(await screen.findByText('No se pudo leer la tasa de IVA; se usará la vigente al guardar.')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText('50000'), { target: { value: '20000' } })
     expect(container.textContent).toContain('Calculando IVA…')
@@ -194,7 +245,10 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
   })
 
   it('variantes: basePrice numérico o null, sin price', async () => {
-    const colors = [{ id: 'k1', name: 'Rojo', hex: '#f00' }, { id: 'k2', name: 'Azul', hex: '#00f' }]
+    const colors = [
+      { id: 'k1', name: 'Rojo', hex: '#f00' },
+      { id: 'k2', name: 'Azul', hex: '#00f' },
+    ]
     const product = editProduct({
       variants: [
         { size: null, color: 'Rojo', colorHex: '#f00', stock: 1, sku: null, basePrice: 30000 },
@@ -203,7 +257,16 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
     })
     api.admin.tax.mockResolvedValue({ rate: 19 })
     api.admin.updateProduct.mockResolvedValue({ id: 'p9' })
-    const { container } = render(<ProductFormModal product={product} categories={categories} colors={colors} sizes={[]} onClose={() => {}} onSaved={() => {}} />)
+    const { container } = render(
+      <ProductFormModal
+        product={product}
+        categories={categories}
+        colors={colors}
+        sizes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
     fireEvent.submit(container.querySelector('form'))
     await waitFor(() => expect(api.admin.updateProduct).toHaveBeenCalledTimes(1))
     const variants = JSON.parse(api.admin.updateProduct.mock.calls[0][1].get('variants'))

@@ -23,14 +23,31 @@ const { DianSoapError } = await import('../../src/services/einvoice/dian-client.
 const { sendElectronicInvoice, sendEinvoiceAlert } = await import('../../src/services/email.service.js')
 
 const TABLES = [
-  'electronic_documents', 'invoice_sequences',
-  'payment_events', 'payments', 'order_status_logs', 'order_items', 'orders', 'cart_items',
-  'addresses', 'refresh_tokens', 'product_variants', 'product_images', 'products', 'categories', 'users',
+  'electronic_documents',
+  'invoice_sequences',
+  'payment_events',
+  'payments',
+  'order_status_logs',
+  'order_items',
+  'orders',
+  'cart_items',
+  'addresses',
+  'refresh_tokens',
+  'product_variants',
+  'product_images',
+  'products',
+  'categories',
+  'users',
 ]
 
 const accepted = (extra = {}) => ({
-  isValid: true, statusCode: '00', statusDescription: 'Procesado Correctamente.', statusMessage: 'Autorizada',
-  errors: [], applicationResponse: '<ApplicationResponse>OK</ApplicationResponse>', ...extra,
+  isValid: true,
+  statusCode: '00',
+  statusDescription: 'Procesado Correctamente.',
+  statusMessage: 'Autorizada',
+  errors: [],
+  applicationResponse: '<ApplicationResponse>OK</ApplicationResponse>',
+  ...extra,
 })
 
 let dian
@@ -60,24 +77,56 @@ afterAll(async () => {
 })
 
 let seq = 0
-const makeUser = () => prisma.user.create({ data: { email: `e${++seq}@test.co`, password: 'x', name: 'Cliente', emailVerified: true } })
+const makeUser = () =>
+  prisma.user.create({ data: { email: `e${++seq}@test.co`, password: 'x', name: 'Cliente', emailVerified: true } })
 const makeProduct = async ({ price = 119000, stock = 50, taxRate = 19 } = {}) => {
-  const category = await prisma.category.upsert({ where: { slug: 'ropa' }, update: {}, create: { name: 'Ropa', slug: 'ropa' } })
+  const category = await prisma.category.upsert({
+    where: { slug: 'ropa' },
+    update: {},
+    create: { name: 'Ropa', slug: 'ropa' },
+  })
   return prisma.product.create({
-    data: { name: `Prenda ${++seq}`, slug: `prenda-${seq}`, description: '', price, basePrice: Math.round(price / (1 + taxRate / 100)), taxRate, stock, categoryId: category.id },
+    data: {
+      name: `Prenda ${++seq}`,
+      slug: `prenda-${seq}`,
+      description: '',
+      price,
+      basePrice: Math.round(price / (1 + taxRate / 100)),
+      taxRate,
+      stock,
+      categoryId: category.id,
+    },
   })
 }
-const address = { fullName: 'Ana Pérez', phone: '3001234567', street: 'Calle 10 # 43-20', departamento: 'Antioquia', municipio: 'Envigado' }
-const newOrder = async (items, extra = {}) => createOrder((await makeUser()).id, { items, address, acceptTerms: true, ...extra })
+const address = {
+  fullName: 'Ana Pérez',
+  phone: '3001234567',
+  street: 'Calle 10 # 43-20',
+  departamento: 'Antioquia',
+  municipio: 'Envigado',
+}
+const newOrder = async (items, extra = {}) =>
+  createOrder((await makeUser()).id, { items, address, acceptTerms: true, ...extra })
 const approve = (o, id = `pay-${o.id}`) =>
-  processPaymentUpdate({ provider: 'WOMPI', orderId: o.id, providerPaymentId: id, status: PAY.APPROVED, amount: Number(o.total) })
+  processPaymentUpdate({
+    provider: 'WOMPI',
+    orderId: o.id,
+    providerPaymentId: id,
+    status: PAY.APPROVED,
+    amount: Number(o.total),
+  })
 
 /** Espera a que el documento salga de los estados transitorios (el disparo es asíncrono). */
 const settled = async (orderId, type = 'INVOICE', timeoutMs = 10_000) => {
   const until = Date.now() + timeoutMs
   for (;;) {
     const doc = await prisma.electronicDocument.findUnique({ where: { orderId_type: { orderId, type } } })
-    if (doc && ['ACCEPTED', 'REJECTED', 'ERROR', 'SENT'].includes(doc.status) && (doc.status !== 'ACCEPTED' || doc.emailedAt)) return doc
+    if (
+      doc &&
+      ['ACCEPTED', 'REJECTED', 'ERROR', 'SENT'].includes(doc.status) &&
+      (doc.status !== 'ACCEPTED' || doc.emailedAt)
+    )
+      return doc
     if (doc && doc.status === 'PENDING' && doc.lastError) return doc
     if (Date.now() > until) return doc
     await new Promise((r) => setTimeout(r, 50))
@@ -96,7 +145,10 @@ describe('factura electrónica al aprobar el pago', () => {
     const product = await makeProduct({ price: 119000 })
     const exempt = await makeProduct({ price: 50000, taxRate: 0 })
     const o = await newOrder(
-      [{ productId: product.id, quantity: 2 }, { productId: exempt.id, quantity: 1 }],
+      [
+        { productId: product.id, quantity: 2 },
+        { productId: exempt.id, quantity: 1 },
+      ],
       { buyer: { docType: '31', docNumber: '800197268', name: 'EMPRESA CLIENTE S.A.S.' } },
     )
     expect(o.buyerDv).toBe('4')
@@ -105,7 +157,13 @@ describe('factura electrónica al aprobar el pago', () => {
     await approve(o)
     const doc = await settled(o.id)
 
-    expect(doc).toMatchObject({ status: 'ACCEPTED', prefix: 'SETP', number: 990000000, fullNumber: 'SETP990000000', environment: '1' })
+    expect(doc).toMatchObject({
+      status: 'ACCEPTED',
+      prefix: 'SETP',
+      number: 990000000,
+      fullNumber: 'SETP990000000',
+      environment: '1',
+    })
     expect(doc.cufe).toMatch(/^[0-9a-f]{96}$/)
     expect(doc.xmlSigned).toContain(`<cbc:UUID schemeID="1" schemeName="CUFE-SHA384">${doc.cufe}</cbc:UUID>`)
     expect(doc.xmlSigned).toContain('schemeID="4" schemeName="31">800197268</cbc:ID>')
@@ -177,7 +235,11 @@ describe('factura electrónica al aprobar el pago', () => {
 describe('errores y reintentos', () => {
   it('rechazo de la DIAN: queda REJECTED, avisa al admin y el reintento conserva el número', async () => {
     dian.sendBillSync.mockResolvedValueOnce({
-      isValid: false, statusCode: '99', statusDescription: 'Validación contiene errores', errors: ['Regla: FAK24, Rechazo: DV del NIT del adquiriente no es correcto'], applicationResponse: null,
+      isValid: false,
+      statusCode: '99',
+      statusDescription: 'Validación contiene errores',
+      errors: ['Regla: FAK24, Rechazo: DV del NIT del adquiriente no es correcto'],
+      applicationResponse: null,
     })
     const product = await makeProduct()
     const o = await newOrder([{ productId: product.id, quantity: 1 }])
@@ -185,7 +247,9 @@ describe('errores y reintentos', () => {
     const rejected = await settled(o.id)
     expect(rejected.status).toBe('REJECTED')
     expect(rejected.lastError).toContain('FAK24')
-    expect(sendEinvoiceAlert).toHaveBeenCalledWith(expect.objectContaining({ fullNumber: 'SETP990000000', errors: [expect.stringContaining('FAK24')] }))
+    expect(sendEinvoiceAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ fullNumber: 'SETP990000000', errors: [expect.stringContaining('FAK24')] }),
+    )
     expect(sendElectronicInvoice).not.toHaveBeenCalled()
 
     const result = await Einvoice.retryDocument(rejected.id)
@@ -204,7 +268,10 @@ describe('errores y reintentos', () => {
     expect(failed.status).toBe('ERROR')
     expect(failed.nextAttemptAt.getTime()).toBeGreaterThan(Date.now())
 
-    await prisma.electronicDocument.update({ where: { id: failed.id }, data: { nextAttemptAt: new Date(Date.now() - 1000) } })
+    await prisma.electronicDocument.update({
+      where: { id: failed.id },
+      data: { nextAttemptAt: new Date(Date.now() - 1000) },
+    })
     await Einvoice.processPending()
     const doc = await settled(o.id)
     expect(doc.status).toBe('ACCEPTED')
@@ -213,7 +280,12 @@ describe('errores y reintentos', () => {
   })
 
   it('reenvío de un documento ya recibido por la DIAN: consulta el estado y lo acepta', async () => {
-    dian.sendBillSync.mockResolvedValueOnce({ isValid: false, statusCode: '99', errors: ['Regla: 90, Rechazo: Documento procesado anteriormente.'], applicationResponse: null })
+    dian.sendBillSync.mockResolvedValueOnce({
+      isValid: false,
+      statusCode: '99',
+      errors: ['Regla: 90, Rechazo: Documento procesado anteriormente.'],
+      applicationResponse: null,
+    })
     const product = await makeProduct()
     const o = await newOrder([{ productId: product.id, quantity: 1 }])
     await approve(o)
@@ -262,13 +334,21 @@ describe('nota crédito', () => {
     Einvoice.triggerCreditNote(o.id, 'Pedido cancelado')
     const note = await settled(o.id, 'CREDIT_NOTE')
 
-    expect(note).toMatchObject({ status: 'ACCEPTED', prefix: 'NC', number: 1, fullNumber: 'NC1', referenceId: invoice.id })
+    expect(note).toMatchObject({
+      status: 'ACCEPTED',
+      prefix: 'NC',
+      number: 1,
+      fullNumber: 'NC1',
+      referenceId: invoice.id,
+    })
     expect(note.xmlSigned).toContain('<CreditNote ')
     expect(note.xmlSigned).toContain(`<cbc:UUID schemeName="CUFE-SHA384">${invoice.cufe}</cbc:UUID>`)
     expect(note.xmlSigned).toContain(`<cbc:UUID schemeID="1" schemeName="CUDE-SHA384">${note.cufe}</cbc:UUID>`)
     expect(note.xmlSigned).toContain('<cbc:PayableAmount currencyID="COP">238000.00</cbc:PayableAmount>')
     expect(verifySignature(note.xmlSigned)).toBe(true)
-    expect(sendElectronicInvoice).toHaveBeenLastCalledWith(expect.objectContaining({ fullNumber: 'NC1', isCreditNote: true }))
+    expect(sendElectronicInvoice).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fullNumber: 'NC1', isCreditNote: true }),
+    )
   })
 
   it('espera a que la factura sea aceptada antes de emitir la nota crédito', async () => {
@@ -295,7 +375,9 @@ describe('habilitación (set de pruebas)', () => {
     restoreEnv()
     restoreEnv = withEnv({ ...TEST_ENV, EINVOICE_ENV: '2' })
     dian.getStatusZip
-      .mockResolvedValueOnce([{ isValid: false, statusCode: null, statusDescription: 'Batch en proceso de validación.', errors: [] }])
+      .mockResolvedValueOnce([
+        { isValid: false, statusCode: null, statusDescription: 'Batch en proceso de validación.', errors: [] },
+      ])
       .mockResolvedValueOnce([accepted()])
 
     const product = await makeProduct()
@@ -303,10 +385,15 @@ describe('habilitación (set de pruebas)', () => {
     await approve(o)
     let doc = await settled(o.id)
     expect(doc).toMatchObject({ status: 'SENT', trackId: 'zip-key-1', environment: '2' })
-    expect(dian.sendTestSetAsync).toHaveBeenCalledWith(expect.stringMatching(/^z.*\.zip$/), expect.any(String), TEST_ENV.EINVOICE_TEST_SET_ID)
+    expect(dian.sendTestSetAsync).toHaveBeenCalledWith(
+      expect.stringMatching(/^z.*\.zip$/),
+      expect.any(String),
+      TEST_ENV.EINVOICE_TEST_SET_ID,
+    )
     expect(doc.xmlSigned).toContain('<cbc:ProfileExecutionID>2</cbc:ProfileExecutionID>')
 
-    const due = () => prisma.electronicDocument.update({ where: { id: doc.id }, data: { nextAttemptAt: new Date(Date.now() - 1000) } })
+    const due = () =>
+      prisma.electronicDocument.update({ where: { id: doc.id }, data: { nextAttemptAt: new Date(Date.now() - 1000) } })
     await due()
     await Einvoice.processPending()
     expect((await prisma.electronicDocument.findUnique({ where: { id: doc.id } })).status).toBe('SENT')
@@ -322,14 +409,21 @@ describe('habilitación (set de pruebas)', () => {
 describe('robustez (hallazgos de la revisión)', () => {
   it('un reintento manual mientras el documento se procesa responde 409 y no envía dos veces', async () => {
     let releaseSend
-    dian.sendBillSync.mockImplementationOnce(() => new Promise((r) => { releaseSend = () => r(accepted()) }))
+    dian.sendBillSync.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          releaseSend = () => r(accepted())
+        }),
+    )
     dian.sendBillSync.mockRejectedValueOnce(new DianSoapError('DIAN caída'))
     const product = await makeProduct()
     const o = await newOrder([{ productId: product.id, quantity: 1 }])
     await approve(o)
     // Primer envío queda "colgado" en la DIAN: el documento está bloqueado.
     for (let i = 0; i < 100 && !releaseSend; i++) await new Promise((r) => setTimeout(r, 20))
-    const doc = await prisma.electronicDocument.findUnique({ where: { orderId_type: { orderId: o.id, type: 'INVOICE' } } })
+    const doc = await prisma.electronicDocument.findUnique({
+      where: { orderId_type: { orderId: o.id, type: 'INVOICE' } },
+    })
     await prisma.electronicDocument.update({ where: { id: doc.id }, data: { status: 'ERROR' } }) // simula ERROR visible en el admin
     await expect(Einvoice.retryDocument(doc.id)).rejects.toMatchObject({ status: 409 })
     releaseSend()
@@ -355,13 +449,17 @@ describe('robustez (hallazgos de la revisión)', () => {
   })
 
   it('un SOAP Fault del cliente no se reintenta y avisa al admin', async () => {
-    dian.sendBillSync.mockRejectedValueOnce(new DianSoapError('DIAN: certificado no autorizado', { status: 500, retryable: false }))
+    dian.sendBillSync.mockRejectedValueOnce(
+      new DianSoapError('DIAN: certificado no autorizado', { status: 500, retryable: false }),
+    )
     const product = await makeProduct()
     const o = await newOrder([{ productId: product.id, quantity: 1 }])
     await approve(o)
     const doc = await settled(o.id)
     expect(doc).toMatchObject({ status: 'ERROR', nextAttemptAt: null })
-    expect(sendEinvoiceAlert).toHaveBeenCalledWith(expect.objectContaining({ problem: expect.stringContaining('certificado no autorizado') }))
+    expect(sendEinvoiceAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ problem: expect.stringContaining('certificado no autorizado') }),
+    )
   })
 
   it('congela el adquiriente: la nota crédito usa la dirección de la factura aunque el cliente la cambie', async () => {
@@ -370,7 +468,10 @@ describe('robustez (hallazgos de la revisión)', () => {
     await approve(o)
     const invoice = await settled(o.id)
     expect(invoice.buyerSnapshot.location.cityCode).toBe('05266')
-    await prisma.address.update({ where: { id: o.shippingAddressId }, data: { departamento: 'Atlántico', municipio: 'Barranquilla', street: 'Otra calle' } })
+    await prisma.address.update({
+      where: { id: o.shippingAddressId },
+      data: { departamento: 'Atlántico', municipio: 'Barranquilla', street: 'Otra calle' },
+    })
     await updateOrderStatus(o.id, 'CANCELLED')
     Einvoice.triggerCreditNote(o.id, 'Pedido cancelado')
     const note = await settled(o.id, 'CREDIT_NOTE')
@@ -380,7 +481,12 @@ describe('robustez (hallazgos de la revisión)', () => {
   })
 
   it('nota crédito sobre una factura rechazada: queda en ERROR con aviso y se reactiva al validar la factura', async () => {
-    dian.sendBillSync.mockResolvedValueOnce({ isValid: false, statusCode: '99', errors: ['Regla: FAK24, Rechazo'], applicationResponse: null })
+    dian.sendBillSync.mockResolvedValueOnce({
+      isValid: false,
+      statusCode: '99',
+      errors: ['Regla: FAK24, Rechazo'],
+      applicationResponse: null,
+    })
     const product = await makeProduct()
     const o = await newOrder([{ productId: product.id, quantity: 1 }])
     await approve(o)
@@ -417,12 +523,15 @@ describe('robustez (hallazgos de la revisión)', () => {
     expect(doc.applicationResponse).toContain('ApplicationResponse')
     expect(doc.dianResponse.applicationResponse).toBeUndefined()
 
-    const age = () => prisma.$executeRaw`UPDATE "electronic_documents" SET "updatedAt" = NOW() - INTERVAL '1 hour' WHERE "id" = ${doc.id}`
+    const age = () =>
+      prisma.$executeRaw`UPDATE "electronic_documents" SET "updatedAt" = NOW() - INTERVAL '1 hour' WHERE "id" = ${doc.id}`
     for (let i = 0; i < 6; i++) {
       await age()
       expect((await Einvoice.processPending()).delivered).toBe(0)
     }
-    expect((await prisma.electronicDocument.findUnique({ where: { id: doc.id } })).deliveryAttempts).toBe(Einvoice.MAX_DELIVERY_ATTEMPTS)
+    expect((await prisma.electronicDocument.findUnique({ where: { id: doc.id } })).deliveryAttempts).toBe(
+      Einvoice.MAX_DELIVERY_ATTEMPTS,
+    )
     expect(sendElectronicInvoice).toHaveBeenCalledTimes(Einvoice.MAX_DELIVERY_ATTEMPTS)
 
     sendElectronicInvoice.mockResolvedValue(true)

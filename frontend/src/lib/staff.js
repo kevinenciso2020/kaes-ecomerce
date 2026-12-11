@@ -2,32 +2,48 @@
 // backend/src/config/staff-permissions.js.
 
 export const STAFF_ROLE_INFO = {
-  SUPERVISOR:   { label: 'Supervisor',  plural: 'Supervisores',  path: '/admin/supervisores' },
+  SUPERVISOR: { label: 'Supervisor', plural: 'Supervisores', path: '/admin/supervisores' },
   COLLABORATOR: { label: 'Colaborador', plural: 'Colaboradores', path: '/admin/colaboradores' },
 }
 
 export const PERMISSION_INFO = {
-  'orders.manage':   { label: 'Pedidos', description: 'Ver todos los pedidos y pasarlos a Preparando, Enviado o Entregado. No confirma pagos, no cancela ni reembolsa.' },
-  'orders.prepare':  { label: 'Preparar pedidos', description: 'Ver los pedidos pagados y marcarlos como Preparando o Enviado (con número de guía).' },
-  'products.manage': { label: 'Productos y stock', description: 'Crear y editar productos, fotos, tallas y existencias. No ve el costo.' },
-  'stock.update':    { label: 'Actualizar stock', description: 'Cambiar las existencias de productos y tallas, sin tocar precios.' },
-  'products.view':   { label: 'Ver productos', description: 'Consultar el catálogo y las existencias, sin editar.' },
-  'messages.read':   { label: 'Mensajes', description: 'Leer los mensajes de contacto de los clientes.' },
-  'coupons.create':  { label: 'Cupones', description: 'Ver y crear cupones de descuento.' },
-  'sales.view':      { label: 'Ventas', description: 'Ver ventas y pedidos del día y de la semana, sin ganancias ni comisiones.' },
-  'team.view':       { label: 'Colaboradores', description: 'Ver a los colaboradores y lo que han hecho.' },
+  'orders.manage': {
+    label: 'Pedidos',
+    description:
+      'Ver todos los pedidos y pasarlos a Preparando, Enviado o Entregado. No confirma pagos, no cancela ni reembolsa.',
+  },
+  'orders.prepare': {
+    label: 'Preparar pedidos',
+    description: 'Ver los pedidos pagados y marcarlos como Preparando o Enviado (con número de guía).',
+  },
+  'products.manage': {
+    label: 'Productos y stock',
+    description: 'Crear y editar productos, fotos, tallas y existencias. No ve el costo.',
+  },
+  'stock.update': {
+    label: 'Actualizar stock',
+    description: 'Cambiar las existencias de productos y tallas, sin tocar precios.',
+  },
+  'products.view': { label: 'Ver productos', description: 'Consultar el catálogo y las existencias, sin editar.' },
+  'messages.read': { label: 'Mensajes', description: 'Leer los mensajes de contacto de los clientes.' },
+  'coupons.create': { label: 'Cupones', description: 'Ver y crear cupones de descuento.' },
+  'sales.view': {
+    label: 'Ventas',
+    description: 'Ver ventas y pedidos del día y de la semana, sin ganancias ni comisiones.',
+  },
+  'team.view': { label: 'Colaboradores', description: 'Ver a los colaboradores y lo que han hecho.' },
 }
 
 export const ROLE_PERMISSIONS = {
-  SUPERVISOR:   ['orders.manage', 'products.manage', 'messages.read', 'coupons.create', 'sales.view', 'team.view'],
+  SUPERVISOR: ['orders.manage', 'products.manage', 'messages.read', 'coupons.create', 'sales.view', 'team.view'],
   COLLABORATOR: ['orders.prepare', 'stock.update', 'products.view', 'messages.read'],
 }
 
 /** Opciones de duración al dar un permiso. */
 export const DURATION_OPTIONS = [
   { value: 'unlimited', label: 'Ilimitado' },
-  { value: '1',  label: '1 día' },
-  { value: '7',  label: '7 días' },
+  { value: '1', label: '1 día' },
+  { value: '7', label: '7 días' },
   { value: '30', label: '30 días' },
   { value: '90', label: '90 días' },
   { value: 'date', label: 'Hasta una fecha…' },
@@ -43,8 +59,20 @@ export const toDuration = (option, date) => {
   return { days: Number(option) }
 }
 
-const dateFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })
-const dayFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' })
+const dateFmt = new Intl.DateTimeFormat('es-CO', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'America/Bogota',
+})
+const dayFmt = new Intl.DateTimeFormat('es-CO', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'America/Bogota',
+})
 
 export const formatDateTime = (d) => (d ? dateFmt.format(new Date(d)) : '—')
 export const formatDate = (d) => (d ? dayFmt.format(new Date(d)) : '—')
@@ -52,10 +80,14 @@ export const formatDate = (d) => (d ? dayFmt.format(new Date(d)) : '—')
 /** Texto del estado de un permiso: «Activo · ilimitado», «Vence el …», «Revocado el …». */
 export const permissionStatusText = (p) => {
   switch (p.status) {
-    case 'active': return p.expiresAt ? `Activo · vence el ${formatDateTime(p.expiresAt)}` : 'Activo · ilimitado'
-    case 'expired': return `Venció el ${formatDateTime(p.expiresAt)}`
-    case 'revoked': return `Revocado el ${formatDateTime(p.revokedAt)}`
-    default: return 'Nunca otorgado'
+    case 'active':
+      return p.expiresAt ? `Activo · vence el ${formatDateTime(p.expiresAt)}` : 'Activo · ilimitado'
+    case 'expired':
+      return `Venció el ${formatDateTime(p.expiresAt)}`
+    case 'revoked':
+      return `Revocado el ${formatDateTime(p.revokedAt)}`
+    default:
+      return 'Nunca otorgado'
   }
 }
 
@@ -107,4 +139,3 @@ export const activityDetail = (a) => {
   if (meta.code) return ` · ${meta.code}`
   return ''
 }
-

@@ -11,7 +11,13 @@ import { api, bootstrapAuth } from '../../src/lib/api.js'
 import TaxSettings from '../../src/components/admin/TaxSettings.jsx'
 
 afterEach(cleanup)
-beforeEach(() => { vi.resetAllMocks(); vi.stubGlobal('confirm', vi.fn(() => true)) })
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.stubGlobal(
+    'confirm',
+    vi.fn(() => true),
+  )
+})
 
 const superAdmin = { role: 'SUPER_ADMIN' }
 
@@ -57,7 +63,13 @@ describe('TaxSettings', () => {
   it('un 409 al cambiar la tasa muestra el mensaje y conserva lo escrito', async () => {
     bootstrapAuth.mockResolvedValue(superAdmin)
     api.admin.tax.mockResolvedValue({ rate: 19, pendingRate: null })
-    api.admin.setTaxRate.mockRejectedValue(Object.assign(new Error('Hay productos con esa tasa propia'), { name: 'ApiError', status: 409, code: 'CONFLICT' }))
+    api.admin.setTaxRate.mockRejectedValue(
+      Object.assign(new Error('Hay productos con esa tasa propia'), {
+        name: 'ApiError',
+        status: 409,
+        code: 'CONFLICT',
+      }),
+    )
     render(<TaxSettings />)
     const input = await screen.findByDisplayValue('19')
     fireEvent.change(input, { target: { value: '5' } })
@@ -73,7 +85,12 @@ describe('TaxSettings', () => {
     return screen.findByLabelText(/tasa vigente/i)
   }
 
-  it.each([['vacío', ''], ['espacios', '  '], ['negativa', '-1'], ['mayor a 30', '45']])('rechaza tasa %s sin confirmar ni llamar a la API', async (_n, value) => {
+  it.each([
+    ['vacío', ''],
+    ['espacios', '  '],
+    ['negativa', '-1'],
+    ['mayor a 30', '45'],
+  ])('rechaza tasa %s sin confirmar ni llamar a la API', async (_n, value) => {
     const input = await ready()
     fireEvent.change(input, { target: { value } })
     fireEvent.click(screen.getByRole('button', { name: /guardar tasa/i }))

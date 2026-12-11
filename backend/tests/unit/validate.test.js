@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { body, validationResult } from 'express-validator'
+import { body } from 'express-validator'
 import { validate } from '../../src/middleware/validate.js'
 
 const mockRes = () => {

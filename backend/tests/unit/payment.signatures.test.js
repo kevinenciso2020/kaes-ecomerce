@@ -89,17 +89,29 @@ describe('Wompi — checksum de eventos', () => {
 
 describe('Wompi — Web Checkout', () => {
   it('firma de integridad = SHA256(referencia + monto + moneda + [expiración] + secreto)', () => {
-    expect(integritySignature({ reference: 'R1', amountInCents: 5990000, currency: 'COP' }))
-      .toBe(sha256('R15990000COPtest_integrity_secret'))
-    expect(integritySignature({ reference: 'R1', amountInCents: 5990000, currency: 'COP', expirationTime: '2026-09-21T20:00:00.000Z' }))
-      .toBe(sha256('R15990000COP2026-09-21T20:00:00.000Ztest_integrity_secret'))
+    expect(integritySignature({ reference: 'R1', amountInCents: 5990000, currency: 'COP' })).toBe(
+      sha256('R15990000COPtest_integrity_secret'),
+    )
+    expect(
+      integritySignature({
+        reference: 'R1',
+        amountInCents: 5990000,
+        currency: 'COP',
+        expirationTime: '2026-09-21T20:00:00.000Z',
+      }),
+    ).toBe(sha256('R15990000COP2026-09-21T20:00:00.000Ztest_integrity_secret'))
   })
 
   it('arma la URL de checkout.wompi.co con todos los parámetros', () => {
-    const url = new URL(buildCheckoutUrl({
-      reference: 'KAES-o1-x', amountInCents: 5990000, redirectUrl: 'https://kaes.co/checkout/resultado?orderId=o1',
-      customerEmail: 'a@b.co', customerPhone: '300 123 4567',
-    }))
+    const url = new URL(
+      buildCheckoutUrl({
+        reference: 'KAES-o1-x',
+        amountInCents: 5990000,
+        redirectUrl: 'https://kaes.co/checkout/resultado?orderId=o1',
+        customerEmail: 'a@b.co',
+        customerPhone: '300 123 4567',
+      }),
+    )
     expect(url.origin + url.pathname).toBe('https://checkout.wompi.co/p/')
     expect(url.searchParams.get('public-key')).toBe('pub_test_abc')
     expect(url.searchParams.get('amount-in-cents')).toBe('5990000')
@@ -122,8 +134,9 @@ describe('MercadoPago — x-signature', () => {
 
   it('valida con data.id del query (en minúsculas), x-request-id y ts', () => {
     const v1 = sign('id:abc123;request-id:req-1;ts:1704908010;')
-    expect(verifyMpSignature({ xSignature: `ts=1704908010,v1=${v1}`, xRequestId: 'req-1', dataId: 'ABC123' }))
-      .toEqual({ valid: true })
+    expect(verifyMpSignature({ xSignature: `ts=1704908010,v1=${v1}`, xRequestId: 'req-1', dataId: 'ABC123' })).toEqual({
+      valid: true,
+    })
   })
 
   it('omite del manifest las partes que no llegan', () => {

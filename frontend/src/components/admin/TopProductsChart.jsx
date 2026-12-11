@@ -1,27 +1,45 @@
 import React, { useState, useEffect } from 'react'
-import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell,
-} from 'recharts'
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts'
 import { api } from '../../lib/api.js'
 
-const COLORS = ['#000000', '#1f2937', '#374151', '#4b5563', '#6b7280', '#9ca3af', '#d1d5db', '#e5e7eb', '#f3f4f6', '#f9fafb']
-
-function formatCOP(n) {
-  return `$${Math.round(n).toLocaleString('es-CO')}`
-}
+const COLORS = [
+  '#000000',
+  '#1f2937',
+  '#374151',
+  '#4b5563',
+  '#6b7280',
+  '#9ca3af',
+  '#d1d5db',
+  '#e5e7eb',
+  '#f3f4f6',
+  '#f9fafb',
+]
 
 export default function TopProductsChart() {
-  const [data, setData]     = useState(null)
+  const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError]   = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    api.admin.dashboard.topProducts({ limit: 10, range: '90d' })
-      .then((res) => { if (!cancelled) { setData(res.products || []); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .topProducts({ limit: 10, range: '90d' })
+      .then((res) => {
+        if (!cancelled) {
+          setData(res.products || [])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (
@@ -56,7 +74,9 @@ export default function TopProductsChart() {
                 formatter={(value) => [`${value} unidades`, 'Vendidas']}
               />
               <Bar dataKey="sold" radius={[0, 4, 4, 0]}>
-                {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                {data.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
