@@ -25,15 +25,15 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | S2 | CRÍTICO | El webhook de Wompi confiaba en el contenido del evento y aceptaba eventos aunque Wompi estuviera apagado. En Railway el secreto tenía un valor de ejemplo que es público en el historial. | Firma un evento falso con el secreto de ejemplo y marca su pedido como pagado sin pagar. | El estado y el monto se consultan a la API de Wompi; los secretos de ejemplo cuentan como "sin configurar"; con Wompi apagado se ignora el webhook. | **Corregido** `e9ff250` + variables `WOMPI_*` borradas en Railway. Falta desplegar el código. |
 | S3 | ALTO | `backend/.git`: un repositorio escondido con un commit que guardaba `.env.bak` con llaves de producción. | Si esa carpeta se sube o se comparte, se filtran las llaves. | Borrar la carpeta. | **Corregido** (borrada 2026-12-10). |
 | S4 | ALTO | `backend/.env` local tenía `NODE_ENV=production`, llaves reales de pago y la base de producción. | Un `pnpm run dev` "de prueba" cobra de verdad o toca datos reales. | Mover las llaves reales a `~/kaes-secretos/` y dejar un `.env` solo local. | **Corregido** 2026-12-10 (fuera del repositorio). |
-| S5 | ALTO | `multer` 1.4.5-lts.2: los avisos públicos CVE-2025-47935 y CVE-2025-47944 afectan a multer < 2.0.1. `pnpm audit` no lo marcó, hay que confirmarlo al actualizar. | Envía una subida malformada al comprobante de transferencia (un invitado puede crear un pedido) y tumba el API. | Actualizar a multer 2.x (misma API). | Pendiente (fase 3). |
-| S6 | MEDIO | El callback de Addi confía en el cuerpo del aviso (protegido solo con usuario y contraseña) y, si no trae monto, no lo compara. | Con la contraseña del callback se puede aprobar un pedido. | Exigir monto y consultar la solicitud en la API de Addi, o igualar el modelo de Wompi. Addi está apagado. | Pendiente (fase 3, se propondrá). |
-| S7 | MEDIO | El portal de staff recibe `unitCost` y la ganancia de cada pedido (`staff.controller.js#presentOrder` solo oculta el pago). | Un colaborador ve tus costos y márgenes. | Quitar `profit` y `unitCost` en la vista de staff. | Pendiente (fase 3, cambia permisos: se propondrá). |
-| S8 | MEDIO | Si se borra la fila de `tax_settings`, el IVA vuelve a 19 % sin avisar (`GENERAL_RATE`). Tú no eres responsable de IVA. | No es un ataque: un error de configuración cobraría 19 % de más. | Tasa por defecto configurable o 0, y alerta. | Pendiente (fase 3, toca IVA: se propondrá). |
-| S9 | MEDIO | `astro` 7.4.1: 1 aviso bajo y 1 moderado (este solo afecta a `@astrojs/node`, no a Cloudflare). `css-what` < 8.1.0: 3 moderados. | Riesgo bajo en esta configuración. | Actualizar astro a 7.4.7 o más y su dependencia. | Pendiente (fase 3). |
-| S10 | BAJO | `backend/Dockerfile` corre como root; el `Dockerfile` de la raíz no. Railway lo detecta automáticamente y falta confirmar cuál usa. | Si alguien rompe el proceso, tendría permisos de root en el contenedor. | Igualar los dos (usuario `node`) o dejar uno solo. | Pendiente (fase 3). |
+| S5 | ALTO | `multer` 1.4.5-lts.2: los avisos públicos CVE-2025-47935 y CVE-2025-47944 afectan a multer < 2.0.1. | Envía una subida malformada al comprobante de transferencia y tumba el API. | Actualizar a multer 2.x y responder 400 a subidas malformadas. | **Corregido** `4d8820c` (multer 2.5, con tests del multer real). |
+| S6 | MEDIO | El callback de Addi confía en el cuerpo del aviso (protegido solo con usuario y contraseña) y, si no trae monto, no lo compara. | Con la contraseña del callback se aprueba un pedido sin monto. | Exigir monto en las aprobaciones, ignorar el callback si Addi no está configurado y rechazar contraseñas de menos de 24 caracteres. Addi no tiene API para consultar la solicitud. | **Corregido** `95e08a3`. |
+| S7 | — | ~~El portal de staff recibe costos y ganancias.~~ **Falso positivo:** `sanitizeStaffResponse` (`staff.middleware.js`) borra `costPrice`, `unitCost`, comisiones y `profit` de toda respuesta del portal, y hay tests que lo cubren. | — | — | Sin acción. |
+| S8 | MEDIO | Si se borra la fila de `tax_settings`, el IVA vuelve a 19 % sin avisar (`GENERAL_RATE`). Tú no eres responsable de IVA. | No es un ataque: un error de configuración cobraría 19 % de más. | Tasa por defecto `TAX_DEFAULT_RATE` (0) y aviso `tax.settings_missing` en el log. | **Corregido** `6bd7474`. |
+| S9 | MEDIO | `astro` 7.4.1 con avisos; `css-what` < 8.1.0 con 3 moderados. | Riesgo bajo en esta configuración. | astro 7.4.14. `css-what` solo lo usa `svgo` para tus propios SVG al construir: riesgo nulo, se acepta. | **Corregido** `0ff5806` (css-what aceptado). |
+| S10 | BAJO | `backend/Dockerfile` corría como root; el de la raíz no. | Si alguien rompe el proceso, tendría permisos de root en el contenedor. | Usuario `node` en los dos; `.dockerignore` excluye `.env*`. | **Corregido** `488655c` (no se pudo construir la imagen aquí: Docker sin servicio). |
 | S11 | BAJO | La CSP no limita `script-src`. Hoy no hay XSS: todos los datos de clientes se escapan. | Solo importaría si apareciera un XSS. | Agregar `script-src` con hashes o nonces cuando haya tiempo. | Pendiente (puede esperar). |
 | S12 | BAJO | Los límites de intentos (rate limit) viven en memoria: se reinician con cada despliegue y no se comparten entre réplicas. | Fuerza bruta un poco más rápida justo tras un reinicio. | Aceptable con una sola réplica. Revisar si escalas. | Aceptado. |
-| S13 | BAJO | El job diario del IVA compara con el 19 % del Estatuto Tributario y avisará siempre que tu tasa sea 0 %. | Falsas alarmas. | Desactivar la comparación cuando la tasa es 0 % o configurarla. | Pendiente (fase 3). |
+| S13 | — | ~~El job diario del IVA alertaría siempre con tasa 0 %.~~ **Falso positivo:** `checkTaxRate` ya devuelve `not_applicable` con tasa 0, y hay un test que lo cubre. | — | — | Sin acción. |
 | S14 | BAJO | Prisma 5 ya no recibe mejoras (sí parches críticos por ahora). Express 4 sigue con soporte de seguridad. bcryptjs 2.4.3 está bien (el validador corta en 72 caracteres). | — | Prisma 6 y Express 5 después del lanzamiento, con pruebas. | Puede esperar. |
 
 ### Lo que se revisó y está bien
@@ -62,6 +62,19 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 |--------|-----|
 | `8d3d540` | La prueba de envíos usaba una fecha fija que caducó; ahora usa la hora actual. |
 | `e9ff250` | Webhook de Wompi seguro (S2). |
+| `6bd7474` | IVA por defecto 0 % (S8). |
+| `95e08a3` | Callback de Addi más estricto (S6). |
+| `4d8820c` | multer 2.5 (S5). |
+| `0ff5806` | astro 7.4.14 (S9). |
+| `488655c` | Dockerfile de `backend/` sin root (S10). |
+| `307dc15` | Limpieza: plantilla `.continue/`, `AddToCart.tsx` y `TrinityLogo.astro` (sin uso), `@nanostores/react` (sin uso); `backend/tsconfig.json` ya no dice commonjs. |
+| `ec58b05` | README real del proyecto (raíz) y del frontend (antes era la plantilla de Astro). |
+| `9205896`, `fab0afd` | ESLint y Prettier en los dos paquetes, más `astro check`. Arreglados los avisos reales: imports sin uso, un try/catch inútil y `rel="noopener noreferrer"`. |
+| `407f8fa` | **Solo formato** (Prettier). Se ignora en `git blame` gracias a `18ff449`. |
+| `3775e96` | En el CI, lint y formato bloquean; `astro check` es informativo (171 avisos de tipos del DOM, ninguno es un fallo real). |
+| (fuera de git) | Se borró `backend/.git`, un repositorio escondido con llaves (S3). |
+
+Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz del servicio, y los dos ya son iguales.
 
 ## 5. Pruebas de carga
 
