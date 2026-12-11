@@ -109,7 +109,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           <input type="hidden" id="address-municipio" />
         </fieldset>
 
-        <fieldset class="form-section">
+        <!-- Oculta hasta que el backend confirme que se emiten facturas (EINVOICE_ENABLED). -->
+        <fieldset class="form-section" id="einvoice-section" hidden>
           <legend class="section-title">Factura electrónica</legend>
           <label class="consent-row">
             <input type="checkbox" id="wants-invoice" aria-controls="invoice-fields" />
@@ -479,6 +480,7 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       $('pm-mercadopago').hidden = !methods.mercadopago
       $('pm-addi').hidden = !methods.addi
       $('pm-transfer').hidden = !methods.transfer
+      $('einvoice-section').hidden = !methods.einvoice
       const first = document.querySelector(`.payment-option:not([hidden]) input[name="payment"]`)
       if (first) first.checked = true
       $('payment-unavailable').hidden = Boolean(

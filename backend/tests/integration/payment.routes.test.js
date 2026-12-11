@@ -941,4 +941,14 @@ describe('GET /api/v1/payments/methods', () => {
     const off = await request(app).get('/api/v1/payments/methods')
     expect(off.body).toMatchObject({ addi: false, transfer: false })
   })
+
+  it('informa si se emite factura electrónica (el checkout oculta la sección si no)', async () => {
+    const prev = process.env.EINVOICE_ENABLED
+    process.env.EINVOICE_ENABLED = 'false'
+    expect((await request(app).get('/api/v1/payments/methods')).body.einvoice).toBe(false)
+    process.env.EINVOICE_ENABLED = 'true'
+    expect((await request(app).get('/api/v1/payments/methods')).body.einvoice).toBe(true)
+    if (prev === undefined) delete process.env.EINVOICE_ENABLED
+    else process.env.EINVOICE_ENABLED = prev
+  })
 })

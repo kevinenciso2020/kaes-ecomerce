@@ -5,6 +5,7 @@ import { getMpClient, isMercadoPagoConfigured, verifyMpSignature, mpFees } from 
 import * as wompi from '../config/wompi.js'
 import * as addi from '../config/addi.js'
 import { isTransferConfigured } from '../config/bank-transfer.js'
+import { isEnabled as isEinvoiceEnabled } from '../services/einvoice/config.js'
 import { prisma } from '../config/prisma.js'
 import { captureError } from '../config/sentry.js'
 import { isAuthOrGuest } from '../middleware/auth.middleware.js'
@@ -730,6 +731,8 @@ router.get('/methods', (req, res) => {
     mercadopago: isMercadoPagoConfigured() && process.env.MP_ENABLED !== 'false',
     addi: addi.isAddiConfigured(),
     transfer: isTransferConfigured(),
+    // El checkout solo ofrece "factura a tu nombre" si de verdad se emiten facturas.
+    einvoice: isEinvoiceEnabled(),
   })
 })
 
