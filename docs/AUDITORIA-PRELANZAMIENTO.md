@@ -29,7 +29,7 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | S6 | MEDIO | El callback de Addi confía en el cuerpo del aviso (protegido solo con usuario y contraseña) y, si no trae monto, no lo compara. | Con la contraseña del callback se aprueba un pedido sin monto. | Exigir monto en las aprobaciones, ignorar el callback si Addi no está configurado y rechazar contraseñas de menos de 24 caracteres. Addi no tiene API para consultar la solicitud. | **Corregido** `95e08a3`. |
 | S7 | — | ~~El portal de staff recibe costos y ganancias.~~ **Falso positivo:** `sanitizeStaffResponse` (`staff.middleware.js`) borra `costPrice`, `unitCost`, comisiones y `profit` de toda respuesta del portal, y hay tests que lo cubren. | — | — | Sin acción. |
 | S8 | MEDIO | Si se borra la fila de `tax_settings`, el IVA vuelve a 19 % sin avisar (`GENERAL_RATE`). Tú no eres responsable de IVA. | No es un ataque: un error de configuración cobraría 19 % de más. | Tasa por defecto `TAX_DEFAULT_RATE` (0) y aviso `tax.settings_missing` en el log. | **Corregido** `6bd7474`. |
-| S9 | MEDIO | `astro` 7.4.1 con avisos; `css-what` < 8.1.0 con 3 moderados. | Riesgo bajo en esta configuración. | astro 7.4.14. `css-what` solo lo usa `svgo` para tus propios SVG al construir: riesgo nulo, se acepta. | **Corregido** `0ff5806` (css-what aceptado). |
+| S9 | MEDIO | `astro` 7.4.1 con avisos; `css-what` < 8.1.0 con 3 moderados. | Riesgo bajo en esta configuración. | astro 7.4.8 (trae las correcciones, ≥ 7.4.7; la 7.4.14 rompía el Worker). `css-what` solo lo usa `svgo` para tus propios SVG al construir: riesgo nulo, se acepta. | **Corregido** `dea162f` (css-what aceptado). |
 | S10 | BAJO | `backend/Dockerfile` corría como root; el de la raíz no. | Si alguien rompe el proceso, tendría permisos de root en el contenedor. | Usuario `node` en los dos; `.dockerignore` excluye `.env*`. | **Corregido** `488655c` (no se pudo construir la imagen aquí: Docker sin servicio). |
 | S11 | BAJO | La CSP no limita `script-src`. Hoy no hay XSS: todos los datos de clientes se escapan. | Solo importaría si apareciera un XSS. | Agregar `script-src` con hashes o nonces cuando haya tiempo. | Pendiente (puede esperar). |
 | S12 | BAJO | Los límites de intentos (rate limit) viven en memoria: se reinician con cada despliegue y no se comparten entre réplicas. | Fuerza bruta un poco más rápida justo tras un reinicio. | Aceptable con una sola réplica. Revisar si escalas. | Aceptado. |
@@ -65,7 +65,7 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | `6bd7474` | IVA por defecto 0 % (S8). |
 | `95e08a3` | Callback de Addi más estricto (S6). |
 | `4d8820c` | multer 2.5 (S5). |
-| `0ff5806` | astro 7.4.14 (S9). |
+| `0ff5806` | astro 7.4.14 (S9). **Reemplazado por `dea162f`** (7.4.8). |
 | `488655c` | Dockerfile de `backend/` sin root (S10). |
 | `307dc15` | Limpieza: plantilla `.continue/`, `AddToCart.tsx` y `TrinityLogo.astro` (sin uso), `@nanostores/react` (sin uso); `backend/tsconfig.json` ya no dice commonjs. |
 | `ec58b05` | README real del proyecto (raíz) y del frontend (antes era la plantilla de Astro). |
@@ -74,13 +74,46 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | `3775e96` | En el CI, lint y formato bloquean; `astro check` es informativo (171 avisos de tipos del DOM, ninguno es un fallo real). |
 | `f0ca4a6` | Direcciones, **paso A**: códigos DANE (DIVIPOLA) guardados en cada dirección y pedido de invitado; la factura los usa primero; el mantenimiento completa las direcciones antiguas; `city`/`department` ya no se escriben. La migración solo agrega y copia, no borra. El **paso B** (borrar las columnas) está explicado en `docs/MIGRACION-DIRECCIONES-PASO-B.md`. |
 | `622374a` | Manejo de errores: un JSON roto o demasiado grande responde en español (antes, mensaje técnico en inglés), y un error después de empezar a responder ya no intenta responder dos veces. El resto estaba bien: todos los controladores pasan sus errores al manejador central, los 5xx van a Sentry sin mostrar detalles y los errores de Prisma y servicios externos están traducidos. |
+| `944ab13` | Índice de direcciones por cliente. |
+| `dea162f` | astro fijado en 7.4.8 (7.4.14 rompía el Worker) y prueba de humo del Worker en el CI. |
 | (fuera de git) | Se borró `backend/.git`, un repositorio escondido con llaves (S3). |
 
 Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz del servicio, y los dos ya son iguales.
 
-## 5. Pruebas de carga
+## 5. Pruebas de carga y rendimiento
 
-*Pendiente (fase 4).*
+Todo se corrió **en este computador** (backend en modo producción, PostgreSQL 16 local, pool de 5 conexiones como en Railway, pagos simulados con la misma función que usan los avisos de MercadoPago). Nada tocó la tienda real ni las pasarelas. Producción será algo más lenta (Neon y Railway están en otros servidores), pero el margen es amplio.
+
+**Clientes simultáneos (60 s cada prueba, cada cliente con su propia IP):**
+
+| Prueba | Peticiones/s | Respuesta típica | 95 % de las respuestas en menos de | Errores del servidor |
+|---|---|---|---|---|
+| 50 navegando | 80 | 12 ms | 23 ms | 0 |
+| 100 navegando | 161 | 8 ms | 25 ms | 0 |
+| 200 navegando | 319 | 7 ms | 27 ms | 0 |
+| 200 comprando a la vez (pico) | 504 | 10–34 ms | 89–164 ms | 0 |
+
+En el pico, crear un pedido tarda 34 ms típicos. Los rechazos "429" que aparecieron son el freno contra abusos (300 peticiones y 20 pedidos por IP cada 15 min): los clientes simulados compraban cada pocos segundos, un ritmo de robot. Un cliente real no llega a esos límites.
+
+**Carrera por la última unidad:** una prenda con stock 1, 50 pedidos y 100 aprobaciones de pago simultáneas (cada una repetida, como cuando la pasarela reenvía el aviso). Resultado: **1** pedido confirmado, **49** marcados "pago aprobado sin stock — contactar y reembolsar" (aparecen con el filtro *Necesita revisión* del panel y llegan a Sentry), **50** avisos repetidos ignorados, y el stock terminó en **0**, nunca negativo. Todo en medio segundo.
+
+**Cobertura de las pruebas automáticas:** el 74 % del código del backend se ejecuta en alguna prueba. Las partes de dinero están por encima del 85 % (pagos 90 %, stock 97 %, IVA 95–100 %). Lo menos cubierto: correos (34 %) y panel admin (41 %), de menor riesgo.
+
+**Índices de la base:** bien elegidos. Se agregó el de direcciones por cliente (`944ab13`). Para más adelante (con decenas de miles de pedidos): un índice para la revisión de "primera compra" del cupón por correo.
+
+**Worker de Cloudflare:** al probarlo en local se descubrió que **astro 7.4.14 daba error 500 en todas las páginas**. Se fijó astro 7.4.8, que incluye las correcciones de seguridad, y el CI ahora arranca el Worker y pide una página (`dea162f`). Con 7.4.8, las 16 páginas probadas responden igual que la versión en línea. El tiempo por página en local (~55 ms) es casi todo del simulador: un archivo estático tarda lo mismo. La CPU real se ve en Cloudflare → Workers → kaes-frontend → Metrics → *CPU time* (debe quedar bajo 10 ms).
+
+**Velocidad en el celular** (simulación tipo Lighthouse: 4G lenta y procesador 4 veces más lento, sin caché):
+
+| Página | Contenido principal visible (LCP) | Saltos de diseño (CLS) | Peso |
+|---|---|---|---|
+| Inicio | 1,0 s | 0 | 123 KB |
+| Catálogo | 0,5–1,0 s | 0 | 116 KB |
+| Producto | 0,5 s | 0 | 117 KB |
+| Carrito | 0,5 s | 0 | 138 KB |
+| Checkout | 0,5 s | 0,002 | 192 KB |
+
+Google califica como "bueno" un LCP de 2,5 s o menos y un CLS de 0,1 o menos. Los productos de prueba no tenían fotos: cuando cargues los reales, pasa la tienda por **pagespeed.web.dev** para confirmar el peso de las imágenes.
 
 ## 6. Pendiente o que necesita tu decisión
 
@@ -92,6 +125,9 @@ Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz de
 - [ ] Cloudinary → Settings → API Keys: **borrar la clave que se pegó en el chat** el 2026-12-10 (la que empieza por `7827…`).
 - [ ] Neon → Branches → crear una copia (`antes-auditoria-AAAA-MM-DD`) **antes** de desplegar esta rama: al arrancar, Railway aplica la migración de direcciones.
 - [ ] Una semana después: paso B de direcciones (`docs/MIGRACION-DIRECCIONES-PASO-B.md`).
+- [ ] Cada vez que cambies la clave de Neon: en Railway → Variables, confirmar que `DATABASE_URL` y `DIRECT_URL` terminan en `/neondb` (el 2026-12-11 quedaron apuntando a una base vacía y nadie podía entrar).
+- [ ] Una semana después del lanzamiento: Cloudflare → Workers → kaes-frontend → Metrics → *CPU time* bajo 10 ms.
+- [ ] Con los productos reales cargados: pasar la tienda por pagespeed.web.dev.
 - [ ] Soporte de Wompi: avisar que la llave `prv_prod` se publicó en mayo de 2026 y pedir que la anulen.
 
 ## 8. Plan de mantenimiento
