@@ -127,3 +127,29 @@ describe('errorHandler — errores de servicios externos (axios)', () => {
     expect(res.json.mock.calls[0][0].error).not.toMatch(/status code/)
   })
 })
+
+describe('errorHandler — cuerpo JSON y respuestas ya iniciadas', () => {
+  const bodyParserError = (type, status, message) => Object.assign(new Error(message), { type, status, expose: true })
+
+  it('JSON mal formado → 400 con mensaje en español', () => {
+    const { res } = call(bodyParserError('entity.parse.failed', 400, 'Unexpected end of JSON input'))
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(res.json).toHaveBeenCalledWith({ error: 'El cuerpo de la petición no es un JSON válido.' })
+  })
+
+  it('cuerpo demasiado grande → 413 con mensaje en español', () => {
+    const { res } = call(bodyParserError('entity.too.large', 413, 'request entity too large'))
+    expect(res.status).toHaveBeenCalledWith(413)
+    expect(res.json).toHaveBeenCalledWith({ error: 'La petición es demasiado grande.' })
+  })
+
+  it('si la respuesta ya empezó, delega en Express (no intenta responder de nuevo)', () => {
+    const err = new Error('falló a mitad de la respuesta')
+    const req = { method: 'GET', path: '/x', id: 'r', log: mockLog() }
+    const res = { ...mockRes(), headersSent: true }
+    const next = vi.fn()
+    errorHandler(err, req, res, next)
+    expect(next).toHaveBeenCalledWith(err)
+    expect(res.status).not.toHaveBeenCalled()
+  })
+})

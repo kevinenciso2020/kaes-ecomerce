@@ -29,6 +29,12 @@ const CUSTOM_UPLOAD_STATUS = {
 const MALFORMED_MULTIPART =
   /^(Unexpected end of form|Multipart: Boundary not found|Malformed part header|Malformed urlencoded form)/
 
+// Errores del lector de JSON de Express (body-parser): llegan con err.type.
+const BODY_PARSER_ERRORS = {
+  'entity.parse.failed': { status: 400, error: 'El cuerpo de la petición no es un JSON válido.' },
+  'entity.too.large': { status: 413, error: 'La petición es demasiado grande.' },
+}
+
 const resolveMulterMessage = (err) => {
   const factory = MULTER_MESSAGES[err.code]
   return factory ? factory(err) : `Error al procesar el archivo (${err.code}).`
@@ -38,13 +44,26 @@ const noopLog = { error() {}, warn() {}, info() {}, debug() {}, child: () => noo
 
 // Middleware global de manejo de errores
 // Captura cualquier error que llegue aquí desde los controladores
-export const errorHandler = (err, req, res, _next) => {
+export const errorHandler = (err, req, res, next) => {
   const log = req.log || logger
+
+  // Si ya se enviaron cabeceras no se puede responder otra vez: Express cierra la conexión.
+  if (res.headersSent) {
+    log.error({ reqId: req.id, method: req.method, path: req.path, err }, 'request.failed_after_headers')
+    captureError(err, { reqId: req.id, method: req.method, path: req.path })
+    return next(err)
+  }
   const ctx = {
     reqId: req.id,
     method: req.method,
     path: req.path,
     err,
+  }
+
+  const bodyError = BODY_PARSER_ERRORS[err.type]
+  if (bodyError) {
+    log.warn({ ...ctx, type: err.type, status: bodyError.status }, 'request.body_invalid')
+    return res.status(bodyError.status).json({ error: bodyError.error })
   }
 
   if (err instanceof multer.MulterError) {
