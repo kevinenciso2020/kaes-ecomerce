@@ -105,5 +105,19 @@ jobs:
         run: pnpm exec wrangler deploy --dry-run
         env:
           WRANGLER_SEND_METRICS: 'false'
+      # Prueba de humo: el build puede compilar y aun así fallar al mostrar páginas
+      # (pasó con astro 7.4.14). Arranca el Worker en local y pide una página real.
+      - name: Humo — el Worker muestra páginas
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          pnpm exec wrangler dev --port 8787 --ip 127.0.0.1 --local > wrangler-dev.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/legal/terminos-y-condiciones || true)
+            if [ "$code" = "200" ]; then echo "Worker OK"; exit 0; fi
+            if [ "$code" = "500" ]; then break; fi
+            sleep 1
+          done
+          echo "El Worker no mostró la página (último código: $code)"; tail -50 wrangler-dev.log; exit 1
       - name: Auditoría de dependencias
         run: pnpm audit --audit-level high --prod
