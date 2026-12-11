@@ -11,8 +11,7 @@ const standardOptions = {
   validate: { xForwardedForHeader: false },
 }
 
-const normalizeEmail = (email) =>
-  typeof email === 'string' ? email.toLowerCase().trim() : ''
+const normalizeEmail = (email) => (typeof email === 'string' ? email.toLowerCase().trim() : '')
 
 export const authLoginLimiter = isTest
   ? noop
@@ -44,8 +43,7 @@ export const authRefreshLimiter = isTest
       max: 30,
       message: { error: 'Demasiadas solicitudes de refresh, intenta más tarde' },
       keyGenerator: (req) => {
-        const token =
-          req.cookies?.refreshToken || ''
+        const token = req.cookies?.refreshToken || ''
         return `${req.ip}:${token}`
       },
     })

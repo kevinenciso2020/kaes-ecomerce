@@ -88,8 +88,7 @@ describe('api — cookie-only (no Authorization header, no localStorage tokens)'
 describe('api — error handling', () => {
   it('throws Error with server-provided message on non-OK', async () => {
     fetch.mockResolvedValueOnce(okJson({ error: 'Email duplicado' }, 400))
-    await expect(apiModule.api.auth.login({ email: 'a@b.com', password: 'x' }))
-      .rejects.toThrow('Email duplicado')
+    await expect(apiModule.api.auth.login({ email: 'a@b.com', password: 'x' })).rejects.toThrow('Email duplicado')
   })
 
   it('falls back to generic message when error body is not JSON', async () => {
@@ -98,8 +97,7 @@ describe('api — error handling', () => {
       status: 500,
       json: () => Promise.reject(new Error('bad json')),
     })
-    await expect(apiModule.api.products.list())
-      .rejects.toThrow('Error del servidor')
+    await expect(apiModule.api.products.list()).rejects.toThrow('Error del servidor')
   })
 })
 
@@ -140,7 +138,9 @@ describe('api — 401 + refresh', () => {
   })
 
   it('uses the first validation error message from { errors: [...] }', async () => {
-    fetch.mockResolvedValueOnce(okJson({ errors: [{ field: 'password', message: 'La contraseña debe tener entre 8 y 72 caracteres' }] }, 400))
+    fetch.mockResolvedValueOnce(
+      okJson({ errors: [{ field: 'password', message: 'La contraseña debe tener entre 8 y 72 caracteres' }] }, 400),
+    )
     await expect(apiModule.api.auth.register({})).rejects.toThrow('La contraseña debe tener entre 8 y 72 caracteres')
   })
 })

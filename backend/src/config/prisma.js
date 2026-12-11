@@ -16,9 +16,9 @@ const buildDatabaseUrl = (rawUrl) => {
 // consultas (incluidos los `include` anidados). Las consultas del admin que los
 // necesiten los piden con `omit: { campo: false }`.
 export const INTERNAL_FIELDS = {
-  product:   { costPrice: true },
+  product: { costPrice: true },
   orderItem: { unitCost: true },
-  payment:   { providerFee: true, taxWithheld: true, netReceived: true },
+  payment: { providerFee: true, taxWithheld: true, netReceived: true },
 }
 
 export const prisma =

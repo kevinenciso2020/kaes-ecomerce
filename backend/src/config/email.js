@@ -19,7 +19,9 @@ const toList = (v) => (Array.isArray(v) ? v : String(v || '').split(',')).map((s
  */
 const toResendAttachment = (a) => ({
   filename: a.filename,
-  content: Buffer.isBuffer(a.content) ? a.content.toString('base64') : Buffer.from(String(a.content ?? '')).toString('base64'),
+  content: Buffer.isBuffer(a.content)
+    ? a.content.toString('base64')
+    : Buffer.from(String(a.content ?? '')).toString('base64'),
 })
 
 export const createResendTransport = ({ apiKey, fetchFn = fetch } = {}) => ({
@@ -49,7 +51,9 @@ export const createResendTransport = ({ apiKey, fetchFn = fetch } = {}) => ({
     return { messageId: data.id }
   },
   // Sin llamada de red: la clave se valida en el primer envío.
-  async verify() { return true },
+  async verify() {
+    return true
+  },
 })
 
 const createSmtpTransport = () => {

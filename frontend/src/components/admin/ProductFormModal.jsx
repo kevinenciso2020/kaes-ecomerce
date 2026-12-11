@@ -34,17 +34,30 @@ const initialCells = (product) => {
 
 // `client`: api.admin (panel) o api.staff (portal del equipo, mismos nombres de métodos).
 // `hideCost`: el equipo no ve ni fija el costo de la prenda.
-export default function ProductFormModal({ product, categories, colors, sizes, onClose, onSaved, onCatalogChange, client = api.admin, hideCost = false }) {
+export default function ProductFormModal({
+  product,
+  categories,
+  colors,
+  sizes,
+  onClose,
+  onSaved,
+  onCatalogChange,
+  client = api.admin,
+  hideCost = false,
+}) {
   const isEdit = Boolean(product)
   const hasVariants = (product?.variants || []).length > 0
 
   const [name, setName] = useState(product?.name || '')
   const [description, setDescription] = useState(product?.description || '')
-  const [price, setPrice] = useState(product?.basePrice != null ? String(Math.round(Number(product.basePrice) * 100) / 100) : '')
+  const [price, setPrice] = useState(
+    product?.basePrice != null ? String(Math.round(Number(product.basePrice) * 100) / 100) : '',
+  )
   // Lo que te cuesta la prenda (opcional): para calcular la ganancia de cada venta.
   const [costPrice, setCostPrice] = useState(product?.costPrice != null ? String(Number(product.costPrice)) : '')
   // Tasa propia del producto existente (null si no es numérica → se trata como "sin taxRate")
-  const ownRate = product && product.taxRate != null && Number.isFinite(Number(product.taxRate)) ? Number(product.taxRate) : null
+  const ownRate =
+    product && product.taxRate != null && Number.isFinite(Number(product.taxRate)) ? Number(product.taxRate) : null
   const [exempt, setExempt] = useState(ownRate === 0)
   const [generalRate, setGeneralRate] = useState(null)
   const [rateFailed, setRateFailed] = useState(false)
@@ -57,12 +70,16 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
         if (Number.isFinite(Number(t?.rate))) setGeneralRate(Number(t.rate))
         else setRateFailed(true)
       })
-      .catch(() => { if (alive) setRateFailed(true) })
-    return () => { alive = false }
+      .catch(() => {
+        if (alive) setRateFailed(true)
+      })
+    return () => {
+      alive = false
+    }
   }, [])
   // Tasa de la vista previa: exento → 0; existente con tasa propia distinta de 0 → la suya;
   // en cualquier otro caso (nuevo, o existente que se quita de exento) → la vigente (null mientras no cargue)
-  const rate = exempt ? 0 : (isEdit && ownRate != null && ownRate !== 0 ? ownRate : generalRate)
+  const rate = exempt ? 0 : isEdit && ownRate != null && ownRate !== 0 ? ownRate : generalRate
   const [categoryId, setCategoryId] = useState(product?.categoryId || product?.category?.id || '')
   const [gender, setGender] = useState(product?.gender || '')
   const [isActive, setIsActive] = useState(product?.isActive ?? true)
@@ -84,8 +101,8 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   const [cells, setCells] = useState(() => initialCells(product))
   const [imagesPayload, setImagesPayload] = useState({ files: [], urls: [] })
 
-  const [newCategory, setNewCategory] = useState(null)   // null | string
-  const [newColor, setNewColor] = useState(null)         // null | { name, hex }
+  const [newCategory, setNewCategory] = useState(null) // null | string
+  const [newColor, setNewColor] = useState(null) // null | { name, hex }
   const [colorFilter, setColorFilter] = useState('')
 
   const [busy, setBusy] = useState(false)
@@ -94,7 +111,9 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
 
   // Cerrar con Escape
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !busy) onClose?.() }
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !busy) onClose?.()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, onClose])
@@ -102,17 +121,22 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   // Colores del producto que ya no están en el catálogo (p. ej. renombrados)
   const colorObjects = useMemo(() => {
     const known = colors.filter((c) => selectedColors.has(c.name))
-    const unknown = [...selectedColors].filter((n) => !colors.some((c) => c.name === n))
+    const unknown = [...selectedColors]
+      .filter((n) => !colors.some((c) => c.name === n))
       .map((n) => ({ name: n, hex: product?.variants?.find((v) => v.color === n)?.colorHex || '#cccccc' }))
     return [...known, ...unknown]
   }, [colors, selectedColors, product])
 
   const sizeObjects = useMemo(() => sizes.filter((s) => selectedSizes.has(s.id)), [sizes, selectedSizes])
 
-  const sizesByScale = useMemo(() => sizes.reduce((acc, s) => {
-    (acc[s.scale] ||= []).push(s)
-    return acc
-  }, {}), [sizes])
+  const sizesByScale = useMemo(
+    () =>
+      sizes.reduce((acc, s) => {
+        ;(acc[s.scale] ||= []).push(s)
+        return acc
+      }, {}),
+    [sizes],
+  )
 
   const visibleColors = colors.filter((c) => c.name.toLowerCase().includes(colorFilter.trim().toLowerCase()))
 
@@ -177,7 +201,12 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
     if (mode === 'variants' && selectedColors.size === 0 && selectedSizes.size === 0) {
       errs.variants = 'Elige al menos un color o una talla (o cambia a producto simple)'
     }
-    const skus = mode === 'variants' ? buildVariants().map((v) => v.sku).filter(Boolean) : []
+    const skus =
+      mode === 'variants'
+        ? buildVariants()
+            .map((v) => v.sku)
+            .filter(Boolean)
+        : []
     if (new Set(skus).size !== skus.length) errs.variants = 'Hay SKUs repetidos'
     setFieldErrors(errs)
     return Object.keys(errs).length === 0
@@ -221,9 +250,7 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
       if (imagesPayload.urls.length) form.append('imageUrls', JSON.stringify(imagesPayload.urls))
       for (const f of imagesPayload.files) form.append('images', f, f.name)
 
-      const saved = isEdit
-        ? await client.updateProduct(product.id, form)
-        : await client.createProduct(form)
+      const saved = isEdit ? await client.updateProduct(product.id, form) : await client.createProduct(form)
       onSaved?.(saved)
     } catch (err) {
       setError(err.message || 'No se pudo guardar el producto')
@@ -235,69 +262,124 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
   const totalVariantStock = mode === 'variants' ? buildVariants().reduce((s, v) => s + v.stock, 0) : null
 
   return (
-    <div className="pf-backdrop" role="dialog" aria-modal="true" aria-labelledby="pf-title"
-      onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}>
+    <div
+      className="pf-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pf-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose?.()
+      }}
+    >
       <form className="pf-modal" onSubmit={submit} noValidate>
         <header className="pf-header">
           <h2 id="pf-title">{isEdit ? `Editar: ${product.name}` : 'Nuevo producto'}</h2>
-          <button type="button" className="pf-close" onClick={onClose} disabled={busy} aria-label="Cerrar">×</button>
+          <button type="button" className="pf-close" onClick={onClose} disabled={busy} aria-label="Cerrar">
+            ×
+          </button>
         </header>
 
         <div className="pf-body">
-          {error && <div className="pf-error" role="alert">{error}</div>}
+          {error && (
+            <div className="pf-error" role="alert">
+              {error}
+            </div>
+          )}
 
           {/* ── Información básica ─────────────────────────── */}
           <section className="pf-section">
             <h3>Información básica</h3>
             <label className={`pf-field ${fieldErrors.name ? 'invalid' : ''}`}>
               <span>Nombre *</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} placeholder="Ej. Camiseta oversize algodón" autoFocus />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={200}
+                placeholder="Ej. Camiseta oversize algodón"
+                autoFocus
+              />
               {fieldErrors.name && <em>{fieldErrors.name}</em>}
             </label>
             <label className="pf-field">
               <span>Descripción</span>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={5000}
-                placeholder="Material, horma, cuidados, medidas…" />
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+                maxLength={5000}
+                placeholder="Material, horma, cuidados, medidas…"
+              />
             </label>
             <div className="pf-row">
               <div className="pf-field">
                 <label className={`pf-field ${fieldErrors.price ? 'invalid' : ''}`}>
                   <span>Precio sin IVA (COP) *</span>
-                  <input type="number" inputMode="decimal" min="1" step="any" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50000" />
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="1"
+                    step="any"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="50000"
+                  />
                 </label>
-                {Number(price) > 0 && (rate == null ? (
-                  <small>Calculando IVA…</small>
-                ) : (() => {
-                  const base = Math.round(Number(price) * 100) / 100
-                  return (
-                    <small>
-                      IVA ({rate} %): {formatCOP(finalPrice(base, rate) - base)} · <strong>Precio final: {formatCOP(finalPrice(base, rate))}</strong>
-                    </small>
-                  )
-                })())}
+                {Number(price) > 0 &&
+                  (rate == null ? (
+                    <small>Calculando IVA…</small>
+                  ) : (
+                    (() => {
+                      const base = Math.round(Number(price) * 100) / 100
+                      return (
+                        <small>
+                          IVA ({rate} %): {formatCOP(finalPrice(base, rate) - base)} ·{' '}
+                          <strong>Precio final: {formatCOP(finalPrice(base, rate))}</strong>
+                        </small>
+                      )
+                    })()
+                  ))}
                 {rateFailed && !isEdit && !exempt && (
                   <small>No se pudo leer la tasa de IVA; se usará la vigente al guardar.</small>
                 )}
                 <div className="pf-check">
-                  <input id="pf-exempt" type="checkbox" checked={exempt} onChange={(e) => setExempt(e.target.checked)} />
+                  <input
+                    id="pf-exempt"
+                    type="checkbox"
+                    checked={exempt}
+                    onChange={(e) => setExempt(e.target.checked)}
+                  />
                   <label htmlFor="pf-exempt">Producto exento de IVA</label>
                 </div>
                 {fieldErrors.price && <em>{fieldErrors.price}</em>}
-                {!hideCost && (<>
-                <label className="pf-field">
-                  <span>Costo de la prenda (COP)</span>
-                  <input type="number" inputMode="decimal" min="0" step="any" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="Opcional — lo que te cuesta" />
-                </label>
-                {costPrice !== '' && Number(price) > 0 && rate != null && (() => {
-                  const sale = finalPrice(Math.round(Number(price) * 100) / 100, rate)
-                  const margin = sale - Number(costPrice)
-                  return (
-                    <small>
-                      Margen por prenda: <strong>{formatCOP(margin)}</strong> (antes de la comisión de la pasarela y el envío). Solo lo ves tú.
-                    </small>
-                  )
-                })()}
-                </>)}
+                {!hideCost && (
+                  <>
+                    <label className="pf-field">
+                      <span>Costo de la prenda (COP)</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={costPrice}
+                        onChange={(e) => setCostPrice(e.target.value)}
+                        placeholder="Opcional — lo que te cuesta"
+                      />
+                    </label>
+                    {costPrice !== '' &&
+                      Number(price) > 0 &&
+                      rate != null &&
+                      (() => {
+                        const sale = finalPrice(Math.round(Number(price) * 100) / 100, rate)
+                        const margin = sale - Number(costPrice)
+                        return (
+                          <small>
+                            Margen por prenda: <strong>{formatCOP(margin)}</strong> (antes de la comisión de la pasarela
+                            y el envío). Solo lo ves tú.
+                          </small>
+                        )
+                      })()}
+                  </>
+                )}
               </div>
               <label className={`pf-field ${fieldErrors.category ? 'invalid' : ''}`}>
                 <span>Categoría *</span>
@@ -305,16 +387,36 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
                   <div className="pf-inline">
                     <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                       <option value="">Seleccionar…</option>
-                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
                     </select>
-                    <button type="button" className="pf-link" onClick={() => setNewCategory('')}>+ Nueva</button>
+                    <button type="button" className="pf-link" onClick={() => setNewCategory('')}>
+                      + Nueva
+                    </button>
                   </div>
                 ) : (
                   <div className="pf-inline">
-                    <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nombre de la categoría" maxLength={60}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createCategory() } }} />
-                    <button type="button" className="pf-small" onClick={createCategory}>Crear</button>
-                    <button type="button" className="pf-link" onClick={() => setNewCategory(null)}>Cancelar</button>
+                    <input
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      placeholder="Nombre de la categoría"
+                      maxLength={60}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          createCategory()
+                        }
+                      }}
+                    />
+                    <button type="button" className="pf-small" onClick={createCategory}>
+                      Crear
+                    </button>
+                    <button type="button" className="pf-link" onClick={() => setNewCategory(null)}>
+                      Cancelar
+                    </button>
                   </div>
                 )}
                 {fieldErrors.category && <em>{fieldErrors.category}</em>}
@@ -329,8 +431,14 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
               </label>
             </div>
             <div className="pf-checks">
-              <label><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Visible en la tienda</label>
-              <label><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Destacado en el inicio</label>
+              <label>
+                <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Visible en
+                la tienda
+              </label>
+              <label>
+                <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />{' '}
+                Destacado en el inicio
+              </label>
             </div>
           </section>
 
@@ -365,50 +473,110 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
               <div className="pf-row">
                 <label className="pf-field">
                   <span>Stock disponible</span>
-                  <input type="number" inputMode="numeric" min="0" value={stock} onChange={(e) => setStock(e.target.value)} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                  />
                 </label>
                 <label className="pf-field">
                   <span>Alerta de stock bajo</span>
-                  <input type="number" inputMode="numeric" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={lowStockThreshold}
+                    onChange={(e) => setLowStockThreshold(e.target.value)}
+                  />
                 </label>
               </div>
             ) : (
               <>
                 <div className="pf-subsection">
                   <div className="pf-subhead">
-                    <span>Colores <small>({selectedColors.size} elegidos)</small></span>
-                    <input className="pf-filter" placeholder="Buscar color…" value={colorFilter} onChange={(e) => setColorFilter(e.target.value)} />
+                    <span>
+                      Colores <small>({selectedColors.size} elegidos)</small>
+                    </span>
+                    <input
+                      className="pf-filter"
+                      placeholder="Buscar color…"
+                      value={colorFilter}
+                      onChange={(e) => setColorFilter(e.target.value)}
+                    />
                   </div>
                   <div className="pf-colors">
                     {visibleColors.map((c) => (
-                      <button type="button" key={c.id} className={`pf-color ${selectedColors.has(c.name) ? 'on' : ''}`}
-                        onClick={() => toggleColor(c.name)} aria-pressed={selectedColors.has(c.name)}>
+                      <button
+                        type="button"
+                        key={c.id}
+                        className={`pf-color ${selectedColors.has(c.name) ? 'on' : ''}`}
+                        onClick={() => toggleColor(c.name)}
+                        aria-pressed={selectedColors.has(c.name)}
+                      >
                         <ColorSwatch hex={c.hex} name={c.name} size={14} />
                       </button>
                     ))}
                     {newColor === null ? (
-                      <button type="button" className="pf-color add" onClick={() => setNewColor({ name: '', hex: '#888888' })}>+ Color personalizado</button>
+                      <button
+                        type="button"
+                        className="pf-color add"
+                        onClick={() => setNewColor({ name: '', hex: '#888888' })}
+                      >
+                        + Color personalizado
+                      </button>
                     ) : (
                       <span className="pf-newcolor">
-                        <input type="color" value={newColor.hex} onChange={(e) => setNewColor({ ...newColor, hex: e.target.value.toUpperCase() })} aria-label="Tono" />
-                        <input value={newColor.name} onChange={(e) => setNewColor({ ...newColor, name: e.target.value })} placeholder="Nombre (ej. Terracota)" maxLength={40}
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createColor() } }} />
-                        <button type="button" className="pf-small" onClick={createColor}>Crear</button>
-                        <button type="button" className="pf-link" onClick={() => setNewColor(null)}>Cancelar</button>
+                        <input
+                          type="color"
+                          value={newColor.hex}
+                          onChange={(e) => setNewColor({ ...newColor, hex: e.target.value.toUpperCase() })}
+                          aria-label="Tono"
+                        />
+                        <input
+                          value={newColor.name}
+                          onChange={(e) => setNewColor({ ...newColor, name: e.target.value })}
+                          placeholder="Nombre (ej. Terracota)"
+                          maxLength={40}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              createColor()
+                            }
+                          }}
+                        />
+                        <button type="button" className="pf-small" onClick={createColor}>
+                          Crear
+                        </button>
+                        <button type="button" className="pf-link" onClick={() => setNewColor(null)}>
+                          Cancelar
+                        </button>
                       </span>
                     )}
                   </div>
                 </div>
 
                 <div className="pf-subsection">
-                  <div className="pf-subhead"><span>Tallas <small>({selectedSizes.size} elegidas)</small></span></div>
+                  <div className="pf-subhead">
+                    <span>
+                      Tallas <small>({selectedSizes.size} elegidas)</small>
+                    </span>
+                  </div>
                   {Object.entries(sizesByScale).map(([scale, list]) => (
                     <div key={scale} className="pf-scale">
                       <span className="pf-scale-label">{SCALE_LABELS[scale] || scale}</span>
                       <div className="pf-sizes">
                         {list.map((s) => (
-                          <button type="button" key={s.id} className={`pf-size ${selectedSizes.has(s.id) ? 'on' : ''}`}
-                            onClick={() => toggleSize(s.id)} aria-pressed={selectedSizes.has(s.id)}>{s.value}</button>
+                          <button
+                            type="button"
+                            key={s.id}
+                            className={`pf-size ${selectedSizes.has(s.id) ? 'on' : ''}`}
+                            onClick={() => toggleSize(s.id)}
+                            aria-pressed={selectedSizes.has(s.id)}
+                          >
+                            {s.value}
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -419,7 +587,13 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
                 <VariantEditor colors={colorObjects} sizes={sizeObjects} cells={cells} onChange={setCells} />
                 <label className="pf-field pf-narrow">
                   <span>Alerta de stock bajo (por variante)</span>
-                  <input type="number" inputMode="numeric" min="0" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={lowStockThreshold}
+                    onChange={(e) => setLowStockThreshold(e.target.value)}
+                  />
                 </label>
               </>
             )}
@@ -428,7 +602,9 @@ export default function ProductFormModal({ product, categories, colors, sizes, o
 
         <footer className="pf-footer">
           {mode === 'variants' && <span className="pf-summary">{totalVariantStock} unidades en total</span>}
-          <button type="button" className="pf-btn secondary" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button type="button" className="pf-btn secondary" onClick={onClose} disabled={busy}>
+            Cancelar
+          </button>
           <button type="submit" className="pf-btn primary" disabled={busy}>
             {busy ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear producto'}
           </button>

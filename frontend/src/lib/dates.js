@@ -6,8 +6,11 @@ const TZ = 'America/Bogota'
 
 /** «AAAA-MM-DD» en Colombia, para un <input type="date">. */
 export const toColombiaDateInput = (iso) =>
-  iso ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)) : ''
+  iso
+    ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+        new Date(iso),
+      )
+    : ''
 
 /** Fecha legible (es-CO) en Colombia. */
-export const formatColombiaDate = (iso) =>
-  iso ? new Date(iso).toLocaleDateString('es-CO', { timeZone: TZ }) : ''
+export const formatColombiaDate = (iso) => (iso ? new Date(iso).toLocaleDateString('es-CO', { timeZone: TZ }) : '')

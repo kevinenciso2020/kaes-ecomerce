@@ -23,8 +23,7 @@ import request from 'supertest'
 import { prisma } from '../../src/config/prisma.js'
 import app from '../../src/app.js'
 
-const tokenFor = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
+const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -102,7 +101,10 @@ describe('PUT /api/v1/admin/users/:id/role', () => {
 
   it('updates the role for SUPER_ADMIN', async () => {
     prisma.user.update.mockResolvedValueOnce({
-      id: 'u2', name: 'Target', email: 't@t.com', role: 'ADMIN',
+      id: 'u2',
+      name: 'Target',
+      email: 't@t.com',
+      role: 'ADMIN',
     })
     const token = tokenFor({ id: 'sa1', email: 'sa@a.com', role: 'SUPER_ADMIN' })
     const res = await request(app)
@@ -166,9 +168,7 @@ describe('Jerarquía de administradores', () => {
   it('nadie puede eliminarse a sí mismo', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({ id: 'sa1', role: 'SUPER_ADMIN' })
     const token = tokenFor({ id: 'sa1', email: 'sa@a.com', role: 'SUPER_ADMIN' })
-    const res = await request(app)
-      .delete('/api/v1/admin/users/sa1')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).delete('/api/v1/admin/users/sa1').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(400)
   })
 

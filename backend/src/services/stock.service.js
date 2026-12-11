@@ -54,7 +54,7 @@ export const tryDeductStockForItems = async (tx, items) => {
     const target = await resolveStockTarget(tx, item)
     const { count } = await modelFor(tx, target).updateMany({
       where: { id: target.id, stock: { gte: item.quantity } },
-      data:  { stock: { decrement: item.quantity } },
+      data: { stock: { decrement: item.quantity } },
     })
     if (count === 1) {
       applied.push({ target, quantity: item.quantity })
@@ -62,8 +62,8 @@ export const tryDeductStockForItems = async (tx, items) => {
       shortages.push({
         productId: item.productId,
         variantId: target.type === 'variant' ? target.id : null,
-        size:      item.size ?? null,
-        color:     item.color ?? null,
+        size: item.size ?? null,
+        color: item.color ?? null,
         requested: item.quantity,
       })
     }
@@ -73,7 +73,7 @@ export const tryDeductStockForItems = async (tx, items) => {
     for (const { target, quantity } of applied) {
       await modelFor(tx, target).update({
         where: { id: target.id },
-        data:  { stock: { increment: quantity } },
+        data: { stock: { increment: quantity } },
       })
     }
     log.warn({ shortages }, 'stock.insufficient_on_payment')
@@ -93,7 +93,7 @@ export const restoreStockForItems = async (tx, items) => {
     const target = await resolveStockTarget(tx, item)
     await modelFor(tx, target).update({
       where: { id: target.id },
-      data:  { stock: { increment: item.quantity } },
+      data: { stock: { increment: item.quantity } },
     })
   }
   log.info({ itemCount: items.length }, 'stock.restored')

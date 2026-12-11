@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 
-import {
-  tryDeductStockForItems,
-  restoreStockForItems,
-  resolveStockTarget,
-} from '../../src/services/stock.service.js'
+import { tryDeductStockForItems, restoreStockForItems, resolveStockTarget } from '../../src/services/stock.service.js'
 
 // La concurrencia real (dos compras del último producto) se prueba contra
 // PostgreSQL en tests/db/payments.db.test.js. Aquí sólo la lógica.
@@ -12,20 +8,22 @@ import {
 const makeTx = ({ variants = {}, stock = {} } = {}) => {
   // stock: { 'product:p1': 5, 'variant:v1': 2 }
   const current = { ...stock }
-  const updateManyFor = (type) => vi.fn(async ({ where, data }) => {
-    const key = `${type}:${where.id}`
-    const available = current[key] ?? 0
-    if (available >= where.stock.gte) {
-      current[key] = available - data.stock.decrement
-      return { count: 1 }
-    }
-    return { count: 0 }
-  })
-  const updateFor = (type) => vi.fn(async ({ where, data }) => {
-    const key = `${type}:${where.id}`
-    current[key] = (current[key] ?? 0) + (data.stock.increment ?? 0)
-    return {}
-  })
+  const updateManyFor = (type) =>
+    vi.fn(async ({ where, data }) => {
+      const key = `${type}:${where.id}`
+      const available = current[key] ?? 0
+      if (available >= where.stock.gte) {
+        current[key] = available - data.stock.decrement
+        return { count: 1 }
+      }
+      return { count: 0 }
+    })
+  const updateFor = (type) =>
+    vi.fn(async ({ where, data }) => {
+      const key = `${type}:${where.id}`
+      current[key] = (current[key] ?? 0) + (data.stock.increment ?? 0)
+      return {}
+    })
   return {
     current,
     productVariant: {
@@ -43,14 +41,23 @@ const makeTx = ({ variants = {}, stock = {} } = {}) => {
 describe('resolveStockTarget', () => {
   it('usa variantId cuando el ítem ya lo tiene', async () => {
     const tx = makeTx()
-    await expect(resolveStockTarget(tx, { productId: 'p1', variantId: 'v9' })).resolves.toEqual({ type: 'variant', id: 'v9' })
+    await expect(resolveStockTarget(tx, { productId: 'p1', variantId: 'v9' })).resolves.toEqual({
+      type: 'variant',
+      id: 'v9',
+    })
     expect(tx.productVariant.findFirst).not.toHaveBeenCalled()
   })
 
   it('busca la variante por talla/color y cae al producto si no existe', async () => {
     const tx = makeTx({ variants: { 'p1|M|Negro': { id: 'v1' } } })
-    await expect(resolveStockTarget(tx, { productId: 'p1', size: 'M', color: 'Negro' })).resolves.toEqual({ type: 'variant', id: 'v1' })
-    await expect(resolveStockTarget(tx, { productId: 'p1', size: 'L', color: 'Negro' })).resolves.toEqual({ type: 'product', id: 'p1' })
+    await expect(resolveStockTarget(tx, { productId: 'p1', size: 'M', color: 'Negro' })).resolves.toEqual({
+      type: 'variant',
+      id: 'v1',
+    })
+    await expect(resolveStockTarget(tx, { productId: 'p1', size: 'L', color: 'Negro' })).resolves.toEqual({
+      type: 'product',
+      id: 'p1',
+    })
     await expect(resolveStockTarget(tx, { productId: 'p2' })).resolves.toEqual({ type: 'product', id: 'p2' })
   })
 })
@@ -77,9 +84,7 @@ describe('tryDeductStockForItems', () => {
       { productId: 'p2', variantId: 'v1', quantity: 3, size: 'M', color: 'Negro' },
     ])
     expect(result.ok).toBe(false)
-    expect(result.shortages).toEqual([
-      { productId: 'p2', variantId: 'v1', size: 'M', color: 'Negro', requested: 3 },
-    ])
+    expect(result.shortages).toEqual([{ productId: 'p2', variantId: 'v1', size: 'M', color: 'Negro', requested: 3 }])
     // p1 volvió a 5 (reversión exacta), v1 no se tocó
     expect(tx.current).toEqual({ 'product:p1': 5, 'variant:v1': 1 })
   })

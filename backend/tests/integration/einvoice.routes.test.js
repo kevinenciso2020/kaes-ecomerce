@@ -30,7 +30,8 @@ import app from '../../src/app.js'
 import { prisma } from '../../src/config/prisma.js'
 import * as Einvoice from '../../src/services/einvoice/einvoice.service.js'
 
-const token = (role = 'ADMIN', id = 'a1') => jwt.sign({ id, email: `${id}@a.com`, role }, process.env.JWT_SECRET, { expiresIn: '15m' })
+const token = (role = 'ADMIN', id = 'a1') =>
+  jwt.sign({ id, email: `${id}@a.com`, role }, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -47,7 +48,9 @@ describe('admin — facturación electrónica', () => {
   })
 
   it('requiere rol de administrador', async () => {
-    const res = await request(app).get('/api/v1/admin/orders/o1/einvoice').set('Authorization', `Bearer ${token('CUSTOMER')}`)
+    const res = await request(app)
+      .get('/api/v1/admin/orders/o1/einvoice')
+      .set('Authorization', `Bearer ${token('CUSTOMER')}`)
     expect(res.status).toBe(403)
     expect(Einvoice.getDocumentsForOrder).not.toHaveBeenCalled()
   })
@@ -60,7 +63,9 @@ describe('admin — facturación electrónica', () => {
   })
 
   it('el reintento de un documento aceptado responde 409', async () => {
-    Einvoice.retryDocument.mockRejectedValue(Object.assign(new Error('Solo se pueden reintentar documentos rechazados o con error'), { status: 409 }))
+    Einvoice.retryDocument.mockRejectedValue(
+      Object.assign(new Error('Solo se pueden reintentar documentos rechazados o con error'), { status: 409 }),
+    )
     const res = await request(app).post('/api/v1/admin/einvoice/d1/retry').set('Authorization', `Bearer ${token()}`)
     expect(res.status).toBe(409)
   })
@@ -83,7 +88,9 @@ describe('admin — facturación electrónica', () => {
 describe('cliente — PDF de su factura', () => {
   it('GET /orders/:id/invoice.pdf entrega el PDF del dueño de la orden', async () => {
     Einvoice.getCustomerInvoicePdf.mockResolvedValue({ pdf: Buffer.from('%PDF-1.3'), fileName: 'SETP990000001.pdf' })
-    const res = await request(app).get('/api/v1/orders/o1/invoice.pdf').set('Authorization', `Bearer ${token('CUSTOMER', 'u1')}`)
+    const res = await request(app)
+      .get('/api/v1/orders/o1/invoice.pdf')
+      .set('Authorization', `Bearer ${token('CUSTOMER', 'u1')}`)
     expect(res.status).toBe(200)
     expect(res.headers['content-disposition']).toBe('attachment; filename="SETP990000001.pdf"')
     expect(Einvoice.getCustomerInvoicePdf).toHaveBeenCalledWith('u1', 'o1')
@@ -91,7 +98,9 @@ describe('cliente — PDF de su factura', () => {
 
   it('404 si la factura no está disponible o la orden no es suya', async () => {
     Einvoice.getCustomerInvoicePdf.mockRejectedValue(Object.assign(new Error('Orden no encontrada'), { status: 404 }))
-    const res = await request(app).get('/api/v1/orders/o2/invoice.pdf').set('Authorization', `Bearer ${token('CUSTOMER', 'u1')}`)
+    const res = await request(app)
+      .get('/api/v1/orders/o2/invoice.pdf')
+      .set('Authorization', `Bearer ${token('CUSTOMER', 'u1')}`)
     expect(res.status).toBe(404)
   })
 
@@ -132,7 +141,8 @@ describe('cambio de estado desde el admin', () => {
 describe('CORS de descargas', () => {
   it('expone Content-Disposition al frontend', async () => {
     Einvoice.getDocumentPdf.mockResolvedValue({ pdf: Buffer.from('%PDF-1.3'), fileName: 'SETP990000001.pdf' })
-    const res = await request(app).get('/api/v1/admin/einvoice/d1/pdf')
+    const res = await request(app)
+      .get('/api/v1/admin/einvoice/d1/pdf')
       .set('Origin', 'http://localhost:4321')
       .set('Authorization', `Bearer ${token()}`)
     expect(res.headers['access-control-expose-headers']).toBe('Content-Disposition')

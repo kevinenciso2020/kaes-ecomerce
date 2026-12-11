@@ -12,8 +12,19 @@ const { getOrderById } = await import('../../src/services/admin-orders.service.j
 const { getProfitSummary } = await import('../../src/services/profit.service.js')
 
 const TABLES = [
-  'payment_events', 'payments', 'order_status_logs', 'order_items', 'orders', 'cart_items',
-  'addresses', 'refresh_tokens', 'product_variants', 'product_images', 'products', 'categories', 'users',
+  'payment_events',
+  'payments',
+  'order_status_logs',
+  'order_items',
+  'orders',
+  'cart_items',
+  'addresses',
+  'refresh_tokens',
+  'product_variants',
+  'product_images',
+  'products',
+  'categories',
+  'users',
 ]
 
 beforeEach(async () => {
@@ -32,17 +43,32 @@ const makeUser = () =>
 
 const makeProduct = async ({ price = 100000, stock = 10, costPrice } = {}) => {
   const category = await prisma.category.upsert({
-    where: { slug: 'camisetas' }, update: {}, create: { name: 'Camisetas', slug: 'camisetas' },
+    where: { slug: 'camisetas' },
+    update: {},
+    create: { name: 'Camisetas', slug: 'camisetas' },
   })
   return prisma.product.create({
     data: {
-      name: `Prenda ${++seq}`, slug: `prenda-${seq}`, description: '', price, basePrice: price, taxRate: 0,
-      stock, categoryId: category.id, costPrice,
+      name: `Prenda ${++seq}`,
+      slug: `prenda-${seq}`,
+      description: '',
+      price,
+      basePrice: price,
+      taxRate: 0,
+      stock,
+      categoryId: category.id,
+      costPrice,
     },
   })
 }
 
-const address = { fullName: 'Ana Pérez', phone: '3001234567', street: 'Calle 1 # 2-3', departamento: 'Antioquia', municipio: 'Medellín' }
+const address = {
+  fullName: 'Ana Pérez',
+  phone: '3001234567',
+  street: 'Calle 1 # 2-3',
+  departamento: 'Antioquia',
+  municipio: 'Medellín',
+}
 
 describe('Campos internos (costo y comisión) ocultos por defecto', () => {
   it('las consultas normales y los include anidados NO devuelven costPrice ni unitCost', async () => {
@@ -53,7 +79,11 @@ describe('Campos internos (costo y comisión) ocultos por defecto', () => {
     expect(product).not.toHaveProperty('costPrice') // ni el resultado del create
 
     const user = await makeUser()
-    const created = await createOrder(user.id, { items: [{ productId: product.id, quantity: 1 }], address, acceptTerms: true })
+    const created = await createOrder(user.id, {
+      items: [{ productId: product.id, quantity: 1 }],
+      address,
+      acceptTerms: true,
+    })
     expect(created.items[0]).not.toHaveProperty('unitCost')
     expect(created.items[0].product).not.toHaveProperty('costPrice')
 
@@ -68,8 +98,10 @@ describe('Campos internos (costo y comisión) ocultos por defecto', () => {
   it('invitado: el pedido guarda el costo de la prenda al comprar', async () => {
     const product = await makeProduct({ costPrice: 25000 })
     const { order } = await createGuestOrder({
-      items: [{ productId: product.id, quantity: 2 }], address,
-      contact: { email: 'ana@test.co', name: 'Ana', phone: '3001234567' }, acceptTerms: true,
+      items: [{ productId: product.id, quantity: 2 }],
+      address,
+      contact: { email: 'ana@test.co', name: 'Ana', phone: '3001234567' },
+      acceptTerms: true,
     })
     expect(order.items[0]).not.toHaveProperty('unitCost')
     const item = await prisma.orderItem.findFirst({ where: { orderId: order.id }, select: { unitCost: true } })
@@ -85,18 +117,27 @@ describe('Ganancia neta', () => {
     const sinCosto = await makeProduct({ price: 50000 })
     const user = await makeUser()
     const created = await createOrder(user.id, {
-      items: [{ productId: conCosto.id, quantity: 2 }, { productId: sinCosto.id, quantity: 1 }],
-      address, acceptTerms: true,
+      items: [
+        { productId: conCosto.id, quantity: 2 },
+        { productId: sinCosto.id, quantity: 1 },
+      ],
+      address,
+      acceptTerms: true,
     })
     expect(Number(created.total)).toBe(260000) // 200.000 + 50.000 + 10.000 de envío
 
     await processPaymentUpdate({
-      provider: 'MERCADOPAGO', orderId: created.id, providerPaymentId: 'mp-1', status: PAY.APPROVED, amount: 260000,
+      provider: 'MERCADOPAGO',
+      orderId: created.id,
+      providerPaymentId: 'mp-1',
+      status: PAY.APPROVED,
+      amount: 260000,
       fees: { providerFee: 11131.82, taxWithheld: 4976.4, netReceived: 243891.78 },
     })
 
     const payment = await prisma.payment.findUnique({
-      where: { orderId: created.id }, select: { providerFee: true, taxWithheld: true, netReceived: true },
+      where: { orderId: created.id },
+      select: { providerFee: true, taxWithheld: true, netReceived: true },
     })
     expect(Number(payment.providerFee)).toBe(11131.82)
 
@@ -114,8 +155,14 @@ describe('Ganancia neta', () => {
 
     const summary = await getProfitSummary({ range: '30d' })
     expect(summary).toMatchObject({
-      orders: 1, sales: 260000, fees: 11132, shipping: 10000, cost: 80000, netProfit: 158868,
-      ordersWithoutCost: 1, ordersWithoutFee: 0,
+      orders: 1,
+      sales: 260000,
+      fees: 11132,
+      shipping: 10000,
+      cost: 80000,
+      netProfit: 158868,
+      ordersWithoutCost: 1,
+      ordersWithoutFee: 0,
     })
   })
 

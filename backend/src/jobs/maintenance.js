@@ -19,12 +19,15 @@ export const runMaintenance = async () => {
       prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
       prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     ])
-    log.info({
-      expiredOrders: expired,
-      purgedRefreshTokens: refresh.count,
-      purgedVerificationTokens: verification.count,
-      purgedResetTokens: reset.count,
-    }, 'maintenance.done')
+    log.info(
+      {
+        expiredOrders: expired,
+        purgedRefreshTokens: refresh.count,
+        purgedVerificationTokens: verification.count,
+        purgedResetTokens: reset.count,
+      },
+      'maintenance.done',
+    )
   } catch (err) {
     log.error({ err }, 'maintenance.failed')
     captureError(err, { job: 'maintenance' })
@@ -74,5 +77,8 @@ export const startMaintenanceJobs = () => {
   const timer = setInterval(runMaintenance, INTERVAL_MS)
   first.unref()
   timer.unref()
-  return () => { clearTimeout(first); clearInterval(timer) }
+  return () => {
+    clearTimeout(first)
+    clearInterval(timer)
+  }
 }

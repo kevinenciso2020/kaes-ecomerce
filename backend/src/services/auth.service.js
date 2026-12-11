@@ -26,8 +26,7 @@ const REFRESH_REUSE_GRACE_MS = 30 * 1000
 // Cuánto se conserva la fila de un refresh token ya rotado.
 const ROTATED_TOKEN_RETENTION_MS = 60 * 60 * 1000
 
-const hashToken = (token) =>
-  crypto.createHash('sha256').update(token).digest('hex')
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
 
 export const PRIVACY_POLICY_VERSION = process.env.PRIVACY_POLICY_VERSION || '2026-09-21'
 
@@ -84,8 +83,9 @@ export const registerUser = async ({ name, email, password, acceptPrivacy }) => 
   })
 
   // Fire-and-forget: el usuario ya está creado, no bloqueamos el response si SMTP falla
-  sendVerificationEmail({ name: user.name, email: user.email }, verificationToken)
-    .catch((err) => log.error({ err, context: 'register_verification' }, 'email.background_failed'))
+  sendVerificationEmail({ name: user.name, email: user.email }, verificationToken).catch((err) =>
+    log.error({ err, context: 'register_verification' }, 'email.background_failed'),
+  )
 
   return {
     user,
@@ -276,8 +276,9 @@ export const resendVerificationEmail = async (email) => {
       }),
     ])
 
-    sendVerificationEmail({ name: user.name, email: user.email }, verificationToken)
-      .catch((err) => log.error({ err, context: 'resend_verification' }, 'email.background_failed'))
+    sendVerificationEmail({ name: user.name, email: user.email }, verificationToken).catch((err) =>
+      log.error({ err, context: 'resend_verification' }, 'email.background_failed'),
+    )
   }
 
   // Siempre el mismo mensaje para no filtrar información
@@ -324,8 +325,9 @@ export const requestPasswordReset = async (email) => {
       }),
     ])
 
-    sendPasswordResetEmail({ name: user.name, email: user.email }, code)
-      .catch((err) => log.error({ err, context: 'forgot_password' }, 'email.background_failed'))
+    sendPasswordResetEmail({ name: user.name, email: user.email }, code).catch((err) =>
+      log.error({ err, context: 'forgot_password' }, 'email.background_failed'),
+    )
   }
 
   // Mensaje neutro SIEMPRE — evita user-enumeration
@@ -359,25 +361,29 @@ export const resetPasswordWithOtp = async ({ email, code, newPassword }) => {
     // 2) Si no matchea: intentamos bumpear el contador del ÚLTIMO token
     //    pendiente del usuario (si existe) para mitigar fuerza bruta sobre
     //    códigos válidos pero tipeados mal.
-    await prisma.passwordResetToken.updateMany({
-      where: {
-        usedAt: null,
-        expiresAt: { gt: new Date() },
-        user: { email: normalized },
-        attempts: { lt: RESET_MAX_ATTEMPTS },
-      },
-      data: { attempts: { increment: 1 } },
-    }).catch(() => {})
+    await prisma.passwordResetToken
+      .updateMany({
+        where: {
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+          user: { email: normalized },
+          attempts: { lt: RESET_MAX_ATTEMPTS },
+        },
+        data: { attempts: { increment: 1 } },
+      })
+      .catch(() => {})
 
     throw reject('Código inválido o expirado', 400)
   }
 
   // 3) Si ya superó el límite, descartamos el token y pedimos uno nuevo
   if (record.attempts >= RESET_MAX_ATTEMPTS) {
-    await prisma.passwordResetToken.update({
-      where: { id: record.id },
-      data: { usedAt: new Date() },
-    }).catch(() => {})
+    await prisma.passwordResetToken
+      .update({
+        where: { id: record.id },
+        data: { usedAt: new Date() },
+      })
+      .catch(() => {})
     throw reject('Demasiados intentos. Solicita un nuevo código.', 429)
   }
 
@@ -452,8 +458,9 @@ export const requestEmailChange = async (userId, { newEmail, password }) => {
     }),
   ])
 
-  sendEmailChangeConfirmation({ name: user.name, newEmail: email }, token)
-    .catch((err) => log.error({ err, context: 'email_change' }, 'email.background_failed'))
+  sendEmailChangeConfirmation({ name: user.name, newEmail: email }, token).catch((err) =>
+    log.error({ err, context: 'email_change' }, 'email.background_failed'),
+  )
 
   log.info({ userId: user.id }, 'auth.email_change_requested')
   return { message: `Te enviamos un enlace a ${email}. Ábrelo para confirmar el cambio.` }
@@ -510,8 +517,9 @@ export const changePassword = async (userId, { currentPassword, newPassword }) =
     prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
   ])
 
-  sendAccountSecurityNotice({ name: user.name, email: user.email }, 'La contraseña de tu cuenta se cambió.')
-    .catch((err) => log.error({ err, context: 'password_change_notice' }, 'email.background_failed'))
+  sendAccountSecurityNotice({ name: user.name, email: user.email }, 'La contraseña de tu cuenta se cambió.').catch(
+    (err) => log.error({ err, context: 'password_change_notice' }, 'email.background_failed'),
+  )
 
   log.info({ userId: user.id }, 'auth.password_changed')
   if (isStaffRole(user.role)) await recordActivity(user.id, 'password.changed')

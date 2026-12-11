@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { isAdminRole } from '../../lib/roles.js'
 import { api, bootstrapAuth } from '../../lib/api.js'
-import SalesChart        from './SalesChart.jsx'
-import TopProductsChart  from './TopProductsChart.jsx'
-import CategoryPieChart  from './CategoryPieChart.jsx'
-import LowStockPanel     from './LowStockPanel.jsx'
+import SalesChart from './SalesChart.jsx'
+import TopProductsChart from './TopProductsChart.jsx'
+import CategoryPieChart from './CategoryPieChart.jsx'
+import LowStockPanel from './LowStockPanel.jsx'
 import RecentOrdersPanel from './RecentOrdersPanel.jsx'
-import ProfitPanel       from './ProfitPanel.jsx'
+import ProfitPanel from './ProfitPanel.jsx'
 
 function formatCOP(n) {
   return `$${Math.round(n).toLocaleString('es-CO')}`
@@ -24,8 +24,8 @@ function StatCard({ label, value, sub, accent }) {
 
 export default function DashboardOverview() {
   const [overview, setOverview] = useState(null)
-  const [error, setError]       = useState(null)
-  const [loading, setLoading]   = useState(true)
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [accessDenied, setAccessDenied] = useState(false)
   const [isSuper, setIsSuper] = useState(false)
 
@@ -51,14 +51,18 @@ export default function DashboardOverview() {
         if (mounted) setLoading(false)
       }
     })()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
   }, [])
 
   if (accessDenied) {
     return (
       <div className="no-access">
         <p>No tienes permisos para ver esta página</p>
-        <a href="/" className="btn btn-primary">Volver al inicio</a>
+        <a href="/" className="btn btn-primary">
+          Volver al inicio
+        </a>
       </div>
     )
   }
@@ -73,14 +77,8 @@ export default function DashboardOverview() {
       {error && <div className="error-banner">{error}</div>}
 
       <section className="stats-grid">
-        <StatCard
-          label="Usuarios (clientes)"
-          value={loading ? '—' : (overview?.totalUsers ?? 0)}
-        />
-        <StatCard
-          label="Productos"
-          value={loading ? '—' : (overview?.totalProducts ?? 0)}
-        />
+        <StatCard label="Usuarios (clientes)" value={loading ? '—' : (overview?.totalUsers ?? 0)} />
+        <StatCard label="Productos" value={loading ? '—' : (overview?.totalProducts ?? 0)} />
         <StatCard
           label="Órdenes"
           value={loading ? '—' : (overview?.totalOrders ?? 0)}

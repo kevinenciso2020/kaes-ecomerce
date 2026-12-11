@@ -13,10 +13,10 @@ const router = Router()
 // Todas las rutas del carrito requieren estar autenticado
 router.use(isAuth)
 
-router.get('/',                   getCart)
-router.post('/',                  validate(addToCartValidator), addToCart)
-router.put('/:itemId',            validate(updateCartItemValidator), updateCartItem)
-router.delete('/:itemId',         validate(removeFromCartValidator), removeFromCart)
-router.delete('/',                clearCart)
+router.get('/', getCart)
+router.post('/', validate(addToCartValidator), addToCart)
+router.put('/:itemId', validate(updateCartItemValidator), updateCartItem)
+router.delete('/:itemId', validate(removeFromCartValidator), removeFromCart)
+router.delete('/', clearCart)
 
 export default router

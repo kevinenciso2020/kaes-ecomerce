@@ -92,13 +92,22 @@
   color: var(--color-gray-400);
 }
 
-.trk-step.is-done .trk-label { color: var(--color-gray-600); }
-.trk-step.is-current .trk-label { color: var(--color-black); font-weight: 600; }
+.trk-step.is-done .trk-label {
+  color: var(--color-gray-600);
+}
+.trk-step.is-current .trk-label {
+  color: var(--color-black);
+  font-weight: 600;
+}
 
 @media (max-width: 560px) {
   /* En celular, sólo se rotulan el paso actual y los extremos. */
-  .trk-step:not(.is-current):not(:first-child):not(:last-child) .trk-label { visibility: hidden; }
-  .trk-label { font-size: 0.68rem; }
+  .trk-step:not(.is-current):not(:first-child):not(:last-child) .trk-label {
+    visibility: hidden;
+  }
+  .trk-label {
+    font-size: 0.68rem;
+  }
 }
 
 /* ── Novedad ── */
@@ -157,7 +166,10 @@
   color: var(--color-gray-600);
 }
 
-.trk-copy:hover { border-color: var(--color-black); color: var(--color-black); }
+.trk-copy:hover {
+  border-color: var(--color-black);
+  color: var(--color-black);
+}
 
 /* ── Novedades ── */
 .trk-events-title {
@@ -202,7 +214,9 @@
   background: var(--color-gray-300);
 }
 
-.trk-event.is-latest .trk-event-dot { background: var(--trk-red); }
+.trk-event.is-latest .trk-event-dot {
+  background: var(--trk-red);
+}
 
 .trk-event-desc {
   margin: 0;
@@ -210,7 +224,10 @@
   color: var(--color-gray-600);
 }
 
-.trk-event.is-latest .trk-event-desc { color: var(--color-black); font-weight: 500; }
+.trk-event.is-latest .trk-event-desc {
+  color: var(--color-black);
+  font-weight: 500;
+}
 
 .trk-event-meta {
   margin: 0.15rem 0 0;

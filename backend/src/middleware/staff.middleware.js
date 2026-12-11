@@ -19,7 +19,9 @@ export const isStaff = async (req, res, next) => {
     })
     if (!current) {
       req.log?.warn({ reqId: req.id, userId: req.user.id }, 'staff.token_outdated')
-      return res.status(401).json({ error: 'Tu sesión ya no es válida, inicia sesión de nuevo', code: 'SESSION_OUTDATED' })
+      return res
+        .status(401)
+        .json({ error: 'Tu sesión ya no es válida, inicia sesión de nuevo', code: 'SESSION_OUTDATED' })
     }
     req.staffPermissions = new Set(await getActivePermissionKeys(req.user.id, req.user.role))
     next()
@@ -29,17 +31,32 @@ export const isStaff = async (req, res, next) => {
 }
 
 /** Exige al menos uno de los permisos (activos) indicados. */
-export const requireStaffPermission = (...perms) => (req, res, next) => {
-  if (perms.some((p) => req.staffPermissions?.has(p))) return next()
-  req.log?.warn({ reqId: req.id, userId: req.user?.id, required: perms }, 'staff.permission_denied')
-  return res.status(403).json({ error: 'No tienes este permiso o ya venció. Pídeselo al administrador.', code: 'STAFF_PERMISSION_REQUIRED', required: perms })
-}
+export const requireStaffPermission =
+  (...perms) =>
+  (req, res, next) => {
+    if (perms.some((p) => req.staffPermissions?.has(p))) return next()
+    req.log?.warn({ reqId: req.id, userId: req.user?.id, required: perms }, 'staff.permission_denied')
+    return res.status(403).json({
+      error: 'No tienes este permiso o ya venció. Pídeselo al administrador.',
+      code: 'STAFF_PERMISSION_REQUIRED',
+      required: perms,
+    })
+  }
 
 // Campos que el equipo nunca debe recibir, estén donde estén en la respuesta.
 const HIDDEN_KEYS = new Set([
-  'costPrice', 'unitCost', 'providerFee', 'taxWithheld', 'netReceived', 'profit',
-  'paymentProofUrl', 'paymentProofPublicId', 'providerPaymentId', 'providerResponse',
-  'password', 'electronicDocuments',
+  'costPrice',
+  'unitCost',
+  'providerFee',
+  'taxWithheld',
+  'netReceived',
+  'profit',
+  'paymentProofUrl',
+  'paymentProofPublicId',
+  'providerPaymentId',
+  'providerResponse',
+  'password',
+  'electronicDocuments',
 ])
 
 export const stripInternal = (value) => {

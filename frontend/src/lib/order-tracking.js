@@ -4,11 +4,11 @@
 import { escapeHtml } from './sanitize.js'
 
 export const TRACKING_STEPS = [
-  { key: 'placed',    label: 'Pedido recibido' },
-  { key: 'paid',      label: 'Pago confirmado' },
+  { key: 'placed', label: 'Pedido recibido' },
+  { key: 'paid', label: 'Pago confirmado' },
   { key: 'preparing', label: 'Preparando' },
-  { key: 'shipped',   label: 'En camino' },
-  { key: 'out',       label: 'En reparto' },
+  { key: 'shipped', label: 'En camino' },
+  { key: 'out', label: 'En reparto' },
   { key: 'delivered', label: 'Entregado' },
 ]
 
@@ -16,17 +16,34 @@ export const TRACKING_STEPS = [
 export const currentStep = (order) => {
   const ship = order?.tracking?.status
   switch (order?.status) {
-    case 'PENDING':    return 0
-    case 'CONFIRMED':  return 1
-    case 'PROCESSING': return 2
-    case 'SHIPPED':    return ship === 'OUT_FOR_DELIVERY' ? 4 : 3
-    case 'DELIVERED':  return 5
-    default:           return -1
+    case 'PENDING':
+      return 0
+    case 'CONFIRMED':
+      return 1
+    case 'PROCESSING':
+      return 2
+    case 'SHIPPED':
+      return ship === 'OUT_FOR_DELIVERY' ? 4 : 3
+    case 'DELIVERED':
+      return 5
+    default:
+      return -1
   }
 }
 
-const dateFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })
-const dayFmt = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
+const dateFmt = new Intl.DateTimeFormat('es-CO', {
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'America/Bogota',
+})
+const dayFmt = new Intl.DateTimeFormat('es-CO', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'America/Bogota',
+})
 
 const fmt = (d, f = dateFmt) => {
   const date = d ? new Date(d) : null
@@ -59,40 +76,57 @@ export const renderTracking = (order) => {
 
   let eta = ''
   if (step === 5 && t?.deliveredAt) eta = `Entregado el ${escapeHtml(fmt(t.deliveredAt, dayFmt))}`
-  else if (step >= 3 && t?.estimatedDeliveryAt) eta = `Llega aproximadamente el ${escapeHtml(fmt(t.estimatedDeliveryAt, dayFmt))}`
+  else if (step >= 3 && t?.estimatedDeliveryAt)
+    eta = `Llega aproximadamente el ${escapeHtml(fmt(t.estimatedDeliveryAt, dayFmt))}`
 
-  const exception = t?.status === 'EXCEPTION' || t?.status === 'RETURNED'
-    ? `<p class="trk-alert" role="status">${escapeHtml(t.statusLabel || 'Novedad en el envío')}. Si necesitas ayuda, escríbenos y lo resolvemos.</p>`
-    : ''
+  const exception =
+    t?.status === 'EXCEPTION' || t?.status === 'RETURNED'
+      ? `<p class="trk-alert" role="status">${escapeHtml(t.statusLabel || 'Novedad en el envío')}. Si necesitas ayuda, escríbenos y lo resolvemos.</p>`
+      : ''
 
-  const guide = t && (t.carrierName || t.trackingNumber) ? `
+  const guide =
+    t && (t.carrierName || t.trackingNumber)
+      ? `
     <div class="trk-guide">
       <div class="trk-guide-info">
         ${t.carrierName ? `<span class="trk-guide-label">Transportadora</span><strong>${escapeHtml(t.carrierName)}</strong>` : ''}
-        ${t.trackingNumber ? `
+        ${
+          t.trackingNumber
+            ? `
           <span class="trk-guide-label">Número de guía</span>
           <span class="trk-guide-number">
             <strong>${escapeHtml(t.trackingNumber)}</strong>
             <button type="button" class="trk-copy" data-copy="${escapeHtml(t.trackingNumber)}">Copiar</button>
-          </span>` : ''}
+          </span>`
+            : ''
+        }
       </div>
-      ${t.trackingUrl && !isUnsafeUrl(t.trackingUrl)
-        ? `<a class="btn btn-primary trk-link" href="${escapeHtml(t.trackingUrl)}" target="_blank" rel="noopener noreferrer">Rastrear en ${escapeHtml(t.carrierName || 'la transportadora')} ↗</a>`
-        : ''}
-    </div>` : ''
+      ${
+        t.trackingUrl && !isUnsafeUrl(t.trackingUrl)
+          ? `<a class="btn btn-primary trk-link" href="${escapeHtml(t.trackingUrl)}" target="_blank" rel="noopener noreferrer">Rastrear en ${escapeHtml(t.carrierName || 'la transportadora')} ↗</a>`
+          : ''
+      }
+    </div>`
+      : ''
 
-  const events = (t?.events || []).length ? `
+  const events = (t?.events || []).length
+    ? `
     <h3 class="trk-events-title">Novedades del envío</h3>
     <ol class="trk-events">
-      ${t.events.map((e, i) => `
+      ${t.events
+        .map(
+          (e, i) => `
         <li class="trk-event${i === 0 ? ' is-latest' : ''}">
           <span class="trk-event-dot" aria-hidden="true"></span>
           <div>
             <p class="trk-event-desc">${escapeHtml(e.description)}</p>
             <p class="trk-event-meta">${escapeHtml(fmt(e.occurredAt))}${e.location ? ` · ${escapeHtml(e.location)}` : ''}</p>
           </div>
-        </li>`).join('')}
-    </ol>` : ''
+        </li>`,
+        )
+        .join('')}
+    </ol>`
+    : ''
 
   return `
     <div class="trk-head">
@@ -121,7 +155,9 @@ export const mountTracking = (el, order) => {
       } catch {
         btn.textContent = 'No se pudo copiar'
       }
-      setTimeout(() => { btn.textContent = 'Copiar' }, 2000)
+      setTimeout(() => {
+        btn.textContent = 'Copiar'
+      }, 2000)
     })
   })
 }

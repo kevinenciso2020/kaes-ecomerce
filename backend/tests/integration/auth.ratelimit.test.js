@@ -4,30 +4,17 @@ import request from 'supertest'
 const originalNodeEnv = process.env.NODE_ENV
 process.env.NODE_ENV = 'production'
 
-const { authLoginLimiter, authRegisterLimiter, authRefreshLimiter } = await import(
-  '../../src/middleware/rateLimit.middleware.js'
-)
+const { authLoginLimiter, authRegisterLimiter, authRefreshLimiter } =
+  await import('../../src/middleware/rateLimit.middleware.js')
 
 const express = (await import('express')).default
 const cookieParser = (await import('cookie-parser')).default
 const testApp = express()
 testApp.use(express.json())
 testApp.use(cookieParser())
-testApp.post(
-  '/login',
-  authLoginLimiter,
-  (_req, res) => res.status(401).json({ error: 'bad creds' })
-)
-testApp.post(
-  '/register',
-  authRegisterLimiter,
-  (_req, res) => res.status(201).json({ ok: true })
-)
-testApp.post(
-  '/refresh',
-  authRefreshLimiter,
-  (_req, res) => res.status(200).json({ ok: true })
-)
+testApp.post('/login', authLoginLimiter, (_req, res) => res.status(401).json({ error: 'bad creds' }))
+testApp.post('/register', authRegisterLimiter, (_req, res) => res.status(201).json({ ok: true }))
+testApp.post('/refresh', authRefreshLimiter, (_req, res) => res.status(200).json({ ok: true }))
 
 beforeEach(() => {
   process.env.NODE_ENV = 'production'
@@ -96,25 +83,19 @@ describe('Rate limit on /auth/login (5 / 15min)', () => {
 describe('Rate limit on /auth/register (5 / hour)', () => {
   it('allows up to 5 registrations, then returns 429 on the 6th', async () => {
     for (let i = 1; i <= 5; i += 1) {
-      const res = await request(testApp)
-        .post('/register')
-        .set('X-Forwarded-For', '10.0.0.10')
-        .send({
-          name: 'Flood',
-          email: 'flood@test.com',
-          password: 'password123',
-        })
-      expect(res.status).toBe(201)
-    }
-
-    const blocked = await request(testApp)
-      .post('/register')
-      .set('X-Forwarded-For', '10.0.0.10')
-      .send({
+      const res = await request(testApp).post('/register').set('X-Forwarded-For', '10.0.0.10').send({
         name: 'Flood',
         email: 'flood@test.com',
         password: 'password123',
       })
+      expect(res.status).toBe(201)
+    }
+
+    const blocked = await request(testApp).post('/register').set('X-Forwarded-For', '10.0.0.10').send({
+      name: 'Flood',
+      email: 'flood@test.com',
+      password: 'password123',
+    })
     expect(blocked.status).toBe(429)
     expect(blocked.body).toEqual({
       error: 'Demasiados registros desde esta IP, intenta más tarde',
@@ -133,14 +114,11 @@ describe('Rate limit on /auth/register (5 / hour)', () => {
         })
     }
 
-    const otherEmail = await request(testApp)
-      .post('/register')
-      .set('X-Forwarded-For', '10.0.0.11')
-      .send({
-        name: 'B',
-        email: 'different@test.com',
-        password: 'password123',
-      })
+    const otherEmail = await request(testApp).post('/register').set('X-Forwarded-For', '10.0.0.11').send({
+      name: 'B',
+      email: 'different@test.com',
+      password: 'password123',
+    })
     expect(otherEmail.status).toBe(201)
   })
 })
@@ -167,10 +145,7 @@ describe('Rate limit on /auth/refresh (30 / 15min)', () => {
 
   it('keys the bucket by IP+token — different tokens from the same IP are independent', async () => {
     for (let i = 1; i <= 30; i += 1) {
-      await request(testApp)
-        .post('/refresh')
-        .set('X-Forwarded-For', '10.0.0.21')
-        .set('Cookie', 'refreshToken=token-x')
+      await request(testApp).post('/refresh').set('X-Forwarded-For', '10.0.0.21').set('Cookie', 'refreshToken=token-x')
     }
 
     const differentToken = await request(testApp)

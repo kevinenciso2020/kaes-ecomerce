@@ -4,14 +4,15 @@ import ShopLayout from '../layouts/ShopLayout.astro'
 
 <ShopLayout title="Mi perfil">
   <div class="perfil-page container" id="perfil-content" hidden>
-
     <h1 class="page-title">Mi cuenta</h1>
 
     <div class="perfil-grid">
       <div class="perfil-card">
         <h2 class="card-title">Información personal</h2>
         <div id="user-info" class="user-info"></div>
-        <button type="button" class="btn btn-outline" id="logout-btn">Cerrar sesión</button>
+        <button type="button" class="btn btn-outline" id="logout-btn">
+          Cerrar sesión
+        </button>
       </div>
 
       <div class="perfil-card perfil-security">
@@ -21,16 +22,39 @@ import ShopLayout from '../layouts/ShopLayout.astro'
           <summary>Cambiar correo</summary>
           <form id="email-form" novalidate>
             <div class="form-group">
-              <label class="form-label" for="new-email">Nuevo correo</label>
-              <input class="form-input" id="new-email" name="newEmail" type="email" autocomplete="email" required maxlength="255" />
+              <label class="form-label" for="new-email">
+                Nuevo correo
+              </label>
+              <input
+                class="form-input"
+                id="new-email"
+                name="newEmail"
+                type="email"
+                autocomplete="email"
+                required
+                maxlength="255"
+              />
             </div>
             <div class="form-group">
-              <label class="form-label" for="email-password">Tu contraseña actual</label>
-              <input class="form-input" id="email-password" name="password" type="password" autocomplete="current-password" required />
+              <label class="form-label" for="email-password">
+                Tu contraseña actual
+              </label>
+              <input
+                class="form-input"
+                id="email-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
             </div>
-            <p class="form-hint">Te enviaremos un enlace al correo nuevo. Hasta que lo abras, sigues entrando con el actual.</p>
+            <p class="form-hint">
+              Te enviaremos un enlace al correo nuevo. Hasta que lo abras, sigues entrando con el actual.
+            </p>
             <p class="form-msg" id="email-msg" role="status" hidden></p>
-            <button type="submit" class="btn btn-primary">Enviar enlace</button>
+            <button type="submit" class="btn btn-primary">
+              Enviar enlace
+            </button>
           </form>
         </details>
 
@@ -38,20 +62,46 @@ import ShopLayout from '../layouts/ShopLayout.astro'
           <summary>Cambiar contraseña</summary>
           <form id="password-form" novalidate>
             <div class="form-group">
-              <label class="form-label" for="current-password">Contraseña actual</label>
-              <input class="form-input" id="current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+              <label class="form-label" for="current-password">
+                Contraseña actual
+              </label>
+              <input
+                class="form-input"
+                id="current-password"
+                name="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
             </div>
             <div class="form-group">
-              <label class="form-label" for="new-password">Nueva contraseña</label>
-              <input class="form-input" id="new-password" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72" />
+              <label class="form-label" for="new-password">
+                Nueva contraseña
+              </label>
+              <input
+                class="form-input"
+                id="new-password"
+                name="newPassword"
+                type="password"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                maxlength="72"
+              />
             </div>
             <div class="form-group">
-              <label class="form-label" for="confirm-password">Repite la nueva contraseña</label>
+              <label class="form-label" for="confirm-password">
+                Repite la nueva contraseña
+              </label>
               <input class="form-input" id="confirm-password" type="password" autocomplete="new-password" required />
             </div>
-            <p class="form-hint">Mínimo 8 caracteres, con al menos una letra y un número. Se cerrarán tus sesiones abiertas.</p>
+            <p class="form-hint">
+              Mínimo 8 caracteres, con al menos una letra y un número. Se cerrarán tus sesiones abiertas.
+            </p>
             <p class="form-msg" id="password-msg" role="status" hidden></p>
-            <button type="submit" class="btn btn-primary">Cambiar contraseña</button>
+            <button type="submit" class="btn btn-primary">
+              Cambiar contraseña
+            </button>
           </form>
         </details>
       </div>
@@ -63,12 +113,13 @@ import ShopLayout from '../layouts/ShopLayout.astro'
         </div>
       </div>
     </div>
-
   </div>
 
   <div id="perfil-empty" hidden class="perfil-empty">
     <p>Debes iniciar sesión para ver tu perfil</p>
-    <a href="/auth/login" class="btn btn-primary">Iniciar sesión</a>
+    <a href="/auth/login" class="btn btn-primary">
+      Iniciar sesión
+    </a>
   </div>
 </ShopLayout>
 
@@ -95,29 +146,39 @@ import ShopLayout from '../layouts/ShopLayout.astro'
       infoEl.innerHTML = `
         <div class="info-row"><span class="info-label">Nombre</span><span>${escapeHtml(user.name)}</span></div>
         <div class="info-row"><span class="info-label">Email</span><span>${escapeHtml(user.email)}</span></div>
-        <div class="info-row"><span class="info-label">Rol</span><span>${({ SUPER_ADMIN: 'Super administrador', ADMIN: 'Administrador', SUPERVISOR: 'Supervisor', COLLABORATOR: 'Colaborador' })[user.role] || 'Cliente'}</span></div>
+        <div class="info-row"><span class="info-label">Rol</span><span>${{ SUPER_ADMIN: 'Super administrador', ADMIN: 'Administrador', SUPERVISOR: 'Supervisor', COLLABORATOR: 'Colaborador' }[user.role] || 'Cliente'}</span></div>
       `
     }
 
-    api.orders.list().then((orders) => {
-      const ordersEl = document.getElementById('orders-list')
-      if (!ordersEl) return
-      if (!orders.length) {
-        ordersEl.innerHTML = '<p class="empty-text">No tienes órdenes aún</p>'
-        return
-      }
-      ordersEl.innerHTML = orders.slice(0, 5).map(order => `
+    api.orders
+      .list()
+      .then((orders) => {
+        const ordersEl = document.getElementById('orders-list')
+        if (!ordersEl) return
+        if (!orders.length) {
+          ordersEl.innerHTML = '<p class="empty-text">No tienes órdenes aún</p>'
+          return
+        }
+        ordersEl.innerHTML =
+          orders
+            .slice(0, 5)
+            .map(
+              (order) => `
         <a href="/perfil/ordenes/${order.id}" class="order-row">
           <span class="order-id">#${order.id.slice(-6).toUpperCase()}</span>
           <span class="order-date">${new Date(order.createdAt).toLocaleDateString('es-CO')}</span>
           <span class="badge badge-gray">${escapeHtml(statusLabel(order.status))}</span>
           <span class="order-total">$${Number(order.total).toLocaleString('es-CO')}</span>
         </a>
-      `).join('') + (orders.length > 5 ? '<a href="/perfil/ordenes" class="see-all">Ver todos mis pedidos →</a>' : '')
-    }).catch(() => {
-      const ordersEl = document.getElementById('orders-list')
-      if (ordersEl) ordersEl.innerHTML = '<p class="empty-text">Error cargando órdenes</p>'
-    })
+      `,
+            )
+            .join('') +
+          (orders.length > 5 ? '<a href="/perfil/ordenes" class="see-all">Ver todos mis pedidos →</a>' : '')
+      })
+      .catch(() => {
+        const ordersEl = document.getElementById('orders-list')
+        if (ordersEl) ordersEl.innerHTML = '<p class="empty-text">Error cargando órdenes</p>'
+      })
 
     const showMsg = (id, text, ok) => {
       const el = document.getElementById(id)
@@ -131,7 +192,11 @@ import ShopLayout from '../layouts/ShopLayout.astro'
     const withBusy = async (form, fn) => {
       const btn = form.querySelector('button[type="submit"]')
       if (btn) btn.disabled = true
-      try { await fn() } finally { if (btn) btn.disabled = false }
+      try {
+        await fn()
+      } finally {
+        if (btn) btn.disabled = false
+      }
     }
 
     const emailForm = document.getElementById('email-form')
@@ -148,7 +213,13 @@ import ShopLayout from '../layouts/ShopLayout.astro'
           showMsg('email-msg', res.message, true)
           emailForm.reset()
         } catch (err) {
-          showMsg('email-msg', err?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : (err?.message || 'No se pudo enviar el enlace'), false)
+          showMsg(
+            'email-msg',
+            err?.status === 429
+              ? 'Demasiados intentos. Espera unos minutos.'
+              : err?.message || 'No se pudo enviar el enlace',
+            false,
+          )
         }
       })
     })
@@ -171,9 +242,17 @@ import ShopLayout from '../layouts/ShopLayout.astro'
           const res = await api.auth.changePassword(data)
           showMsg('password-msg', res.message, true)
           await clearAuth().catch(() => {})
-          setTimeout(() => { window.location.href = '/auth/login?redirect=/perfil' }, 1500)
+          setTimeout(() => {
+            window.location.href = '/auth/login?redirect=/perfil'
+          }, 1500)
         } catch (err) {
-          showMsg('password-msg', err?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : (err?.message || 'No se pudo cambiar la contraseña'), false)
+          showMsg(
+            'password-msg',
+            err?.status === 429
+              ? 'Demasiados intentos. Espera unos minutos.'
+              : err?.message || 'No se pudo cambiar la contraseña',
+            false,
+          )
         }
       })
     })
@@ -190,135 +269,180 @@ import ShopLayout from '../layouts/ShopLayout.astro'
 
 <style>
   .perfil-page {
-    padding-top:    calc(var(--header-height) + 1.5rem);
+    padding-top: calc(var(--header-height) + 1.5rem);
     padding-bottom: 3rem;
   }
 
   .page-title {
-    font-family:   var(--font-serif);
-    font-size:     1.6rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 1.5rem;
     padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--color-gray-200);
   }
 
   .perfil-grid {
-    display:               grid;
+    display: grid;
     grid-template-columns: 1fr;
-    gap:                   1.25rem;
-    align-items:           start;
+    gap: 1.25rem;
+    align-items: start;
   }
 
   .perfil-card {
-    background:     var(--color-white);
-    border:         1px solid var(--color-gray-200);
-    border-radius:  var(--radius-lg);
-    padding:        1.25rem;
-    display:        flex;
+    background: var(--color-white);
+    border: 1px solid var(--color-gray-200);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    display: flex;
     flex-direction: column;
-    gap:            0.85rem;
+    gap: 0.85rem;
   }
 
   .card-title {
-    font-size:      0.7rem;
-    font-weight:    600;
+    font-size: 0.7rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color:          var(--color-gray-500);
-    margin-bottom:  0.5rem;
+    color: var(--color-gray-500);
+    margin-bottom: 0.5rem;
   }
 
   .info-row {
-    display:         flex;
+    display: flex;
     justify-content: space-between;
-    align-items:     center;
-    padding:         0.5rem 0;
-    border-bottom:   1px solid var(--color-gray-100);
-    font-size:       0.875rem;
-    gap:             0.5rem;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-gray-100);
+    font-size: 0.875rem;
+    gap: 0.5rem;
   }
 
-  .info-label { color: var(--color-gray-500); font-weight: 500; }
+  .info-label {
+    color: var(--color-gray-500);
+    font-weight: 500;
+  }
 
-  .loading-text, .empty-text {
+  .loading-text,
+  .empty-text {
     font-size: 0.875rem;
-    color:     var(--color-gray-500);
-    padding:   1rem 0;
+    color: var(--color-gray-500);
+    padding: 1rem 0;
   }
 
   .order-row {
-    display:         flex;
+    display: flex;
     justify-content: space-between;
-    align-items:     center;
-    padding:         0.75rem 0;
-    border-bottom:   1px solid var(--color-gray-100);
-    font-size:       0.875rem;
-    gap:             0.5rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-gray-100);
+    font-size: 0.875rem;
+    gap: 0.5rem;
     text-decoration: none;
-    color:           inherit;
-    transition:      background-color 0.2s;
-    flex-wrap:       wrap;
+    color: inherit;
+    transition: background-color 0.2s;
+    flex-wrap: wrap;
   }
 
-  .order-row:hover { background-color: var(--color-gray-50); }
+  .order-row:hover {
+    background-color: var(--color-gray-50);
+  }
 
-  .order-id    { font-weight: 600; color: var(--color-black); font-size: 0.8rem; }
-  .order-date  { color: var(--color-gray-500); font-size: 0.8rem; }
-  .order-total { font-weight: 600; color: var(--color-black); }
+  .order-id {
+    font-weight: 600;
+    color: var(--color-black);
+    font-size: 0.8rem;
+  }
+  .order-date {
+    color: var(--color-gray-500);
+    font-size: 0.8rem;
+  }
+  .order-total {
+    font-weight: 600;
+    color: var(--color-black);
+  }
 
-  .perfil-security { grid-column: 1 / -1; }
+  .perfil-security {
+    grid-column: 1 / -1;
+  }
 
   .account-form {
     border-top: 1px solid var(--color-gray-100);
-    padding:    0.75rem 0;
+    padding: 0.75rem 0;
   }
 
   .account-form summary {
-    cursor:      pointer;
+    cursor: pointer;
     font-weight: 600;
-    font-size:   0.9rem;
-    color:       var(--color-black);
+    font-size: 0.9rem;
+    color: var(--color-black);
   }
 
   .account-form form {
-    display:        flex;
+    display: flex;
     flex-direction: column;
-    gap:            0.85rem;
-    margin-top:     1rem;
-    max-width:      420px;
+    gap: 0.85rem;
+    margin-top: 1rem;
+    max-width: 420px;
   }
 
-  .form-hint { font-size: 0.8rem; color: var(--color-gray-500); margin: 0; }
-  .form-msg  { font-size: 0.85rem; margin: 0; }
-  .form-msg.is-ok    { color: #166534; }
-  .form-msg.is-error { color: #b91c1c; }
+  .form-hint {
+    font-size: 0.8rem;
+    color: var(--color-gray-500);
+    margin: 0;
+  }
+  .form-msg {
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .form-msg.is-ok {
+    color: #166534;
+  }
+  .form-msg.is-error {
+    color: #b91c1c;
+  }
 
   .perfil-empty {
-    min-height:      70vh;
-    display:         flex;
-    flex-direction:  column;
-    align-items:     center;
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap:             1rem;
-    color:           var(--color-gray-500);
-    text-align:      center;
-    padding:         1rem;
+    gap: 1rem;
+    color: var(--color-gray-500);
+    text-align: center;
+    padding: 1rem;
   }
 
   @media (min-width: 768px) {
-    .perfil-page { padding-top: calc(var(--header-height) + 2rem); padding-bottom: 4rem; }
-    .perfil-grid { grid-template-columns: 280px 1fr; gap: 2rem; }
-    .perfil-card { padding: 1.5rem; gap: 1rem; }
-    .page-title  { font-size: 2rem; margin-bottom: 2rem; }
+    .perfil-page {
+      padding-top: calc(var(--header-height) + 2rem);
+      padding-bottom: 4rem;
+    }
+    .perfil-grid {
+      grid-template-columns: 280px 1fr;
+      gap: 2rem;
+    }
+    .perfil-card {
+      padding: 1.5rem;
+      gap: 1rem;
+    }
+    .page-title {
+      font-size: 2rem;
+      margin-bottom: 2rem;
+    }
   }
 
   @media (min-width: 1024px) {
-    .perfil-grid { grid-template-columns: 300px 1fr; }
+    .perfil-grid {
+      grid-template-columns: 300px 1fr;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .order-row { transition: none; }
+    .order-row {
+      transition: none;
+    }
   }
 </style>

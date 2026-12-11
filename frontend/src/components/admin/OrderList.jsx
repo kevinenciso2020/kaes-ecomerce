@@ -6,23 +6,23 @@ import { EINVOICE_STATUS } from './EinvoicePanel.jsx'
 import OrderDetailModal from './OrderDetailModal.jsx'
 
 const STATUS_LABELS = {
-  PENDING:    { label: 'Pendiente',   cls: 'pending'    },
-  CONFIRMED:  { label: 'Confirmado',  cls: 'confirmed'  },
-  PROCESSING: { label: 'Procesando',  cls: 'processing' },
-  SHIPPED:    { label: 'Enviado',     cls: 'shipped'    },
-  DELIVERED:  { label: 'Entregado',   cls: 'delivered'  },
-  CANCELLED:  { label: 'Cancelado',   cls: 'cancelled'  },
-  REFUNDED:   { label: 'Reembolsado', cls: 'refunded'   },
+  PENDING: { label: 'Pendiente', cls: 'pending' },
+  CONFIRMED: { label: 'Confirmado', cls: 'confirmed' },
+  PROCESSING: { label: 'Procesando', cls: 'processing' },
+  SHIPPED: { label: 'Enviado', cls: 'shipped' },
+  DELIVERED: { label: 'Entregado', cls: 'delivered' },
+  CANCELLED: { label: 'Cancelado', cls: 'cancelled' },
+  REFUNDED: { label: 'Reembolsado', cls: 'refunded' },
 }
 
 export default function OrderList() {
-  const [orders, setOrders]       = useState([])
-  const [loading, setLoading]     = useState(true)
-  const [error, setError]         = useState(null)
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [accessDenied, setAccessDenied] = useState(false)
-  const [page, setPage]           = useState(1)
+  const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [filters, setFilters]     = useState({
+  const [filters, setFilters] = useState({
     status: '',
     search: '',
     dateFrom: '',
@@ -38,41 +38,50 @@ export default function OrderList() {
   }
   const [reviewCount, setReviewCount] = useState(0)
   const [activeOrder, setActiveOrder] = useState(null)
-  const [showDetail, setShowDetail]   = useState(false)
+  const [showDetail, setShowDetail] = useState(false)
 
-  const loadOrders = useCallback(async (params = {}) => {
-    try {
-      const q = new URLSearchParams()
-      q.set('page', params.page || page)
-      q.set('limit', 20)
-      if (filters.status)   q.set('status', filters.status)
-      if (filters.search)   q.set('search', filters.search)
-      if (filters.dateFrom) q.set('dateFrom', new Date(filters.dateFrom).toISOString())
-      if (filters.dateTo)   q.set('dateTo',   new Date(filters.dateTo).toISOString())
-      if (filters.needsReview) q.set('needsReview', 'true')
-      const [result, review] = await Promise.all([
-        api.admin.orders(Object.fromEntries(q)),
-        api.admin.orders({ needsReview: 'true', limit: 1 }),
-      ])
-      setReviewCount(review.total || 0)
-      setOrders(result.orders || [])
-      setPage(result.page || 1)
-      setTotalPages(result.totalPages || 1)
-    } catch (err) {
-      setError(err.message || 'Error al cargar órdenes')
-    }
-  }, [page, filters])
+  const loadOrders = useCallback(
+    async (params = {}) => {
+      try {
+        const q = new URLSearchParams()
+        q.set('page', params.page || page)
+        q.set('limit', 20)
+        if (filters.status) q.set('status', filters.status)
+        if (filters.search) q.set('search', filters.search)
+        if (filters.dateFrom) q.set('dateFrom', new Date(filters.dateFrom).toISOString())
+        if (filters.dateTo) q.set('dateTo', new Date(filters.dateTo).toISOString())
+        if (filters.needsReview) q.set('needsReview', 'true')
+        const [result, review] = await Promise.all([
+          api.admin.orders(Object.fromEntries(q)),
+          api.admin.orders({ needsReview: 'true', limit: 1 }),
+        ])
+        setReviewCount(review.total || 0)
+        setOrders(result.orders || [])
+        setPage(result.page || 1)
+        setTotalPages(result.totalPages || 1)
+      } catch (err) {
+        setError(err.message || 'Error al cargar órdenes')
+      }
+    },
+    [page, filters],
+  )
 
   useEffect(() => {
     let mounted = true
     ;(async () => {
       const user = await bootstrapAuth()
       if (!mounted) return
-      if (!user || !isAdminRole(user.role)) { setAccessDenied(true); setLoading(false); return }
+      if (!user || !isAdminRole(user.role)) {
+        setAccessDenied(true)
+        setLoading(false)
+        return
+      }
       await loadOrders()
       if (mounted) setLoading(false)
     })()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -116,7 +125,10 @@ export default function OrderList() {
       DUPLICATE: 'Esta revisión ya se había registrado',
       OUT_OF_STOCK: 'Pago aprobado pero sin stock: la orden quedó en revisión',
     }
-    showToast({ type: outcome === 'OUT_OF_STOCK' ? 'error' : 'success', message: messages[outcome] || `Resultado: ${outcome}` })
+    showToast({
+      type: outcome === 'OUT_OF_STOCK' ? 'error' : 'success',
+      message: messages[outcome] || `Resultado: ${outcome}`,
+    })
     await loadOrders()
   }
 
@@ -124,7 +136,9 @@ export default function OrderList() {
     return (
       <div className="no-access">
         <p>No tienes permisos para ver esta página</p>
-        <a href="/" className="btn btn-primary">Volver al inicio</a>
+        <a href="/" className="btn btn-primary">
+          Volver al inicio
+        </a>
       </div>
     )
   }
@@ -139,7 +153,11 @@ export default function OrderList() {
       </div>
 
       {reviewCount > 0 && (
-        <button type="button" className="review-banner" onClick={() => setFilters((f) => ({ ...f, needsReview: f.needsReview ? '' : 'true' }))}>
+        <button
+          type="button"
+          className="review-banner"
+          onClick={() => setFilters((f) => ({ ...f, needsReview: f.needsReview ? '' : 'true' }))}
+        >
           ⚠️ {reviewCount} orden(es) requieren revisión (pago sin stock, monto distinto, pago duplicado…).
           {filters.needsReview ? ' Ver todas' : ' Ver solo esas'}
         </button>
@@ -160,7 +178,9 @@ export default function OrderList() {
         >
           <option value="">Todos los estados</option>
           {Object.entries(STATUS_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+            <option key={k} value={k}>
+              {v.label}
+            </option>
           ))}
         </select>
         <input
@@ -206,79 +226,129 @@ export default function OrderList() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={8} className="loading">Cargando…</td></tr>
+              <tr>
+                <td colSpan={8} className="loading">
+                  Cargando…
+                </td>
+              </tr>
             ) : orders.length === 0 ? (
-              <tr><td colSpan={8} className="empty">No hay órdenes con esos filtros</td></tr>
-            ) : orders.map((o) => {
-              const s = STATUS_LABELS[o.status] || { label: o.status, cls: '' }
-              return (
-                <tr key={o.id}>
-                  <td>
-                    <strong>#{o.id.slice(-6).toUpperCase()}</strong>
-                    {o.needsReview && <span className="review-tag" title={o.reviewNote || ''}>Revisar</span>}
-                  </td>
-                  <td>
-                    <div className="customer-info">
-                      <span className="customer-name">{escapeHtml(o.user?.name || '—')}</span>
-                      <span className="customer-email">{escapeHtml(o.user?.email || '')}</span>
-                    </div>
-                  </td>
-                  <td>{o.items?.length || (o._count?.items ?? '—')}</td>
-                  <td><strong>${Number(o.total).toLocaleString('es-CO')}</strong></td>
-                  <td>
-                    {o.payment ? (
-                      <span className={`status-badge small ${
-                        o.payment.status === 'COMPLETED' ? 'completed' :
-                        o.payment.status === 'FAILED'    ? 'cancelled' :
-                        'pending'
-                      }`}>{{ COMPLETED: 'Pagado', FAILED: 'Fallido', PENDING: 'Pendiente', REFUNDED: 'Reembolsado' }[o.payment.status] || o.payment.status}</span>
-                    ) : <span className="muted">—</span>}
-                  </td>
-                  <td>
-                    <span className={`status-badge ${s.cls}`}>{s.label}</span>
-                    {(() => {
-                      const inv = o.electronicDocuments?.find((d) => d.type === 'INVOICE')
-                      if (!inv) return null
-                      const e = EINVOICE_STATUS[inv.status] ?? { label: inv.status, cls: '' }
-                      return <span className={`status-badge small einvoice-tag ${e.cls}`} title={`Factura electrónica ${inv.fullNumber || ''}: ${e.label}`}>FE {inv.status === 'ACCEPTED' ? '✓' : e.label}</span>
-                    })()}
-                  </td>
-                  <td className="muted">{new Date(o.createdAt).toLocaleDateString('es-CO')}</td>
-                  <td>
-                    <div className="action-buttons">
-                      <button className="btn-icon" title="Ver detalle" onClick={() => viewOrder(o)}>👁️</button>
-
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
+              <tr>
+                <td colSpan={8} className="empty">
+                  No hay órdenes con esos filtros
+                </td>
+              </tr>
+            ) : (
+              orders.map((o) => {
+                const s = STATUS_LABELS[o.status] || { label: o.status, cls: '' }
+                return (
+                  <tr key={o.id}>
+                    <td>
+                      <strong>#{o.id.slice(-6).toUpperCase()}</strong>
+                      {o.needsReview && (
+                        <span className="review-tag" title={o.reviewNote || ''}>
+                          Revisar
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="customer-info">
+                        <span className="customer-name">{escapeHtml(o.user?.name || '—')}</span>
+                        <span className="customer-email">{escapeHtml(o.user?.email || '')}</span>
+                      </div>
+                    </td>
+                    <td>{o.items?.length || (o._count?.items ?? '—')}</td>
+                    <td>
+                      <strong>${Number(o.total).toLocaleString('es-CO')}</strong>
+                    </td>
+                    <td>
+                      {o.payment ? (
+                        <span
+                          className={`status-badge small ${
+                            o.payment.status === 'COMPLETED'
+                              ? 'completed'
+                              : o.payment.status === 'FAILED'
+                                ? 'cancelled'
+                                : 'pending'
+                          }`}
+                        >
+                          {{ COMPLETED: 'Pagado', FAILED: 'Fallido', PENDING: 'Pendiente', REFUNDED: 'Reembolsado' }[
+                            o.payment.status
+                          ] || o.payment.status}
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className={`status-badge ${s.cls}`}>{s.label}</span>
+                      {(() => {
+                        const inv = o.electronicDocuments?.find((d) => d.type === 'INVOICE')
+                        if (!inv) return null
+                        const e = EINVOICE_STATUS[inv.status] ?? { label: inv.status, cls: '' }
+                        return (
+                          <span
+                            className={`status-badge small einvoice-tag ${e.cls}`}
+                            title={`Factura electrónica ${inv.fullNumber || ''}: ${e.label}`}
+                          >
+                            FE {inv.status === 'ACCEPTED' ? '✓' : e.label}
+                          </span>
+                        )
+                      })()}
+                    </td>
+                    <td className="muted">{new Date(o.createdAt).toLocaleDateString('es-CO')}</td>
+                    <td>
+                      <div className="action-buttons">
+                        <button className="btn-icon" title="Ver detalle" onClick={() => viewOrder(o)}>
+                          👁️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
           </tbody>
         </table>
       </div>
 
       {totalPages > 1 && (
         <div className="pagination">
-          <button className="page-btn" disabled={page <= 1} onClick={() => loadOrders({ page: page - 1 })}>← Anterior</button>
-          <span className="page-info">Página {page} de {totalPages}</span>
-          <button className="page-btn" disabled={page >= totalPages} onClick={() => loadOrders({ page: page + 1 })}>Siguiente →</button>
+          <button className="page-btn" disabled={page <= 1} onClick={() => loadOrders({ page: page - 1 })}>
+            ← Anterior
+          </button>
+          <span className="page-info">
+            Página {page} de {totalPages}
+          </span>
+          <button className="page-btn" disabled={page >= totalPages} onClick={() => loadOrders({ page: page + 1 })}>
+            Siguiente →
+          </button>
         </div>
       )}
 
       {showDetail && (
         <OrderDetailModal
           order={activeOrder}
-          onClose={() => { setShowDetail(false); setActiveOrder(null) }}
+          onClose={() => {
+            setShowDetail(false)
+            setActiveOrder(null)
+          }}
           onStatusChange={handleStatusChange}
           onResolveReview={handleResolveReview}
           onReviewTransfer={handleReviewTransfer}
-          onOrderUpdated={(updated) => { setActiveOrder(updated); loadOrders() }}
+          onOrderUpdated={(updated) => {
+            setActiveOrder(updated)
+            loadOrders()
+          }}
           showToast={showToast}
         />
       )}
 
       <div className="ol-toasts" aria-live="polite">
-        {toasts.map((t) => <div key={t.id} className={`ol-toast ${t.type}`}>{t.message}</div>)}
+        {toasts.map((t) => (
+          <div key={t.id} className={`ol-toast ${t.type}`}>
+            {t.message}
+          </div>
+        ))}
       </div>
 
       <style>{`

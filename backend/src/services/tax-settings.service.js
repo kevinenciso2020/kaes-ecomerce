@@ -62,7 +62,10 @@ export const setRate = async (rate, userId) => {
     const clash = await tx.$queryRaw`
       SELECT 1 FROM "products" WHERE "taxRate" = ${rate}::numeric AND "taxRate" <> ${oldRate}::numeric LIMIT 1`
     if (clash.length > 0) {
-      throw httpError(409, 'No se puede usar esa tasa como IVA general: hay productos con una tasa propia de ese valor (por ejemplo, exentos). Cámbiales la tasa primero.')
+      throw httpError(
+        409,
+        'No se puede usar esa tasa como IVA general: hay productos con una tasa propia de ese valor (por ejemplo, exentos). Cámbiales la tasa primero.',
+      )
     }
 
     const bp = Math.round(rate * 100)

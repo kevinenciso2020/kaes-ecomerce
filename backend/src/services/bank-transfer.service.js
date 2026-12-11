@@ -84,8 +84,9 @@ export const uploadProof = async (order, file) => {
   })
 
   log.info({ orderId: order.id, publicId: uploaded.public_id }, 'transfer.proof_uploaded')
-  sendTransferProofAlert({ orderId: order.id, total: order.total, reference: transferReference(order.id) })
-    .catch((err) => log.error({ err, orderId: order.id }, 'transfer.proof_alert_failed'))
+  sendTransferProofAlert({ orderId: order.id, total: order.total, reference: transferReference(order.id) }).catch(
+    (err) => log.error({ err, orderId: order.id }, 'transfer.proof_alert_failed'),
+  )
 
   return getTransferInfo({ ...order, paymentProofAt: now, payment: { provider: 'BANK_TRANSFER', status: 'PENDING' } })
 }
@@ -104,7 +105,11 @@ export const reviewTransfer = async (orderId, { approve, note, changedById } = {
     throw httpError(409, 'Esta orden no tiene un comprobante de transferencia para revisar', 'NO_TRANSFER_PROOF')
   }
   if (!approve && (order.stockDeducted || order.payment?.status === 'COMPLETED')) {
-    throw httpError(409, 'El pago ya fue aprobado. Para revertirlo cancela o reembolsa la orden.', 'TRANSFER_ALREADY_APPROVED')
+    throw httpError(
+      409,
+      'El pago ya fue aprobado. Para revertirlo cancela o reembolsa la orden.',
+      'TRANSFER_ALREADY_APPROVED',
+    )
   }
 
   const providerPaymentId = proofPaymentId(order.paymentProofPublicId)
@@ -139,8 +144,9 @@ export const reviewTransfer = async (orderId, { approve, note, changedById } = {
         note: `Comprobante de transferencia rechazado${note ? `: ${note}` : ''}`,
       },
     })
-    sendTransferRejected({ orderId, note })
-      .catch((err) => log.error({ err, orderId }, 'transfer.rejected_email_failed'))
+    sendTransferRejected({ orderId, note }).catch((err) =>
+      log.error({ err, orderId }, 'transfer.rejected_email_failed'),
+    )
   }
 
   log.info({ orderId, approve: Boolean(approve), outcome: result.outcome, changedById }, 'transfer.reviewed')

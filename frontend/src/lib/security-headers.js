@@ -43,4 +43,7 @@ export const withHeaders = (response, headers) => {
 }
 
 export const applySecurityHeaders = (response, pathname) =>
-  withHeaders(response, isAdminPath(pathname) || isTeamPath(pathname) ? { ...SECURITY_HEADERS, ...ADMIN_HEADERS } : SECURITY_HEADERS)
+  withHeaders(
+    response,
+    isAdminPath(pathname) || isTeamPath(pathname) ? { ...SECURITY_HEADERS, ...ADMIN_HEADERS } : SECURITY_HEADERS,
+  )

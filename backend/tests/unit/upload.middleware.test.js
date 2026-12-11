@@ -20,7 +20,9 @@ app.post('/proof', proofUpload.single('proof'), async (req, res, next) => {
     const size = req.file?.size ?? 0
     await cleanupTempFiles(req.file ? [req.file] : [])
     res.json({ ok: true, size })
-  } catch (err) { next(err) }
+  } catch (err) {
+    next(err)
+  }
 })
 app.use(errorHandler)
 
@@ -32,17 +34,22 @@ describe('proofUpload con multer real', () => {
   })
 
   it('rechaza un tipo no permitido (400)', async () => {
-    const res = await request(app).post('/proof').attach('proof', Buffer.from('hola'), { filename: 'a.txt', contentType: 'text/plain' })
+    const res = await request(app)
+      .post('/proof')
+      .attach('proof', Buffer.from('hola'), { filename: 'a.txt', contentType: 'text/plain' })
     expect(res.status).toBe(400)
   })
 
   it('rechaza un "PNG" cuyo contenido no es imagen (400)', async () => {
-    const res = await request(app).post('/proof').attach('proof', Buffer.from('<script>x</script>'), { filename: 'x.png', contentType: 'image/png' })
+    const res = await request(app)
+      .post('/proof')
+      .attach('proof', Buffer.from('<script>x</script>'), { filename: 'x.png', contentType: 'image/png' })
     expect(res.status).toBe(400)
   })
 
   it('rechaza más de un archivo', async () => {
-    const res = await request(app).post('/proof')
+    const res = await request(app)
+      .post('/proof')
       .attach('proof', PNG, { filename: 'a.png', contentType: 'image/png' })
       .attach('proof', PNG, { filename: 'b.png', contentType: 'image/png' })
     expect(res.status).toBeGreaterThanOrEqual(400)
@@ -53,10 +60,14 @@ describe('proofUpload con multer real', () => {
     const res = await request(app)
       .post('/proof')
       .set('Content-Type', 'multipart/form-data; boundary=xyz')
-      .send('--xyz\r\nContent-Disposition: form-data; name="proof"; filename="a.png"\r\nContent-Type: image/png\r\n\r\nsin-cierre')
+      .send(
+        '--xyz\r\nContent-Disposition: form-data; name="proof"; filename="a.png"\r\nContent-Type: image/png\r\n\r\nsin-cierre',
+      )
     expect(res.status).toBeGreaterThanOrEqual(400)
     expect(res.status).toBeLessThan(500)
-    const after = await request(app).post('/proof').attach('proof', PNG, { filename: 'c.png', contentType: 'image/png' })
+    const after = await request(app)
+      .post('/proof')
+      .attach('proof', PNG, { filename: 'c.png', contentType: 'image/png' })
     expect(after.status).toBe(200)
   })
 })

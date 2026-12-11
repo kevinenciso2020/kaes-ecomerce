@@ -3,8 +3,11 @@ import crypto from 'crypto'
 import { prisma } from '../config/prisma.js'
 import { logger } from '../config/logger.js'
 import {
-  STAFF_PERMISSION_INFO, ROLE_STAFF_PERMISSIONS, STAFF_ROLE_LABELS,
-  isStaffRole, isPermissionActive,
+  STAFF_PERMISSION_INFO,
+  ROLE_STAFF_PERMISSIONS,
+  STAFF_ROLE_LABELS,
+  isStaffRole,
+  isPermissionActive,
 } from '../config/staff-permissions.js'
 import { sendStaffInvitation } from './email.service.js'
 
@@ -17,11 +20,22 @@ const INVITATION_TOKEN_BYTES = 32
 const MAX_PERMISSION_DAYS = 3650
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
-const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase()
+const normalizeEmail = (email) =>
+  String(email ?? '')
+    .trim()
+    .toLowerCase()
 
 const STAFF_SELECT = {
-  id: true, name: true, email: true, phone: true, role: true, isActive: true,
-  emailVerified: true, createdAt: true, lastLoginAt: true, invitedById: true,
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  role: true,
+  isActive: true,
+  emailVerified: true,
+  createdAt: true,
+  lastLoginAt: true,
+  invitedById: true,
 }
 
 // ─────────────────────────────────────────
@@ -72,14 +86,16 @@ export const resolveExpiry = ({ unlimited, days, until } = {}, now = new Date())
   if (unlimited) return null
   if (days !== undefined && days !== null) {
     const n = Number(days)
-    if (!Number.isInteger(n) || n < 1 || n > MAX_PERMISSION_DAYS) throw httpError(400, 'La duración debe ser de 1 a 3650 días')
+    if (!Number.isInteger(n) || n < 1 || n > MAX_PERMISSION_DAYS)
+      throw httpError(400, 'La duración debe ser de 1 a 3650 días')
     return new Date(now.getTime() + n * 24 * 60 * 60 * 1000)
   }
   if (until) {
     const d = new Date(until)
     if (Number.isNaN(d.getTime())) throw httpError(400, 'Fecha de vencimiento inválida')
     if (d <= now) throw httpError(400, 'La fecha de vencimiento debe ser futura')
-    if (d.getTime() - now.getTime() > MAX_PERMISSION_DAYS * 24 * 60 * 60 * 1000) throw httpError(400, 'La fecha de vencimiento es demasiado lejana')
+    if (d.getTime() - now.getTime() > MAX_PERMISSION_DAYS * 24 * 60 * 60 * 1000)
+      throw httpError(400, 'La fecha de vencimiento es demasiado lejana')
     return d
   }
   throw httpError(400, 'Indica la duración del permiso (días, fecha o ilimitado)')
@@ -133,7 +149,7 @@ export const recordActivity = async (userId, action, { entityType, entityId, met
 }
 
 export const ACTIVITY_LABELS = {
-  'login': 'Inició sesión',
+  login: 'Inició sesión',
   'order.status_changed': 'Cambió el estado de un pedido',
   'shipment.updated': 'Registró la guía de un pedido',
   'shipment.event_added': 'Agregó una novedad de envío',
@@ -157,9 +173,14 @@ export const getMetrics = async (userId, db = prisma) => {
     db.staffActivity.groupBy({ by: ['action'], where: { userId, createdAt: { gte: since } }, _count: { _all: true } }),
     db.staffActivity.findMany({
       where: { userId, createdAt: { gte: since }, action: 'order.status_changed' },
-      distinct: ['entityId'], select: { entityId: true },
+      distinct: ['entityId'],
+      select: { entityId: true },
     }),
-    db.staffActivity.findFirst({ where: { userId, action: { not: 'login' } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    db.staffActivity.findFirst({
+      where: { userId, action: { not: 'login' } },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    }),
     db.staffActivity.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 30 }),
   ])
   const counts = Object.fromEntries(byAction.map((r) => [r.action, r._count._all]))
@@ -169,15 +190,25 @@ export const getMetrics = async (userId, db = prisma) => {
     ordersHandled: ordersTouched.length,
     orderStatusChanges: counts['order.status_changed'] || 0,
     productsCreated: counts['product.created'] || 0,
-    productsUpdated: (counts['product.updated'] || 0) + (counts['product.images_changed'] || 0) + (counts['product.variants_updated'] || 0),
+    productsUpdated:
+      (counts['product.updated'] || 0) +
+      (counts['product.images_changed'] || 0) +
+      (counts['product.variants_updated'] || 0),
     stockUpdates: counts['stock.updated'] || 0,
     couponsCreated: counts['coupon.created'] || 0,
     messagesRead: counts['message.read'] || 0,
-    totalActions: Object.entries(counts).filter(([k]) => k !== 'login').reduce((s, [, n]) => s + n, 0),
+    totalActions: Object.entries(counts)
+      .filter(([k]) => k !== 'login')
+      .reduce((s, [, n]) => s + n, 0),
     lastActivityAt: lastActivity?.createdAt ?? null,
     recentActivity: recent.map((a) => ({
-      id: a.id, action: a.action, label: ACTIVITY_LABELS[a.action] || a.action,
-      entityType: a.entityType, entityId: a.entityId, meta: a.meta, createdAt: a.createdAt,
+      id: a.id,
+      action: a.action,
+      label: ACTIVITY_LABELS[a.action] || a.action,
+      entityType: a.entityType,
+      entityId: a.entityId,
+      meta: a.meta,
+      createdAt: a.createdAt,
     })),
   }
 }
@@ -250,21 +281,36 @@ export const inviteStaff = async ({ name, email, phone, role, permissions = [] }
   const { user, token } = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
-        name: String(name).trim(), email: normalized, phone: phone ? String(phone).trim() : null,
-        role, password: randomPassword, emailVerified: false, isActive: true, invitedById: actor.id,
+        name: String(name).trim(),
+        email: normalized,
+        phone: phone ? String(phone).trim() : null,
+        role,
+        password: randomPassword,
+        emailVerified: false,
+        isActive: true,
+        invitedById: actor.id,
       },
       select: STAFF_SELECT,
     })
     if (grants.length) {
       await tx.staffPermission.createMany({
-        data: grants.map((g) => ({ userId: user.id, permission: g.permission, expiresAt: g.expiresAt, grantedById: actor.id, grantedAt: now })),
+        data: grants.map((g) => ({
+          userId: user.id,
+          permission: g.permission,
+          expiresAt: g.expiresAt,
+          grantedById: actor.id,
+          grantedAt: now,
+        })),
       })
     }
     const token = await createInvitationToken(user.id, tx)
     return { user, token }
   })
 
-  const emailSent = await sendStaffInvitation({ name: user.name, email: user.email, roleLabel: STAFF_ROLE_LABELS[role] }, token)
+  const emailSent = await sendStaffInvitation(
+    { name: user.name, email: user.email, roleLabel: STAFF_ROLE_LABELS[role] },
+    token,
+  )
   log.info({ userId: user.id, role, actorId: actor.id, emailSent }, 'staff.invited')
   return { ...(await getStaffMember(user.id)), emailSent }
 }
@@ -273,7 +319,10 @@ export const resendInvitation = async (id) => {
   const user = await getStaffUser(id)
   if (user.emailVerified) throw httpError(409, 'Esta persona ya activó su cuenta')
   const token = await createInvitationToken(user.id)
-  const emailSent = await sendStaffInvitation({ name: user.name, email: user.email, roleLabel: STAFF_ROLE_LABELS[user.role] }, token)
+  const emailSent = await sendStaffInvitation(
+    { name: user.name, email: user.email, roleLabel: STAFF_ROLE_LABELS[user.role] },
+    token,
+  )
   log.info({ userId: user.id, emailSent }, 'staff.invitation_resent')
   return { emailSent }
 }
@@ -299,15 +348,20 @@ export const acceptInvitation = async ({ token, password }) => {
     where: { tokenHash: hashToken(String(token)) },
     include: { user: { select: { id: true, role: true, emailVerified: true, isActive: true } } },
   })
-  const invalid = () => httpError(400, 'El enlace de invitación no es válido o ya fue usado. Pide uno nuevo.', 'INVITATION_INVALID')
+  const invalid = () =>
+    httpError(400, 'El enlace de invitación no es válido o ya fue usado. Pide uno nuevo.', 'INVITATION_INVALID')
   if (!record || record.usedAt || !isStaffRole(record.user.role) || record.user.emailVerified) throw invalid()
-  if (record.expiresAt < new Date()) throw httpError(400, 'El enlace de invitación venció. Pide uno nuevo.', 'INVITATION_EXPIRED')
+  if (record.expiresAt < new Date())
+    throw httpError(400, 'El enlace de invitación venció. Pide uno nuevo.', 'INVITATION_EXPIRED')
   if (!record.user.isActive) throw httpError(403, 'Esta cuenta está desactivada')
 
   const hash = await bcrypt.hash(String(password), 12)
   const now = new Date()
   await prisma.$transaction([
-    prisma.user.update({ where: { id: record.user.id }, data: { password: hash, emailVerified: true, emailVerifiedAt: now } }),
+    prisma.user.update({
+      where: { id: record.user.id },
+      data: { password: hash, emailVerified: true, emailVerifiedAt: now },
+    }),
     prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: now } }),
   ])
   await recordActivity(record.user.id, 'invitation.accepted')
@@ -361,10 +415,10 @@ export const listTeamForSupervisor = async () => {
   const since = new Date(Date.now() - METRIC_WINDOW_DAYS * 24 * 60 * 60 * 1000)
   const counts = users.length
     ? await prisma.staffActivity.groupBy({
-      by: ['userId'],
-      where: { userId: { in: users.map((u) => u.id) }, createdAt: { gte: since }, action: { not: 'login' } },
-      _count: { _all: true },
-    })
+        by: ['userId'],
+        where: { userId: { in: users.map((u) => u.id) }, createdAt: { gte: since }, action: { not: 'login' } },
+        _count: { _all: true },
+      })
     : []
   const byUser = new Map(counts.map((c) => [c.userId, c._count._all]))
   return users.map((u) => ({ ...u, invitationPending: !u.emailVerified, actions30d: byUser.get(u.id) || 0 }))
@@ -372,7 +426,8 @@ export const listTeamForSupervisor = async () => {
 
 export const getCollaboratorActivity = async (id) => {
   const user = await prisma.user.findUnique({
-    where: { id }, select: { id: true, name: true, role: true, isActive: true, lastLoginAt: true },
+    where: { id },
+    select: { id: true, name: true, role: true, isActive: true, lastLoginAt: true },
   })
   if (!user || user.role !== 'COLLABORATOR') throw httpError(404, 'Colaborador no encontrado')
   return { ...user, metrics: await getMetrics(id) }

@@ -1,12 +1,22 @@
 import crypto from 'node:crypto'
 import { prisma } from '../config/prisma.js'
 import { logger } from '../config/logger.js'
-import { enviaConfig, isEnviaConfigured, enviaTrack, enviaAvailableCarriers, verifyEnviaWebhook } from '../config/envia.js'
+import {
+  enviaConfig,
+  isEnviaConfigured,
+  enviaTrack,
+  enviaAvailableCarriers,
+  verifyEnviaWebhook,
+} from '../config/envia.js'
 import { updateOrderStatus, getOrderById as getAdminOrder } from './admin-orders.service.js'
 import { withGuestCustomer } from './guest.service.js'
 import {
-  SHIPMENT_STATUS_LABELS, mapEnviaStatus, guessStatusFromText, parseCarrierDate,
-  buildTrackingUrl, normalizeTrackingTemplate,
+  SHIPMENT_STATUS_LABELS,
+  mapEnviaStatus,
+  guessStatusFromText,
+  parseCarrierDate,
+  buildTrackingUrl,
+  normalizeTrackingTemplate,
 } from './shipping-status.js'
 
 const log = logger.child({ component: 'shipping' })
@@ -41,7 +51,9 @@ export const updateCarrier = async (code, patch, db = prisma) => {
   }
   if (patch.trackingUrl !== undefined) data.trackingUrl = normalizeTrackingTemplate(patch.trackingUrl)
   if (patch.enviaCode !== undefined) {
-    const v = String(patch.enviaCode ?? '').trim().toLowerCase()
+    const v = String(patch.enviaCode ?? '')
+      .trim()
+      .toLowerCase()
     data.enviaCode = v ? v.slice(0, 40) : null
   }
   if (patch.isActive !== undefined) data.isActive = Boolean(patch.isActive)
@@ -82,11 +94,15 @@ export const getShippingOverview = async () => ({
 export const listEnviaCarriers = async () => {
   if (!isEnviaConfigured()) throw httpError(409, 'Envia.com no está configurado (falta ENVIA_API_KEY)')
   const rows = await enviaAvailableCarriers()
-  return rows.map((c) => ({
-    code: c.name ?? c.carrier ?? c.code ?? null,
-    name: c.description ?? c.carrierDescription ?? c.name ?? null,
-    services: Array.isArray(c.services) ? c.services.map((s) => s.name ?? s.service ?? s.description).filter(Boolean) : [],
-  })).filter((c) => c.code)
+  return rows
+    .map((c) => ({
+      code: c.name ?? c.carrier ?? c.code ?? null,
+      name: c.description ?? c.carrierDescription ?? c.name ?? null,
+      services: Array.isArray(c.services)
+        ? c.services.map((s) => s.name ?? s.service ?? s.description).filter(Boolean)
+        : [],
+    }))
+    .filter((c) => c.code)
 }
 
 // ─────────────────────────────────────────
@@ -94,16 +110,29 @@ export const listEnviaCarriers = async () => {
 // ─────────────────────────────────────────
 
 const BOARD_VIEWS = {
-  to_ship:    { status: { in: ['CONFIRMED', 'PROCESSING'] } },
+  to_ship: { status: { in: ['CONFIRMED', 'PROCESSING'] } },
   in_transit: { status: 'SHIPPED' },
-  delivered:  { status: 'DELIVERED' },
+  delivered: { status: 'DELIVERED' },
 }
 
 const BOARD_SELECT = {
-  id: true, status: true, total: true, createdAt: true, paidAt: true, userId: true,
-  guestEmail: true, guestName: true, guestPhone: true, guestShipping: true,
-  carrierCode: true, trackingNumber: true, shipmentProvider: true, shipmentStatus: true,
-  shippedAt: true, deliveredAt: true, estimatedDeliveryAt: true,
+  id: true,
+  status: true,
+  total: true,
+  createdAt: true,
+  paidAt: true,
+  userId: true,
+  guestEmail: true,
+  guestName: true,
+  guestPhone: true,
+  guestShipping: true,
+  carrierCode: true,
+  trackingNumber: true,
+  shipmentProvider: true,
+  shipmentStatus: true,
+  shippedAt: true,
+  deliveredAt: true,
+  estimatedDeliveryAt: true,
   user: { select: { name: true, email: true, phone: true } },
   shippingAddress: true,
   carrier: { select: { code: true, name: true, trackingUrl: true } },
@@ -128,7 +157,10 @@ export const listShipmentBoard = async ({ view = 'to_ship', page = 1, limit = 20
 
   const [orders, total, toShip, inTransit, delivered] = await Promise.all([
     prisma.order.findMany({
-      where, select: BOARD_SELECT, skip, take,
+      where,
+      select: BOARD_SELECT,
+      skip,
+      take,
       // Por despachar: lo más antiguo primero (lleva más tiempo esperando).
       orderBy: view === 'to_ship' ? { createdAt: 'asc' } : { updatedAt: 'desc' },
     }),
@@ -155,14 +187,22 @@ export const listShipmentBoard = async ({ view = 'to_ship', page = 1, limit = 20
 // ─────────────────────────────────────────
 
 const eventKeyFor = (...parts) =>
-  crypto.createHash('sha256').update(parts.map((p) => String(p ?? '')).join('|')).digest('hex').slice(0, 40)
+  crypto
+    .createHash('sha256')
+    .update(parts.map((p) => String(p ?? '')).join('|'))
+    .digest('hex')
+    .slice(0, 40)
 
 /**
  * Guarda novedades del envío (las repetidas por `eventKey` se ignoran), deja en la
  * orden el estado de la más reciente y mueve la orden: SHIPPED cuando el paquete
  * ya salió y DELIVERED cuando la transportadora lo entregó.
  */
-export const recordShipmentEvents = async (orderId, events, { source = 'MANUAL', createdById = null, note: customNote, autoShip = true } = {}) => {
+export const recordShipmentEvents = async (
+  orderId,
+  events,
+  { source = 'MANUAL', createdById = null, note: customNote, autoShip = true } = {},
+) => {
   const rows = events
     .filter((e) => e && e.status && e.description)
     .map((e) => ({
@@ -170,7 +210,7 @@ export const recordShipmentEvents = async (orderId, events, { source = 'MANUAL',
       status: e.status,
       description: String(e.description).slice(0, 500),
       location: e.location ? String(e.location).slice(0, 200) : null,
-      occurredAt: e.occurredAt instanceof Date ? e.occurredAt : (parseCarrierDate(e.occurredAt) || new Date()),
+      occurredAt: e.occurredAt instanceof Date ? e.occurredAt : parseCarrierDate(e.occurredAt) || new Date(),
       source,
       eventKey: e.eventKey || null,
       createdById,
@@ -180,10 +220,12 @@ export const recordShipmentEvents = async (orderId, events, { source = 'MANUAL',
   const { count } = await prisma.shipmentEvent.createMany({ data: rows, skipDuplicates: true })
 
   const latest = await prisma.shipmentEvent.findFirst({
-    where: { orderId }, orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
+    where: { orderId },
+    orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
   })
   const order = await prisma.order.findUnique({
-    where: { id: orderId }, select: { status: true, shippedAt: true, deliveredAt: true },
+    where: { id: orderId },
+    select: { status: true, shippedAt: true, deliveredAt: true },
   })
   if (!order) throw httpError(404, 'Orden no encontrada')
 
@@ -194,12 +236,21 @@ export const recordShipmentEvents = async (orderId, events, { source = 'MANUAL',
 
   let shippedNow = false
   let deliveredNow = false
-  const note = customNote || (source === 'MANUAL' ? 'Novedad del envío' : `Actualizado por ${source === 'ENVIA' ? 'Envia.com' : source}`)
-  if (autoShip && latest && ['CONFIRMED', 'PROCESSING'].includes(order.status) && (MOVING_STATUSES.includes(latest.status) || latest.status === 'DELIVERED')) {
+  const note =
+    customNote ||
+    (source === 'MANUAL' ? 'Novedad del envío' : `Actualizado por ${source === 'ENVIA' ? 'Envia.com' : source}`)
+  if (
+    autoShip &&
+    latest &&
+    ['CONFIRMED', 'PROCESSING'].includes(order.status) &&
+    (MOVING_STATUSES.includes(latest.status) || latest.status === 'DELIVERED')
+  ) {
     shippedNow = (await updateOrderStatus(orderId, 'SHIPPED', { changedById: createdById, note })).changed
   }
   if (latest?.status === 'DELIVERED' && (order.status === 'SHIPPED' || shippedNow)) {
-    deliveredNow = (await updateOrderStatus(orderId, 'DELIVERED', { changedById: createdById, note: `${note}: entregado` })).changed
+    deliveredNow = (
+      await updateOrderStatus(orderId, 'DELIVERED', { changedById: createdById, note: `${note}: entregado` })
+    ).changed
   }
 
   return { inserted: count, shippedNow, deliveredNow }
@@ -229,7 +280,9 @@ export const setShipment = async (orderId, input, { userId = null } = {}) => {
     throw httpError(409, 'Envia.com no está configurado: deja el rastreo en manual o configura ENVIA_API_KEY')
   }
 
-  const trackingNumber = String(input.trackingNumber || '').trim().toUpperCase()
+  const trackingNumber = String(input.trackingNumber || '')
+    .trim()
+    .toUpperCase()
   if (!trackingNumber && carrier.code !== 'mensajero') throw httpError(400, 'Escribe el número de guía')
 
   const changedGuide = trackingNumber !== (order.trackingNumber || '') || carrier.code !== order.carrierCode
@@ -257,17 +310,27 @@ export const setShipment = async (orderId, input, { userId = null } = {}) => {
     // Pedido ya enviado/entregado: es una corrección de la guía y no cambia su estado.
     const alreadyOut = ['SHIPPED', 'DELIVERED'].includes(order.status)
     const guideText = trackingNumber ? ` con la guía ${trackingNumber}` : ''
-    const res = await recordShipmentEvents(orderId, [{
-      status: alreadyOut
-        ? (order.shipmentStatus && order.shipmentStatus !== 'LABEL_CREATED' ? order.shipmentStatus : 'IN_TRANSIT')
-        : (markShipped ? 'PICKED_UP' : 'LABEL_CREATED'),
-      description: alreadyOut
-        ? `Datos del envío actualizados: ${carrier.name}${guideText}`
-        : markShipped
-          ? `Paquete entregado a ${carrier.name}${guideText}`
-          : `Guía ${trackingNumber} creada con ${carrier.name}`,
-      occurredAt: new Date(),
-    }], { source: 'MANUAL', createdById: userId, note, autoShip: markShipped })
+    const res = await recordShipmentEvents(
+      orderId,
+      [
+        {
+          status: alreadyOut
+            ? order.shipmentStatus && order.shipmentStatus !== 'LABEL_CREATED'
+              ? order.shipmentStatus
+              : 'IN_TRANSIT'
+            : markShipped
+              ? 'PICKED_UP'
+              : 'LABEL_CREATED',
+          description: alreadyOut
+            ? `Datos del envío actualizados: ${carrier.name}${guideText}`
+            : markShipped
+              ? `Paquete entregado a ${carrier.name}${guideText}`
+              : `Guía ${trackingNumber} creada con ${carrier.name}`,
+          occurredAt: new Date(),
+        },
+      ],
+      { source: 'MANUAL', createdById: userId, note, autoShip: markShipped },
+    )
     shippedNow = res.shippedNow
   } else if (markShipped) {
     shippedNow = (await updateOrderStatus(orderId, 'SHIPPED', { changedById: userId, note })).changed
@@ -283,12 +346,18 @@ export const addShipmentEvent = async (orderId, input, { userId = null } = {}) =
   if (!SHIPPABLE_STATUSES.includes(order.status)) throw httpError(409, 'Este pedido no está en envío')
 
   const occurredAt = input.occurredAt ? parseCarrierDate(input.occurredAt) : new Date()
-  const result = await recordShipmentEvents(orderId, [{
-    status: input.status,
-    description: String(input.description || SHIPMENT_STATUS_LABELS[input.status] || '').trim(),
-    location: input.location,
-    occurredAt: occurredAt || new Date(),
-  }], { source: 'MANUAL', createdById: userId })
+  const result = await recordShipmentEvents(
+    orderId,
+    [
+      {
+        status: input.status,
+        description: String(input.description || SHIPMENT_STATUS_LABELS[input.status] || '').trim(),
+        location: input.location,
+        occurredAt: occurredAt || new Date(),
+      },
+    ],
+    { source: 'MANUAL', createdById: userId },
+  )
 
   return { order: await getAdminOrder(orderId), ...result }
 }
@@ -334,11 +403,13 @@ export const eventsFromEnviaTracking = (item) => {
 export const syncShipment = async (orderId) => {
   if (!isEnviaConfigured()) throw httpError(409, 'Envia.com no está configurado (falta ENVIA_API_KEY)')
   const order = await prisma.order.findUnique({
-    where: { id: orderId }, select: { id: true, trackingNumber: true, shipmentProvider: true },
+    where: { id: orderId },
+    select: { id: true, trackingNumber: true, shipmentProvider: true },
   })
   if (!order) throw httpError(404, 'Orden no encontrada')
   if (!order.trackingNumber) throw httpError(409, 'El pedido no tiene número de guía')
-  if (order.shipmentProvider !== 'ENVIA') throw httpError(409, 'Este envío se rastrea a mano: cambia el rastreo a Envia.com para consultarlo')
+  if (order.shipmentProvider !== 'ENVIA')
+    throw httpError(409, 'Este envío se rastrea a mano: cambia el rastreo a Envia.com para consultarlo')
 
   const [item] = await enviaTrack([order.trackingNumber])
   const parsed = item ? eventsFromEnviaTracking(item) : { events: [], estimatedDeliveryAt: null }
@@ -397,22 +468,32 @@ export const handleEnviaWebhook = async ({ headers, rawBody }) => {
     throw httpError(400, 'Cuerpo del webhook inválido')
   }
   const data = payload?.data || {}
-  const trackingNumber = String(data.trackingNumber || data.tracking_number || '').trim().toUpperCase()
+  const trackingNumber = String(data.trackingNumber || data.tracking_number || '')
+    .trim()
+    .toUpperCase()
   const status = mapEnviaStatus(data.status)
   if (!trackingNumber || !status) return { ignored: true, reason: 'sin_guia_o_estado' }
 
   const order = await prisma.order.findFirst({
-    where: { trackingNumber }, select: { id: true }, orderBy: { createdAt: 'desc' },
+    where: { trackingNumber },
+    select: { id: true },
+    orderBy: { createdAt: 'desc' },
   })
   if (!order) return { ignored: true, reason: 'guia_desconocida' }
 
-  const result = await recordShipmentEvents(order.id, [{
-    status,
-    description: data.status_description || SHIPMENT_STATUS_LABELS[status],
-    location: data.location || null,
-    occurredAt: parseCarrierDate(payload.created_at) || new Date(),
-    eventKey: `envia:${check.webhookId || eventKeyFor(trackingNumber, data.status, payload.created_at)}`,
-  }], { source: 'ENVIA' })
+  const result = await recordShipmentEvents(
+    order.id,
+    [
+      {
+        status,
+        description: data.status_description || SHIPMENT_STATUS_LABELS[status],
+        location: data.location || null,
+        occurredAt: parseCarrierDate(payload.created_at) || new Date(),
+        eventKey: `envia:${check.webhookId || eventKeyFor(trackingNumber, data.status, payload.created_at)}`,
+      },
+    ],
+    { source: 'ENVIA' },
+  )
 
   return { orderId: order.id, ...result }
 }
@@ -440,16 +521,18 @@ export const withCustomerTracking = (order) => {
   const hasShipment = Boolean(order.carrierCode || order.trackingNumber || shipmentEvents?.length)
   return {
     ...rest,
-    tracking: hasShipment ? {
-      carrierName: carrier?.name ?? null,
-      trackingNumber: order.trackingNumber ?? null,
-      trackingUrl: buildTrackingUrl(carrier?.trackingUrl, order.trackingNumber),
-      status: order.shipmentStatus ?? null,
-      statusLabel: order.shipmentStatus ? SHIPMENT_STATUS_LABELS[order.shipmentStatus] : null,
-      shippedAt: order.shippedAt ?? null,
-      deliveredAt: order.deliveredAt ?? null,
-      estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
-      events: (shipmentEvents || []).map((e) => ({ ...e, statusLabel: SHIPMENT_STATUS_LABELS[e.status] })),
-    } : null,
+    tracking: hasShipment
+      ? {
+          carrierName: carrier?.name ?? null,
+          trackingNumber: order.trackingNumber ?? null,
+          trackingUrl: buildTrackingUrl(carrier?.trackingUrl, order.trackingNumber),
+          status: order.shipmentStatus ?? null,
+          statusLabel: order.shipmentStatus ? SHIPMENT_STATUS_LABELS[order.shipmentStatus] : null,
+          shippedAt: order.shippedAt ?? null,
+          deliveredAt: order.deliveredAt ?? null,
+          estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
+          events: (shipmentEvents || []).map((e) => ({ ...e, statusLabel: SHIPMENT_STATUS_LABELS[e.status] })),
+        }
+      : null,
   }
 }

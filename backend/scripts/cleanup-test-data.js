@@ -35,7 +35,9 @@ const main = async () => {
     where: { email: DEFAULT_ADMIN_EMAIL },
     include: { _count: { select: { orders: true } } },
   })
-  console.log(`\nAdmin por defecto (${DEFAULT_ADMIN_EMAIL}): ${defaultAdmin ? `EXISTE (rol ${defaultAdmin.role}) ⚠️` : 'no existe ✅'}`)
+  console.log(
+    `\nAdmin por defecto (${DEFAULT_ADMIN_EMAIL}): ${defaultAdmin ? `EXISTE (rol ${defaultAdmin.role}) ⚠️` : 'no existe ✅'}`,
+  )
 
   // ── Productos de prueba ───────────────────────────────────
   const testProducts = await prisma.product.findMany({

@@ -7,18 +7,14 @@ import { getSocialLinks, visibleSocials } from '../lib/social.js'
 const socials = visibleSocials(await getSocialLinks())
 ---
 
-<ShopLayout
-  title="Contacto"
-  description="¿Tienes preguntas sobre Kaes Store? Escríbenos y te responderemos."
->
+<ShopLayout title="Contacto" description="¿Tienes preguntas sobre Kaes Store? Escríbenos y te responderemos.">
   <section class="contact-page container">
     <header class="contact-header">
       <p class="contact-eyebrow">Estamos para ayudarte</p>
       <h1 class="contact-title">Contáctanos</h1>
       <p class="contact-sub">
-        ¿Tienes una pregunta sobre un pedido, una prenda o simplemente
-        quieres saludarnos? Escríbenos y te respondemos en menos de
-        48 horas hábiles.
+        ¿Tienes una pregunta sobre un pedido, una prenda o simplemente quieres saludarnos? Escríbenos y te respondemos
+        en menos de 48 horas hábiles.
       </p>
     </header>
 
@@ -55,7 +51,12 @@ const socials = visibleSocials(await getSocialLinks())
             <h3>Síguenos</h3>
             <div class="social-links">
               {socials.map((s) => (
-                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} (se abre en una pestaña nueva)`}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${s.label} (se abre en una pestaña nueva)`}
+                >
                   <img src={`/redes/${s.key}.svg`} alt="" width="20" height="20" loading="lazy" decoding="async" />
                   <span>{s.label}</span>
                 </a>
@@ -68,9 +69,8 @@ const socials = visibleSocials(await getSocialLinks())
       <div class="contact-form-wrap">
         <h2 class="form-title">Envíanos un mensaje</h2>
         <p class="form-sub">
-          Completa el formulario y nos pondremos en contacto contigo en menos
-          de 48 horas hábiles. También puedes escribirnos directamente a
-          <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.
+          Completa el formulario y nos pondremos en contacto contigo en menos de 48 horas hábiles. También puedes
+          escribirnos directamente a<a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>.
         </p>
 
         <div id="form-success" class="alert alert-success" style="display:none">
@@ -83,7 +83,9 @@ const socials = visibleSocials(await getSocialLinks())
 
         <form id="contact-form" class="contact-form" novalidate>
           <div class="form-group">
-            <label class="form-label" for="contact-nombre">Nombre</label>
+            <label class="form-label" for="contact-nombre">
+              Nombre
+            </label>
             <input
               type="text"
               id="contact-nombre"
@@ -97,7 +99,9 @@ const socials = visibleSocials(await getSocialLinks())
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="contact-email">Email</label>
+            <label class="form-label" for="contact-email">
+              Email
+            </label>
             <input
               type="email"
               id="contact-email"
@@ -109,7 +113,9 @@ const socials = visibleSocials(await getSocialLinks())
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="contact-asunto">Asunto <span class="opcional">(opcional)</span></label>
+            <label class="form-label" for="contact-asunto">
+              Asunto <span class="opcional">(opcional)</span>
+            </label>
             <input
               type="text"
               id="contact-asunto"
@@ -121,7 +127,9 @@ const socials = visibleSocials(await getSocialLinks())
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="contact-mensaje">Mensaje</label>
+            <label class="form-label" for="contact-mensaje">
+              Mensaje
+            </label>
             <textarea
               id="contact-mensaje"
               name="message"
@@ -174,8 +182,8 @@ const socials = visibleSocials(await getSocialLinks())
     setLoading(true)
 
     const data = {
-      name:    form.name.value.trim(),
-      email:   form.email.value.trim(),
+      name: form.name.value.trim(),
+      email: form.email.value.trim(),
       subject: form.subject.value.trim() || null,
       message: form.message.value.trim(),
     }

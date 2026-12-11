@@ -37,13 +37,21 @@ vi.mock('../../src/services/payment.service.js', async (importOriginal) => {
 
 vi.mock('mercadopago', () => ({
   MercadoPagoConfig: vi.fn(),
-  Preference: vi.fn().mockImplementation(function () { return { create: mocks.preferenceCreate } }),
-  Payment: vi.fn().mockImplementation(function () { return { get: mocks.paymentGet, search: mocks.paymentSearch } }),
+  Preference: vi.fn().mockImplementation(function () {
+    return { create: mocks.preferenceCreate }
+  }),
+  Payment: vi.fn().mockImplementation(function () {
+    return { get: mocks.paymentGet, search: mocks.paymentSearch }
+  }),
 }))
 
 vi.mock('../../src/config/wompi.js', async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, getTransaction: mocks.getTransaction, default: { ...actual.default, getTransaction: mocks.getTransaction } }
+  return {
+    ...actual,
+    getTransaction: mocks.getTransaction,
+    default: { ...actual.default, getTransaction: mocks.getTransaction },
+  }
 })
 
 vi.mock('../../src/config/addi.js', async (importOriginal) => {
@@ -111,7 +119,9 @@ describe('POST /api/v1/payments/wompi/checkout', () => {
     expect(url.hostname).toBe('checkout.wompi.co')
     expect(url.searchParams.get('amount-in-cents')).toBe('6490000')
     expect(url.searchParams.get('reference')).toMatch(/^KAES-ord1-/)
-    expect(url.searchParams.get('redirect-url')).toBe('http://localhost:4321/checkout/resultado?orderId=ord1&provider=wompi')
+    expect(url.searchParams.get('redirect-url')).toBe(
+      'http://localhost:4321/checkout/resultado?orderId=ord1&provider=wompi',
+    )
     expect(url.searchParams.get('signature:integrity')).toMatch(/^[a-f0-9]{64}$/)
     expect(mocks.prisma.order.update).toHaveBeenCalledWith({
       where: { id: 'ord1' },
@@ -133,7 +143,9 @@ describe('POST /api/v1/payments/wompi/checkout', () => {
   })
 
   it('409 ORDER_IN_REVIEW si ya hay un pago aprobado sin confirmar (evita doble cobro)', async () => {
-    mocks.prisma.order.findUnique.mockResolvedValueOnce(baseOrder({ needsReview: true, payment: { status: 'COMPLETED' } }))
+    mocks.prisma.order.findUnique.mockResolvedValueOnce(
+      baseOrder({ needsReview: true, payment: { status: 'COMPLETED' } }),
+    )
     const res = await post(customerToken(), { orderId: 'ord1' })
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('ORDER_IN_REVIEW')
@@ -183,14 +195,20 @@ describe('POST /api/v1/payments/wompi/webhook', () => {
       signature: { properties: ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'] },
       timestamp: 1790000000,
     }
-    event.signature.checksum = crypto.createHash('sha256')
-      .update(`${tx.id}${tx.status}${tx.amount_in_cents}${event.timestamp}${secret}`).digest('hex').toUpperCase()
+    event.signature.checksum = crypto
+      .createHash('sha256')
+      .update(`${tx.id}${tx.status}${tx.amount_in_cents}${event.timestamp}${secret}`)
+      .digest('hex')
+      .toUpperCase()
     return event
   }
   const tx = { id: 'tx-1', status: 'APPROVED', amount_in_cents: 6490000, reference: 'KAES-ord1-abc', currency: 'COP' }
 
   const send = (event) =>
-    request(app).post('/api/v1/payments/wompi/webhook').set('Content-Type', 'application/json').send(JSON.stringify(event))
+    request(app)
+      .post('/api/v1/payments/wompi/webhook')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify(event))
 
   beforeEach(() => {
     // La API de Wompi es la fuente de verdad: por defecto confirma lo mismo que el evento.
@@ -201,18 +219,29 @@ describe('POST /api/v1/payments/wompi/webhook', () => {
     const res = await send(signedEvent(tx))
     expect(res.status).toBe(200)
     expect(mocks.getTransaction).toHaveBeenCalledWith('tx-1')
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      provider: 'WOMPI', orderId: 'ord1', providerPaymentId: 'tx-1', status: 'APPROVED', amount: 64900, source: 'webhook',
-    }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'WOMPI',
+        orderId: 'ord1',
+        providerPaymentId: 'tx-1',
+        status: 'APPROVED',
+        amount: 64900,
+        source: 'webhook',
+      }),
+    )
   })
 
   it('usa el estado y el monto que da la API de Wompi, no los del evento', async () => {
     mocks.getTransaction.mockResolvedValueOnce({ ...tx, status: 'DECLINED', amount_in_cents: 100 })
     const res = await send(signedEvent(tx))
     expect(res.status).toBe(200)
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      providerPaymentId: 'tx-1', status: 'DECLINED', amount: 1,
-    }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerPaymentId: 'tx-1',
+        status: 'DECLINED',
+        amount: 1,
+      }),
+    )
   })
 
   it('no procesa si la transacción de la API es de otra orden', async () => {
@@ -285,7 +314,11 @@ describe('POST /api/v1/payments/wompi/webhook', () => {
 describe('POST /api/v1/payments/create-preference', () => {
   it('crea una preferencia por el TOTAL de la orden con notification_url en /api/v1', async () => {
     mocks.prisma.order.findUnique.mockResolvedValueOnce(baseOrder())
-    mocks.preferenceCreate.mockResolvedValueOnce({ id: 'pref-1', init_point: 'https://mp/init', sandbox_init_point: 'https://sandbox/init' })
+    mocks.preferenceCreate.mockResolvedValueOnce({
+      id: 'pref-1',
+      init_point: 'https://mp/init',
+      sandbox_init_point: 'https://sandbox/init',
+    })
 
     const res = await request(app)
       .post('/api/v1/payments/create-preference')
@@ -402,12 +435,23 @@ describe('POST /api/v1/payments/start (fallback)', () => {
 // Pagos de invitado (token en x-guest-token, sin cuenta)
 // ─────────────────────────────────────────────────────────────
 describe('Pagos como invitado', () => {
-  const guestOrder = (over = {}) => baseOrder({
-    userId: null, user: null, shippingAddress: null,
-    guestEmail: 'ana@correo.com', guestName: 'Ana', guestPhone: '3001234567',
-    guestShipping: { fullName: 'Ana P', phone: '3001234567', street: 'Calle 1', departamento: 'Antioquia', municipio: 'Medellín' },
-    ...over,
-  })
+  const guestOrder = (over = {}) =>
+    baseOrder({
+      userId: null,
+      user: null,
+      shippingAddress: null,
+      guestEmail: 'ana@correo.com',
+      guestName: 'Ana',
+      guestPhone: '3001234567',
+      guestShipping: {
+        fullName: 'Ana P',
+        phone: '3001234567',
+        street: 'Calle 1',
+        departamento: 'Antioquia',
+        municipio: 'Medellín',
+      },
+      ...over,
+    })
   const startAs = (token, body = { orderId: 'ord1', method: 'wompi' }) =>
     request(app).post('/api/v1/payments/start').set('x-guest-token', token).send(body)
 
@@ -425,13 +469,21 @@ describe('Pagos como invitado', () => {
   })
 
   it('401 sin sesión ni token; un token de invitado no abre órdenes de cuentas', async () => {
-    expect((await request(app).post('/api/v1/payments/start').send({ orderId: 'ord1', method: 'wompi' })).status).toBe(401)
+    expect((await request(app).post('/api/v1/payments/start').send({ orderId: 'ord1', method: 'wompi' })).status).toBe(
+      401,
+    )
     mocks.prisma.order.findUnique.mockResolvedValueOnce(baseOrder())
     expect((await startAs(signGuestToken('ord1'))).status).toBe(404)
   })
 
   it('consulta el estado de su orden con el token', async () => {
-    mocks.prisma.order.findUnique.mockResolvedValueOnce({ id: 'ord1', userId: null, status: 'PENDING', total: '64900', payment: null })
+    mocks.prisma.order.findUnique.mockResolvedValueOnce({
+      id: 'ord1',
+      userId: null,
+      status: 'PENDING',
+      total: '64900',
+      payment: null,
+    })
     const res = await request(app).get('/api/v1/payments/status/ord1').set('x-guest-token', signGuestToken('ord1'))
     expect(res.status).toBe(200)
     expect(res.body.status).toBe('PENDING')
@@ -440,12 +492,21 @@ describe('Pagos como invitado', () => {
 
 describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
   const sign = (dataId, requestId, ts = '1790000000') => {
-    const v1 = crypto.createHmac('sha256', 'mp_secret').update(`id:${dataId};request-id:${requestId};ts:${ts};`).digest('hex')
+    const v1 = crypto
+      .createHmac('sha256', 'mp_secret')
+      .update(`id:${dataId};request-id:${requestId};ts:${ts};`)
+      .digest('hex')
     return `ts=${ts},v1=${v1}`
   }
 
   it('verifica la firma con data.id del query y procesa el pago consultado a la API de MP', async () => {
-    mocks.paymentGet.mockResolvedValueOnce({ id: 555, status: 'approved', transaction_amount: 64900, currency_id: 'COP', external_reference: 'ord1' })
+    mocks.paymentGet.mockResolvedValueOnce({
+      id: 555,
+      status: 'approved',
+      transaction_amount: 64900,
+      currency_id: 'COP',
+      external_reference: 'ord1',
+    })
     const res = await request(app)
       .post('/api/v1/payments/webhook?data.id=555&type=payment')
       .set('x-signature', sign('555', 'req-1'))
@@ -455,10 +516,16 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
 
     expect(res.status).toBe(200)
     expect(mocks.paymentGet).toHaveBeenCalledWith({ id: '555' })
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      provider: 'MERCADOPAGO', orderId: 'ord1', providerPaymentId: '555', status: 'APPROVED', amount: 64900,
-      fees: { providerFee: null, taxWithheld: null, netReceived: null },
-    }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'MERCADOPAGO',
+        orderId: 'ord1',
+        providerPaymentId: '555',
+        status: 'APPROVED',
+        amount: 64900,
+        fees: { providerFee: null, taxWithheld: null, netReceived: null },
+      }),
+    )
   })
 
   it('401 si la firma no coincide', async () => {
@@ -472,7 +539,13 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
   })
 
   it('IPN (?topic=payment&id=…) con x-signature no verificable se acepta y se consulta a la API', async () => {
-    mocks.paymentGet.mockResolvedValueOnce({ id: 555, status: 'approved', transaction_amount: 64900, currency_id: 'COP', external_reference: 'ord1' })
+    mocks.paymentGet.mockResolvedValueOnce({
+      id: 555,
+      status: 'approved',
+      transaction_amount: 64900,
+      currency_id: 'COP',
+      external_reference: 'ord1',
+    })
     const res = await request(app)
       .post('/api/v1/payments/webhook?topic=payment&id=555')
       .set('x-signature', sign('otra-cosa', 'req-1'))
@@ -480,7 +553,9 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
       .send({})
     expect(res.status).toBe(200)
     expect(mocks.paymentGet).toHaveBeenCalledWith({ id: '555' })
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({ providerPaymentId: '555', status: 'APPROVED' }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ providerPaymentId: '555', status: 'APPROVED' }),
+    )
   })
 
   it('IPN de merchant_order con x-signature responde 200 sin consultar pagos', async () => {
@@ -494,9 +569,7 @@ describe('POST /api/v1/payments/webhook (MercadoPago)', () => {
   })
 
   it('ignora (200) notificaciones que no son de pagos', async () => {
-    const res = await request(app)
-      .post('/api/v1/payments/webhook?topic=merchant_order&id=1')
-      .send({})
+    const res = await request(app).post('/api/v1/payments/webhook?topic=merchant_order&id=1').send({})
     expect(res.status).toBe(200)
     expect(mocks.paymentGet).not.toHaveBeenCalled()
   })
@@ -514,8 +587,21 @@ describe('POST /api/v1/payments/verify/:orderId', () => {
   it('consulta la transacción en Wompi y la procesa como un webhook', async () => {
     mocks.prisma.order.findUnique
       .mockResolvedValueOnce({ id: 'ord1', userId: 'u1', mpPreferenceId: 'KAES-ord1-abc', paymentProvider: 'WOMPI' })
-      .mockResolvedValueOnce({ id: 'ord1', status: 'CONFIRMED', paidAt: new Date(), total: '64900', needsReview: false, payment: { status: 'COMPLETED', provider: 'WOMPI' } })
-    mocks.getTransaction.mockResolvedValueOnce({ id: 'tx-9', status: 'APPROVED', amount_in_cents: 6490000, reference: 'KAES-ord1-abc', currency: 'COP' })
+      .mockResolvedValueOnce({
+        id: 'ord1',
+        status: 'CONFIRMED',
+        paidAt: new Date(),
+        total: '64900',
+        needsReview: false,
+        payment: { status: 'COMPLETED', provider: 'WOMPI' },
+      })
+    mocks.getTransaction.mockResolvedValueOnce({
+      id: 'tx-9',
+      status: 'APPROVED',
+      amount_in_cents: 6490000,
+      reference: 'KAES-ord1-abc',
+      currency: 'COP',
+    })
 
     const res = await request(app)
       .post('/api/v1/payments/verify/ord1')
@@ -524,14 +610,21 @@ describe('POST /api/v1/payments/verify/:orderId', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.status).toBe('CONFIRMED')
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({ providerPaymentId: 'tx-9', source: 'verify' }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ providerPaymentId: 'tx-9', source: 'verify' }),
+    )
   })
 
   it('ignora transacciones cuya referencia es de otra orden', async () => {
     mocks.prisma.order.findUnique
       .mockResolvedValueOnce({ id: 'ord1', userId: 'u1', mpPreferenceId: null, paymentProvider: 'WOMPI' })
       .mockResolvedValueOnce({ id: 'ord1', status: 'PENDING' })
-    mocks.getTransaction.mockResolvedValueOnce({ id: 'tx-x', status: 'APPROVED', amount_in_cents: 100, reference: 'KAES-otra-abc' })
+    mocks.getTransaction.mockResolvedValueOnce({
+      id: 'tx-x',
+      status: 'APPROVED',
+      amount_in_cents: 100,
+      reference: 'KAES-otra-abc',
+    })
 
     const res = await request(app)
       .post('/api/v1/payments/verify/ord1')
@@ -561,14 +654,23 @@ describe('POST /api/v1/payments/verify/:orderId', () => {
 
   it('404 para órdenes ajenas', async () => {
     mocks.prisma.order.findUnique.mockResolvedValueOnce({ id: 'ord1', userId: 'u1' })
-    const res = await request(app).post('/api/v1/payments/verify/ord1').set('Authorization', `Bearer ${otherToken()}`).send({})
+    const res = await request(app)
+      .post('/api/v1/payments/verify/ord1')
+      .set('Authorization', `Bearer ${otherToken()}`)
+      .send({})
     expect(res.status).toBe(404)
   })
 })
 
 describe('GET /api/v1/payments/status/:orderId', () => {
   it('SUPER_ADMIN también puede consultar cualquier orden', async () => {
-    mocks.prisma.order.findUnique.mockResolvedValueOnce({ id: 'ord1', userId: 'u1', status: 'PENDING', total: '1', needsReview: false })
+    mocks.prisma.order.findUnique.mockResolvedValueOnce({
+      id: 'ord1',
+      userId: 'u1',
+      status: 'PENDING',
+      total: '1',
+      needsReview: false,
+    })
     const res = await request(app)
       .get('/api/v1/payments/status/ord1')
       .set('Authorization', `Bearer ${tokenFor({ id: 'sa', role: 'SUPER_ADMIN' })}`)
@@ -588,7 +690,14 @@ const setAddiEnv = () => {
   process.env.ADDI_CALLBACK_PASSWORD = 'clave-larga-de-prueba-addi-2026'
 }
 const clearAddiEnv = () => {
-  for (const k of ['ADDI_CLIENT_ID', 'ADDI_CLIENT_SECRET', 'ADDI_ALLY_SLUG', 'ADDI_CALLBACK_USER', 'ADDI_CALLBACK_PASSWORD']) delete process.env[k]
+  for (const k of [
+    'ADDI_CLIENT_ID',
+    'ADDI_CLIENT_SECRET',
+    'ADDI_ALLY_SLUG',
+    'ADDI_CALLBACK_USER',
+    'ADDI_CALLBACK_PASSWORD',
+  ])
+    delete process.env[k]
 }
 const basicAuth = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`
 
@@ -638,7 +747,13 @@ describe('POST /api/v1/payments/addi/checkout', () => {
 describe('POST /api/v1/payments/addi/callback', () => {
   beforeEach(setAddiEnv)
 
-  const payload = { orderId: 'ord1', applicationId: 'app-9', approvedAmount: 64900, currency: 'COP', status: 'APPROVED' }
+  const payload = {
+    orderId: 'ord1',
+    applicationId: 'app-9',
+    approvedAmount: 64900,
+    currency: 'COP',
+    status: 'APPROVED',
+  }
 
   it('procesa el resultado (sin Origin: exento de CSRF) y responde con el mismo cuerpo', async () => {
     const res = await request(app)
@@ -648,9 +763,16 @@ describe('POST /api/v1/payments/addi/callback', () => {
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual(payload)
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      provider: 'ADDI', orderId: 'ord1', providerPaymentId: 'app-9', status: 'APPROVED', amount: 64900, source: 'webhook',
-    }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'ADDI',
+        orderId: 'ord1',
+        providerPaymentId: 'app-9',
+        status: 'APPROVED',
+        amount: 64900,
+        source: 'webhook',
+      }),
+    )
   })
 
   it('401 con credenciales inválidas', async () => {
@@ -730,7 +852,13 @@ const setTransferEnv = () => {
   process.env.BANK_TRANSFER_BREB_KEY = '@kaes'
 }
 const clearTransferEnv = () => {
-  for (const k of ['BANK_TRANSFER_ENABLED', 'BANK_TRANSFER_HOLDER_NAME', 'BANK_TRANSFER_NEQUI', 'BANK_TRANSFER_BREB_KEY']) delete process.env[k]
+  for (const k of [
+    'BANK_TRANSFER_ENABLED',
+    'BANK_TRANSFER_HOLDER_NAME',
+    'BANK_TRANSFER_NEQUI',
+    'BANK_TRANSFER_BREB_KEY',
+  ])
+    delete process.env[k]
 }
 
 describe('Transferencia manual', () => {
@@ -745,11 +873,16 @@ describe('Transferencia manual', () => {
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
-      orderId: 'ord1', total: 64900, reference: 'KAES-ORD1',
+      orderId: 'ord1',
+      total: 64900,
+      reference: 'KAES-ORD1',
       holder: { name: 'KAES SAS' },
     })
     expect(res.body.accounts.map((a) => a.type)).toEqual(['NEQUI', 'BREB'])
-    expect(mocks.prisma.order.update).toHaveBeenCalledWith({ where: { id: 'ord1' }, data: { paymentProvider: 'BANK_TRANSFER' } })
+    expect(mocks.prisma.order.update).toHaveBeenCalledWith({
+      where: { id: 'ord1' },
+      data: { paymentProvider: 'BANK_TRANSFER' },
+    })
   })
 
   it('503 si la transferencia está apagada', async () => {
@@ -781,10 +914,14 @@ describe('Transferencia manual', () => {
   })
 
   it('GET /transfer/:id muestra el estado al dueño', async () => {
-    mocks.prisma.order.findUnique.mockResolvedValueOnce(baseOrder({
-      paymentProvider: 'BANK_TRANSFER', paymentProofAt: new Date('2026-11-03T10:00:00Z'),
-      payment: { provider: 'BANK_TRANSFER', status: 'PENDING' }, needsReview: false,
-    }))
+    mocks.prisma.order.findUnique.mockResolvedValueOnce(
+      baseOrder({
+        paymentProvider: 'BANK_TRANSFER',
+        paymentProofAt: new Date('2026-11-03T10:00:00Z'),
+        payment: { provider: 'BANK_TRANSFER', status: 'PENDING' },
+        needsReview: false,
+      }),
+    )
     const res = await request(app)
       .get('/api/v1/payments/transfer/ord1')
       .set('Authorization', `Bearer ${customerToken()}`)

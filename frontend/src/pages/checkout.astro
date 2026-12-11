@@ -7,37 +7,69 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
 
 <ShopLayout title="Checkout">
   <div class="checkout-page container">
-
     <h1 class="page-title">Finalizar compra</h1>
 
     <div id="checkout-empty" hidden class="checkout-empty">
       <p>No tienes productos en el carrito</p>
-      <a href="/productos" class="btn btn-primary">Ver productos</a>
+      <a href="/productos" class="btn btn-primary">
+        Ver productos
+      </a>
     </div>
 
     <div id="checkout-content" hidden class="checkout-layout">
-
       <div class="checkout-form">
-
         <div id="guest-banner" class="guest-banner" hidden>
-          <p><strong>Estás comprando como invitado.</strong> No necesitas crear una cuenta: te enviaremos el seguimiento de tu pedido al correo.</p>
-          <a id="guest-login-link" href="/auth/login?redirect=/checkout" class="guest-login-link">¿Ya tienes cuenta? Inicia sesión</a>
+          <p>
+            <strong>Estás comprando como invitado.</strong> No necesitas crear una cuenta: te enviaremos el seguimiento
+            de tu pedido al correo.
+          </p>
+          <a id="guest-login-link" href="/auth/login?redirect=/checkout" class="guest-login-link">
+            ¿Ya tienes cuenta? Inicia sesión
+          </a>
         </div>
 
         <fieldset class="form-section">
           <legend class="section-title">Información de contacto</legend>
           <div class="form-group" id="guest-email-group" hidden>
-            <label class="form-label" for="guest-email">Correo electrónico</label>
-            <input type="email" id="guest-email" class="form-input" placeholder="tucorreo@ejemplo.com" autocomplete="email" maxlength="254" />
+            <label class="form-label" for="guest-email">
+              Correo electrónico
+            </label>
+            <input
+              type="email"
+              id="guest-email"
+              class="form-input"
+              placeholder="tucorreo@ejemplo.com"
+              autocomplete="email"
+              maxlength="254"
+            />
           </div>
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="full-name">Nombre completo</label>
-              <input type="text" id="full-name" class="form-input" placeholder="Tu nombre" autocomplete="name" required />
+              <label class="form-label" for="full-name">
+                Nombre completo
+              </label>
+              <input
+                type="text"
+                id="full-name"
+                class="form-input"
+                placeholder="Tu nombre"
+                autocomplete="name"
+                required
+              />
             </div>
             <div class="form-group">
-              <label class="form-label" for="phone">Teléfono</label>
-              <input type="tel" id="phone" class="form-input" placeholder="300 000 0000" autocomplete="tel" inputmode="numeric" required />
+              <label class="form-label" for="phone">
+                Teléfono
+              </label>
+              <input
+                type="tel"
+                id="phone"
+                class="form-input"
+                placeholder="300 000 0000"
+                autocomplete="tel"
+                inputmode="numeric"
+                required
+              />
             </div>
           </div>
         </fieldset>
@@ -45,13 +77,31 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
         <fieldset class="form-section">
           <legend class="section-title">Dirección de envío</legend>
           <div class="form-group">
-            <label class="form-label" for="street">Dirección</label>
-            <input type="text" id="street" class="form-input" placeholder="Calle, número, apto" autocomplete="street-address" required />
+            <label class="form-label" for="street">
+              Dirección
+            </label>
+            <input
+              type="text"
+              id="street"
+              class="form-input"
+              placeholder="Calle, número, apto"
+              autocomplete="street-address"
+              required
+            />
           </div>
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="zipCode">Código postal</label>
-              <input type="text" id="zipCode" class="form-input" placeholder="050010" inputmode="numeric" autocomplete="postal-code" />
+              <label class="form-label" for="zipCode">
+                Código postal
+              </label>
+              <input
+                type="text"
+                id="zipCode"
+                class="form-input"
+                placeholder="050010"
+                inputmode="numeric"
+                autocomplete="postal-code"
+              />
             </div>
           </div>
           <UbicacionSelect client:load id="ubicacion" required={true} />
@@ -63,24 +113,49 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           <legend class="section-title">Factura electrónica</legend>
           <label class="consent-row">
             <input type="checkbox" id="wants-invoice" aria-controls="invoice-fields" />
-            <span>¿Necesitas la factura a tu nombre o a nombre de tu empresa? Si no la marcas, se emite a <strong>consumidor final</strong>.</span>
+            <span>
+              ¿Necesitas la factura a tu nombre o a nombre de tu empresa? Si no la marcas, se emite a{' '}
+              <strong>consumidor final</strong>.
+            </span>
           </label>
           <div id="invoice-fields" hidden>
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label" for="buyer-doc-type">Tipo de documento</label>
+                <label class="form-label" for="buyer-doc-type">
+                  Tipo de documento
+                </label>
                 <select id="buyer-doc-type" class="form-input">
-                  {BUYER_DOC_TYPES.map((t) => <option value={t.value}>{t.label}</option>)}
+                  {BUYER_DOC_TYPES.map((t) => (
+                    <option value={t.value}>{t.label}</option>
+                  ))}
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label" for="buyer-doc-number">Número <span id="buyer-dv" class="buyer-dv" hidden></span></label>
-                <input type="text" id="buyer-doc-number" class="form-input" placeholder="Sin puntos (el DV se calcula solo)" inputmode="numeric" autocomplete="off" maxlength="20" />
+                <label class="form-label" for="buyer-doc-number">
+                  Número <span id="buyer-dv" class="buyer-dv" hidden></span>
+                </label>
+                <input
+                  type="text"
+                  id="buyer-doc-number"
+                  class="form-input"
+                  placeholder="Sin puntos (el DV se calcula solo)"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="20"
+                />
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="buyer-name" id="buyer-name-label">Nombre completo</label>
-              <input type="text" id="buyer-name" class="form-input" placeholder="Como aparece en tu documento o RUT" maxlength="450" />
+              <label class="form-label" for="buyer-name" id="buyer-name-label">
+                Nombre completo
+              </label>
+              <input
+                type="text"
+                id="buyer-name"
+                class="form-input"
+                placeholder="Como aparece en tu documento o RUT"
+                maxlength="450"
+              />
             </div>
           </div>
         </fieldset>
@@ -91,7 +166,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
             <label class="payment-option" id="pm-wompi">
               <input type="radio" name="payment" value="wompi" checked />
               <div class="payment-card">
-                <span class="payment-icon"><Icon name="card" size={22} /></span>
+                <span class="payment-icon">
+                  <Icon name="card" size={22} />
+                </span>
                 <div>
                   <p class="payment-name">Wompi</p>
                   <p class="payment-desc">Tarjeta, PSE, Nequi, Bancolombia</p>
@@ -101,7 +178,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
             <label class="payment-option" id="pm-mercadopago">
               <input type="radio" name="payment" value="mercadopago" />
               <div class="payment-card">
-                <span class="payment-icon"><Icon name="bank" size={22} /></span>
+                <span class="payment-icon">
+                  <Icon name="bank" size={22} />
+                </span>
                 <div>
                   <p class="payment-name">MercadoPago</p>
                   <p class="payment-desc">PSE, Nequi, efectivo y más</p>
@@ -111,7 +190,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
             <label class="payment-option" id="pm-addi" hidden>
               <input type="radio" name="payment" value="addi" />
               <div class="payment-card">
-                <span class="payment-icon"><Icon name="tag" size={22} /></span>
+                <span class="payment-icon">
+                  <Icon name="tag" size={22} />
+                </span>
                 <div>
                   <p class="payment-name">Addi</p>
                   <p class="payment-desc">Compra ahora y paga a cuotas, sin tarjeta</p>
@@ -121,7 +202,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
             <label class="payment-option" id="pm-transfer" hidden>
               <input type="radio" name="payment" value="transfer" />
               <div class="payment-card">
-                <span class="payment-icon"><Icon name="bank" size={22} /></span>
+                <span class="payment-icon">
+                  <Icon name="bank" size={22} />
+                </span>
                 <div>
                   <p class="payment-name">Transferencia</p>
                   <p class="payment-desc">Nequi, Bancolombia o Bre-B. Subes el comprobante y lo confirmamos</p>
@@ -138,10 +221,19 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
         <label class="consent-row">
           <input type="checkbox" id="accept-terms" />
           <span>
-            Acepto los <a href="/legal/terminos-y-condiciones" target="_blank" rel="noopener">Términos y condiciones</a>,
-            la <a href="/legal/politica-de-devoluciones" target="_blank" rel="noopener">Política de cambios y devoluciones</a>
+            Acepto los{' '}
+            <a href="/legal/terminos-y-condiciones" target="_blank" rel="noopener">
+              Términos y condiciones
+            </a>
+            , la{' '}
+            <a href="/legal/politica-de-devoluciones" target="_blank" rel="noopener">
+              Política de cambios y devoluciones
+            </a>
             y autorizo el tratamiento de mis datos según la
-            <a href="/legal/politica-de-privacidad" target="_blank" rel="noopener">Política de tratamiento de datos</a> (Ley 1581 de 2012).
+            <a href="/legal/politica-de-privacidad" target="_blank" rel="noopener">
+              Política de tratamiento de datos
+            </a>{' '}
+            (Ley 1581 de 2012).
           </span>
         </label>
 
@@ -151,7 +243,6 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           Confirmar pedido y pagar
         </button>
         <p class="checkout-hint">Serás redirigido a la pasarela de pago segura. Tienes 2 horas para pagar tu pedido.</p>
-
       </div>
 
       <aside class="order-summary" aria-label="Resumen del pedido">
@@ -161,14 +252,20 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
 
         <div class="coupon-section">
           <div class="coupon-input-group">
-            <label for="coupon-code" class="sr-only">Código de cupón</label>
+            <label for="coupon-code" class="sr-only">
+              Código de cupón
+            </label>
             <input type="text" id="coupon-code" class="coupon-input" placeholder="Código de cupón" autocomplete="off" />
-            <button type="button" id="apply-coupon-btn" class="coupon-btn">Aplicar</button>
+            <button type="button" id="apply-coupon-btn" class="coupon-btn">
+              Aplicar
+            </button>
           </div>
           <div id="coupon-message" class="coupon-message"></div>
           <div id="coupon-applied" hidden class="coupon-applied">
             <span id="applied-code"></span>
-            <button type="button" id="remove-coupon-btn" class="remove-coupon-btn" aria-label="Eliminar cupón">✕</button>
+            <button type="button" id="remove-coupon-btn" class="remove-coupon-btn" aria-label="Eliminar cupón">
+              ✕
+            </button>
           </div>
         </div>
 
@@ -179,7 +276,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
         </div>
         <div class="summary-row" id="discount-row" hidden>
           <span>Descuento</span>
-          <span id="order-discount" class="discount-amount">-$0</span>
+          <span id="order-discount" class="discount-amount">
+            -$0
+          </span>
         </div>
         <div class="summary-row">
           <span>Envío</span>
@@ -190,10 +289,11 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           <span>Total</span>
           <span id="order-total">$0</span>
         </div>
-        <p class="tax-note" id="tax-note" hidden>IVA incluido</p>
+        <p class="tax-note" id="tax-note" hidden>
+          IVA incluido
+        </p>
         <div id="quote-error" class="checkout-error" role="alert" hidden></div>
       </aside>
-
     </div>
   </div>
 </ShopLayout>
@@ -231,7 +331,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       $('buyer-dv').textContent = dv ? `DV ${dv}` : ''
     }
     if ($('buyer-name-label')) $('buyer-name-label').textContent = isNit ? 'Razón social' : 'Nombre completo'
-    if ($('buyer-doc-number')) $('buyer-doc-number').inputMode = ['41', '47', '48'].includes($('buyer-doc-type')?.value) ? 'text' : 'numeric'
+    if ($('buyer-doc-number'))
+      $('buyer-doc-number').inputMode = ['41', '47', '48'].includes($('buyer-doc-type')?.value) ? 'text' : 'numeric'
   }
   ;['wants-invoice', 'buyer-doc-type', 'buyer-doc-number'].forEach((id) => {
     $(id)?.addEventListener('input', syncInvoiceFields)
@@ -263,12 +364,16 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
   // ── Resumen calculado por el servidor ─────────────────────────
   const renderQuote = (quote) => {
     lastQuote = quote
-    $('order-items').innerHTML = quote.items.map((item) => `
+    $('order-items').innerHTML = quote.items
+      .map(
+        (item) => `
       <div class="order-item">
         <div class="order-item-image">
-          ${item.image
-            ? `<img src="${escapeHtml(cloudinaryUrl(item.image, { width: ANCHO_MINIATURA }))}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-            : '<div class="order-item-placeholder"></div>'}
+          ${
+            item.image
+              ? `<img src="${escapeHtml(cloudinaryUrl(item.image, { width: ANCHO_MINIATURA }))}" alt="${escapeHtml(item.name)}" loading="lazy" />`
+              : '<div class="order-item-placeholder"></div>'
+          }
           <span class="order-item-qty">${item.quantity}</span>
         </div>
         <div class="order-item-info">
@@ -278,7 +383,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           ${item.unitPrice < item.basePrice ? `<p class="order-item-variant">Antes ${money(item.basePrice)}</p>` : ''}
         </div>
         <p class="order-item-price">${money(item.lineTotal)}</p>
-      </div>`).join('')
+      </div>`,
+      )
+      .join('')
 
     $('order-subtotal').textContent = money(quote.subtotal)
     $('discount-row').hidden = !(quote.discount > 0)
@@ -343,8 +450,10 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       const coupon = await api.coupons.validate(code, lastQuote?.subtotal || 0)
       applyCoupon(code, coupon)
       setCouponMessage(
-        (coupon.type === 'PERCENTAGE' ? `${Number(coupon.value)}% de descuento aplicado` : `${money(coupon.value)} de descuento aplicado`)
-          + (coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''),
+        (coupon.type === 'PERCENTAGE'
+          ? `${Number(coupon.value)}% de descuento aplicado`
+          : `${money(coupon.value)} de descuento aplicado`) +
+          (coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''),
         'success',
       )
       renderCouponState(code)
@@ -372,7 +481,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       $('pm-transfer').hidden = !methods.transfer
       const first = document.querySelector(`.payment-option:not([hidden]) input[name="payment"]`)
       if (first) first.checked = true
-      $('payment-unavailable').hidden = Boolean(methods.wompi || methods.mercadopago || methods.addi || methods.transfer)
+      $('payment-unavailable').hidden = Boolean(
+        methods.wompi || methods.mercadopago || methods.addi || methods.transfer,
+      )
     } catch {
       // Si falla la consulta dejamos ambos visibles; el backend valida igual.
     }
@@ -394,7 +505,9 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
       $('guest-banner').hidden = false
       $('guest-email-group').hidden = false
       // Con el correo se revisa si el cupón de primera compra aplica antes de pagar.
-      $('guest-email')?.addEventListener('change', () => { if (getCouponCode()) refreshQuote() })
+      $('guest-email')?.addEventListener('change', () => {
+        if (getCouponCode()) refreshQuote()
+      })
     } else if ($('full-name') && !$('full-name').value) {
       $('full-name').value = user.name || ''
     }
@@ -414,7 +527,8 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     if (!url) throw new Error('No se recibió el enlace de pago')
     if (res.fallback) {
       const btn = $('place-order-btn')
-      if (btn) btn.textContent = `${METHOD_NAMES[res.requestedMethod]} no está disponible. Te llevamos a ${METHOD_NAMES[res.method]}…`
+      if (btn)
+        btn.textContent = `${METHOD_NAMES[res.requestedMethod]} no está disponible. Te llevamos a ${METHOD_NAMES[res.method]}…`
       await new Promise((r) => setTimeout(r, 2000))
     }
     return url
@@ -475,7 +589,10 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
         ...(buyer ? { buyer } : {}),
       }
       if (isGuest) {
-        const created = await api.orders.guestCreate({ ...payload, contact: { email: guestEmail, name: fullName, phone } })
+        const created = await api.orders.guestCreate({
+          ...payload,
+          contact: { email: guestEmail, name: fullName, phone },
+        })
         order = created.order
         saveGuestToken(order.id, created.guestToken)
       } else {
@@ -500,7 +617,11 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
         return
       }
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        return showError(errorEl, `${escapeHtml(err.message)}.<br><a href="/auth/verify-email" class="checkout-verify-link">Reenviar enlace de verificación →</a>`, true)
+        return showError(
+          errorEl,
+          `${escapeHtml(err.message)}.<br><a href="/auth/verify-email" class="checkout-verify-link">Reenviar enlace de verificación →</a>`,
+          true,
+        )
       }
       if (err instanceof ApiError && err.code === 'INSUFFICIENT_STOCK') {
         await refreshQuote()
@@ -514,10 +635,12 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     if (e.persisted) {
       placing = false
       const btn = $('place-order-btn')
-      if (btn) { btn.disabled = false; btn.textContent = 'Confirmar pedido y pagar' }
+      if (btn) {
+        btn.disabled = false
+        btn.textContent = 'Confirmar pedido y pagar'
+      }
     }
   })
-
 </script>
 
 <style>
@@ -529,309 +652,430 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     background: var(--color-gray-50, #fafafa);
     font-size: 0.9rem;
   }
-  .guest-banner p { margin: 0 0 0.35rem; }
-  .guest-login-link { font-weight: 600; text-decoration: underline; }
+  .guest-banner p {
+    margin: 0 0 0.35rem;
+  }
+  .guest-login-link {
+    font-weight: 600;
+    text-decoration: underline;
+  }
 
   .sr-only {
-    position:    absolute;
-    width:       1px;
-    height:      1px;
-    padding:     0;
-    margin:      -1px;
-    overflow:    hidden;
-    clip:        rect(0, 0, 0, 0);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
     white-space: nowrap;
-    border:      0;
+    border: 0;
   }
 
   .checkout-page {
-    padding-top:    calc(var(--header-height) + 1.5rem);
+    padding-top: calc(var(--header-height) + 1.5rem);
     padding-bottom: 3rem;
-    max-width:      var(--max-width);
-    margin:         0 auto;
+    max-width: var(--max-width);
+    margin: 0 auto;
   }
 
   .page-title {
-    font-family:   var(--font-serif);
-    font-size:     1.6rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 1.5rem;
   }
 
   .checkout-empty {
-    flex-direction:  column;
-    align-items:     center;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap:             1rem;
-    padding:         4rem 1rem;
-    text-align:      center;
-    color:           var(--color-gray-500);
+    gap: 1rem;
+    padding: 4rem 1rem;
+    text-align: center;
+    color: var(--color-gray-500);
   }
 
   .checkout-layout {
-    display:               grid;
+    display: grid;
     grid-template-columns: 1fr;
-    gap:                   2rem;
-    align-items:           start;
+    gap: 2rem;
+    align-items: start;
   }
 
   .form-section {
-    margin:        0 0 1.5rem 0;
-    padding:       0 0 1.5rem 0;
-    border:        none;
+    margin: 0 0 1.5rem 0;
+    padding: 0 0 1.5rem 0;
+    border: none;
     border-bottom: 1.5px solid var(--color-gray-200);
   }
-  .form-section:last-of-type { border-bottom: none; }
+  .form-section:last-of-type {
+    border-bottom: none;
+  }
 
   .section-title {
-    font-size:     0.95rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 1rem;
-    padding:       0;
+    padding: 0;
   }
 
   .form-grid {
-    display:               grid;
+    display: grid;
     grid-template-columns: 1fr;
-    gap:                   0.85rem;
+    gap: 0.85rem;
   }
 
   .payment-methods {
-    display:        flex;
+    display: flex;
     flex-direction: column;
-    gap:            0.6rem;
+    gap: 0.6rem;
   }
 
   .payment-option {
-    cursor:     pointer;
-    display:    block;
-    position:   relative;
+    cursor: pointer;
+    display: block;
+    position: relative;
   }
 
   .payment-option input {
-    position:        absolute;
-    opacity:         0;
-    pointer-events:  none;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .payment-card {
-    display:       flex;
-    align-items:   center;
-    gap:           0.85rem;
-    padding:       0.85rem 1rem;
-    border:        1.5px solid var(--color-gray-200);
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    transition:    all var(--transition);
+    transition: all var(--transition);
   }
 
   .payment-option input:checked + .payment-card {
     border-color: var(--color-black);
-    background:   var(--color-gray-50);
+    background: var(--color-gray-50);
   }
 
   .payment-option input:focus-visible + .payment-card {
-    outline:        2px solid var(--color-black);
+    outline: 2px solid var(--color-black);
     outline-offset: 2px;
   }
 
   .payment-icon {
-    width:           44px;
-    height:          44px;
-    display:         flex;
-    align-items:     center;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    background:      var(--color-gray-100);
-    border-radius:   var(--radius-md);
-    color:           var(--color-black);
+    background: var(--color-gray-100);
+    border-radius: var(--radius-md);
+    color: var(--color-black);
   }
 
-  .payment-name { font-size: 0.9rem;  font-weight: 500; color: var(--color-black); margin: 0; }
-  .payment-desc { font-size: 0.78rem; color: var(--color-gray-500); margin: 0; }
+  .payment-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-black);
+    margin: 0;
+  }
+  .payment-desc {
+    font-size: 0.78rem;
+    color: var(--color-gray-500);
+    margin: 0;
+  }
 
   .checkout-error {
-    background:    #fee2e2;
-    color:         #991b1b;
-    padding:       0.75rem 1rem;
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 0.75rem 1rem;
     border-radius: var(--radius-md);
-    font-size:     0.875rem;
+    font-size: 0.875rem;
     margin-bottom: 0.85rem;
   }
 
-  .consent-row { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.8rem; color: var(--color-gray-600); margin: 0 0 1rem; line-height: 1.45; cursor: pointer; }
-  .consent-row input { margin-top: 0.2rem; width: 18px; height: 18px; flex-shrink: 0; }
-  .consent-row a { text-decoration: underline; }
-  #invoice-fields { display: grid; gap: 0.85rem; }
-  #invoice-fields[hidden] { display: none; }
-  .buyer-dv { font-weight: 600; color: var(--color-gray-600); margin-left: 0.35rem; }
-  .checkout-hint { font-size: 0.75rem; color: var(--color-gray-500); text-align: center; margin-top: 0.6rem; }
-  .tax-note { font-size: 0.72rem; color: var(--color-gray-500); text-align: right; margin: 0.25rem 0 0; }
-  .payment-option[hidden] { display: none; }
-  #place-order-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .consent-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.8rem;
+    color: var(--color-gray-600);
+    margin: 0 0 1rem;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .consent-row input {
+    margin-top: 0.2rem;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .consent-row a {
+    text-decoration: underline;
+  }
+  #invoice-fields {
+    display: grid;
+    gap: 0.85rem;
+  }
+  #invoice-fields[hidden] {
+    display: none;
+  }
+  .buyer-dv {
+    font-weight: 600;
+    color: var(--color-gray-600);
+    margin-left: 0.35rem;
+  }
+  .checkout-hint {
+    font-size: 0.75rem;
+    color: var(--color-gray-500);
+    text-align: center;
+    margin-top: 0.6rem;
+  }
+  .tax-note {
+    font-size: 0.72rem;
+    color: var(--color-gray-500);
+    text-align: right;
+    margin: 0.25rem 0 0;
+  }
+  .payment-option[hidden] {
+    display: none;
+  }
+  #place-order-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
   .checkout-verify-link {
-    display:        inline-block;
-    margin-top:     0.4rem;
-    color:          #991b1b;
-    font-weight:    600;
+    display: inline-block;
+    margin-top: 0.4rem;
+    color: #991b1b;
+    font-weight: 600;
     text-decoration: underline;
   }
 
-  .btn-full { width: 100%; padding: 0.95rem 1.5rem; }
+  .btn-full {
+    width: 100%;
+    padding: 0.95rem 1.5rem;
+  }
 
   .order-summary {
-    background:    var(--color-white);
-    border:        1.5px solid var(--color-gray-200);
+    background: var(--color-white);
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    padding:       1.25rem;
+    padding: 1.25rem;
   }
 
   .summary-title {
-    font-size:     1rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 0.85rem;
   }
 
   .order-item {
-    display:     flex;
+    display: flex;
     align-items: center;
-    gap:         0.6rem;
-    padding:     0.5rem 0;
+    gap: 0.6rem;
+    padding: 0.5rem 0;
   }
 
   .order-item-image {
-    position:      relative;
-    width:         50px;
-    height:        64px;
+    position: relative;
+    width: 50px;
+    height: 64px;
     border-radius: var(--radius-md);
-    overflow:      hidden;
-    background:    var(--color-gray-100);
-    flex-shrink:   0;
+    overflow: hidden;
+    background: var(--color-gray-100);
+    flex-shrink: 0;
   }
-  .order-item-image img { width: 100%; height: 100%; object-fit: cover; }
+  .order-item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .order-item-placeholder {
-    width:        100%;
-    height:       100%;
-    display:      flex;
-    align-items:  center;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    color:        var(--color-gray-400);
+    color: var(--color-gray-400);
   }
 
   .order-item-qty {
-    position:        absolute;
-    top:             -6px;
-    right:           -6px;
-    background:      var(--color-black);
-    color:           white;
-    font-size:       0.6rem;
-    font-weight:     600;
-    min-width:       18px;
-    height:          18px;
-    padding:         0 5px;
-    border-radius:   var(--radius-full);
-    display:         flex;
-    align-items:     center;
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--color-black);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 600;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
     justify-content: center;
   }
 
-  .order-item-info { flex: 1; min-width: 0; }
-  .order-item-name    { font-size: 0.85rem; font-weight: 500; color: var(--color-black); margin: 0; }
-  .order-item-variant { font-size: 0.7rem; color: var(--color-gray-500); margin: 0; }
-  .order-item-price   { font-size: 0.85rem; font-weight: 600; color: var(--color-black); margin: 0; white-space: nowrap; }
+  .order-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .order-item-name {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-black);
+    margin: 0;
+  }
+  .order-item-variant {
+    font-size: 0.7rem;
+    color: var(--color-gray-500);
+    margin: 0;
+  }
+  .order-item-price {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-black);
+    margin: 0;
+    white-space: nowrap;
+  }
 
   .summary-divider {
-    height:     1.5px;
+    height: 1.5px;
     background: var(--color-gray-200);
-    margin:     0.85rem 0;
+    margin: 0.85rem 0;
   }
 
   .summary-row {
-    display:         flex;
+    display: flex;
     justify-content: space-between;
-    font-size:       0.9rem;
-    color:           var(--color-gray-600);
-    margin-bottom:   0.6rem;
+    font-size: 0.9rem;
+    color: var(--color-gray-600);
+    margin-bottom: 0.6rem;
   }
 
-  .discount-amount { color: var(--color-success); }
-  .shipping-free   { color: var(--color-success); font-weight: 500; }
+  .discount-amount {
+    color: var(--color-success);
+  }
+  .shipping-free {
+    color: var(--color-success);
+    font-weight: 500;
+  }
 
-  .coupon-section { margin-bottom: 0.85rem; }
-  .coupon-input-group { display: flex; gap: 0.5rem; }
+  .coupon-section {
+    margin-bottom: 0.85rem;
+  }
+  .coupon-input-group {
+    display: flex;
+    gap: 0.5rem;
+  }
   .coupon-input {
-    flex:        1;
-    min-width:   0;
-    padding:     0.5rem 0.75rem;
-    border:      1.5px solid var(--color-gray-200);
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-md);
-    font-size:   0.85rem;
+    font-size: 0.85rem;
     text-transform: uppercase;
   }
-  .coupon-input:focus { outline: none; border-color: var(--color-black); }
-  .coupon-btn {
-    padding:       0.5rem 1rem;
-    background:    var(--color-black);
-    color:         white;
-    border:        none;
-    border-radius: var(--radius-md);
-    font-size:     0.85rem;
-    font-weight:   500;
-    cursor:        pointer;
+  .coupon-input:focus {
+    outline: none;
+    border-color: var(--color-black);
   }
-  .coupon-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .coupon-btn {
+    padding: 0.5rem 1rem;
+    background: var(--color-black);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .coupon-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 
   .coupon-message {
-    font-size:    0.75rem;
-    margin-top:   0.4rem;
-    min-height:   1em;
+    font-size: 0.75rem;
+    margin-top: 0.4rem;
+    min-height: 1em;
   }
-  .coupon-message.error   { color: #991b1b; }
-  .coupon-message.success { color: #166534; }
+  .coupon-message.error {
+    color: #991b1b;
+  }
+  .coupon-message.success {
+    color: #166534;
+  }
 
   .coupon-applied {
-    display:         flex;
-    align-items:     center;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding:         0.5rem 0.75rem;
-    background:      #dcfce7;
-    border:          1px solid var(--color-success);
-    border-radius:   var(--radius-md);
-    font-size:       0.85rem;
-    color:           #166534;
-    margin-top:      0.4rem;
+    padding: 0.5rem 0.75rem;
+    background: #dcfce7;
+    border: 1px solid var(--color-success);
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    color: #166534;
+    margin-top: 0.4rem;
   }
   .remove-coupon-btn {
     background: none;
-    border:     none;
-    color:      var(--color-gray-500);
-    cursor:     pointer;
-    font-size:  0.95rem;
-    padding:    0 0.25rem;
+    border: none;
+    color: var(--color-gray-500);
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0 0.25rem;
   }
-  .remove-coupon-btn:hover { color: var(--color-danger); }
+  .remove-coupon-btn:hover {
+    color: var(--color-danger);
+  }
 
   .total-row {
-    font-size:      1.05rem;
-    font-weight:    600;
-    color:          var(--color-black);
-    margin-bottom:  1.25rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--color-black);
+    margin-bottom: 1.25rem;
   }
 
   @media (min-width: 768px) {
-    .checkout-page { padding-top: calc(var(--header-height) + 2rem); padding-bottom: 4rem; }
-    .checkout-layout { grid-template-columns: 1fr 360px; gap: 2rem; }
-    .form-grid { grid-template-columns: 1fr 1fr; }
-    .page-title { font-size: 2rem; }
+    .checkout-page {
+      padding-top: calc(var(--header-height) + 2rem);
+      padding-bottom: 4rem;
+    }
+    .checkout-layout {
+      grid-template-columns: 1fr 360px;
+      gap: 2rem;
+    }
+    .form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .page-title {
+      font-size: 2rem;
+    }
   }
 
   @media (min-width: 1024px) {
-    .checkout-layout { grid-template-columns: 1fr 380px; gap: 2.5rem; }
-    .order-summary { position: sticky; top: calc(var(--header-height) + 1rem); }
+    .checkout-layout {
+      grid-template-columns: 1fr 380px;
+      gap: 2.5rem;
+    }
+    .order-summary {
+      position: sticky;
+      top: calc(var(--header-height) + 1rem);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .payment-card { transition: none; }
+    .payment-card {
+      transition: none;
+    }
   }
 </style>

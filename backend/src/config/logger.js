@@ -61,21 +61,20 @@ const baseConfig = {
   },
 }
 
-const transport = IS_DEV && !IS_TEST
-  ? pino.transport({
-      target: 'pino-pretty',
-      options: {
-        colorize: true,
-        translateTime: 'HH:MM:ss.l',
-        ignore: 'pid,hostname,service,env',
-        singleLine: false,
-      },
-    })
-  : undefined
+const transport =
+  IS_DEV && !IS_TEST
+    ? pino.transport({
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+          translateTime: 'HH:MM:ss.l',
+          ignore: 'pid,hostname,service,env',
+          singleLine: false,
+        },
+      })
+    : undefined
 
-export const logger = transport
-  ? pino(baseConfig, transport)
-  : pino(baseConfig)
+export const logger = transport ? pino(baseConfig, transport) : pino(baseConfig)
 
 export const isTestEnv = IS_TEST
 

@@ -26,7 +26,8 @@ const CUSTOM_UPLOAD_STATUS = {
 
 // Errores del lector multipart (busboy, dentro de multer 2): llegan como Error
 // simple, sin código. Son culpa del cliente (subida cortada o mal armada): 400.
-const MALFORMED_MULTIPART = /^(Unexpected end of form|Multipart: Boundary not found|Malformed part header|Malformed urlencoded form)/
+const MALFORMED_MULTIPART =
+  /^(Unexpected end of form|Multipart: Boundary not found|Malformed part header|Malformed urlencoded form)/
 
 const resolveMulterMessage = (err) => {
   const factory = MULTER_MESSAGES[err.code]
@@ -90,7 +91,7 @@ export const errorHandler = (err, req, res, _next) => {
   const isServerError = status >= 500
   // En 5xx no se expone el mensaje interno (puede traer detalles de la BD o
   // de un proveedor externo); en 4xx el mensaje es para el usuario.
-  const message = isServerError ? 'Error interno del servidor' : (err.message || 'Solicitud inválida')
+  const message = isServerError ? 'Error interno del servidor' : err.message || 'Solicitud inválida'
 
   if (isServerError) {
     log.error({ ...ctx, status }, 'request.failed')

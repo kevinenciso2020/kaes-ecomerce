@@ -5,7 +5,6 @@ import '../../styles/admin.css'
 
 <ShopLayout title="Admin - Usuarios">
   <div class="admin-page container" id="admin-content" style="display:none">
-
     <div class="admin-header">
       <div>
         <h1 class="admin-title">Usuarios</h1>
@@ -36,7 +35,11 @@ import '../../styles/admin.css'
           </tr>
         </thead>
         <tbody id="users-tbody">
-          <tr><td colspan="6" class="loading">Cargando...</td></tr>
+          <tr>
+            <td colspan="6" class="loading">
+              Cargando...
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -46,22 +49,41 @@ import '../../styles/admin.css'
     <section class="transfer-card" id="transfer-card" hidden>
       <h2 class="transfer-title">Traspasar administrador principal</h2>
       <p class="transfer-text">
-        Entrega tu rol de administrador principal a otra cuenta. La persona debe estar registrada y haber
-        verificado su correo. Tú quedarás como administrador normal y se cerrarán las sesiones de ambos.
+        Entrega tu rol de administrador principal a otra cuenta. La persona debe estar registrada y haber verificado su
+        correo. Tú quedarás como administrador normal y se cerrarán las sesiones de ambos.
       </p>
       <form id="transfer-form" class="transfer-form" novalidate>
-        <input class="form-input" id="transfer-email" name="email" type="email" placeholder="correo@ejemplo.com" autocomplete="off" required />
-        <input class="form-input" id="transfer-password" name="password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required />
-        <button type="submit" class="btn btn-primary">Traspasar</button>
+        <input
+          class="form-input"
+          id="transfer-email"
+          name="email"
+          type="email"
+          placeholder="correo@ejemplo.com"
+          autocomplete="off"
+          required
+        />
+        <input
+          class="form-input"
+          id="transfer-password"
+          name="password"
+          type="password"
+          placeholder="Tu contraseña"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" class="btn btn-primary">
+          Traspasar
+        </button>
       </form>
       <p class="transfer-msg" id="transfer-msg" role="status" hidden></p>
     </section>
-
   </div>
 
   <div id="no-access" style="display:none" class="no-access">
     <p>No tienes permisos para ver esta página</p>
-    <a href="/" class="btn btn-primary">Volver al inicio</a>
+    <a href="/" class="btn btn-primary">
+      Volver al inicio
+    </a>
   </div>
 </ShopLayout>
 
@@ -77,14 +99,14 @@ import '../../styles/admin.css'
   let loggedUser = null
 
   const ROLE_LABELS = {
-    CUSTOMER:    'Cliente',
-    ADMIN:       'Admin',
+    CUSTOMER: 'Cliente',
+    ADMIN: 'Admin',
     SUPER_ADMIN: 'Super admin',
   }
 
   const ROLE_CLASSES = {
-    CUSTOMER:    'role-customer',
-    ADMIN:       'role-admin',
+    CUSTOMER: 'role-customer',
+    ADMIN: 'role-admin',
     SUPER_ADMIN: 'role-super',
   }
 
@@ -133,12 +155,15 @@ import '../../styles/admin.css'
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
       const data = Object.fromEntries(new FormData(form))
-      const email = String(data.email || '').trim().toLowerCase()
+      const email = String(data.email || '')
+        .trim()
+        .toLowerCase()
       if (!email.includes('@') || !data.password) {
         show('Escribe el correo de la cuenta y tu contraseña.', false)
         return
       }
-      if (!confirm(`¿Traspasar el rol de administrador principal a ${email}? Tú quedarás como administrador normal.`)) return
+      if (!confirm(`¿Traspasar el rol de administrador principal a ${email}? Tú quedarás como administrador normal.`))
+        return
 
       const btn = form.querySelector('button[type="submit"]')
       if (btn) btn.disabled = true
@@ -147,7 +172,9 @@ import '../../styles/admin.css'
         show(res.message, true)
         const { clearAuth } = await import('../../stores/auth.store.js')
         await clearAuth().catch(() => {})
-        setTimeout(() => { window.location.href = '/auth/login?redirect=/admin/usuarios' }, 2000)
+        setTimeout(() => {
+          window.location.href = '/auth/login?redirect=/admin/usuarios'
+        }, 2000)
       } catch (err) {
         show(err?.message || 'No se pudo traspasar el rol', false)
         if (btn) btn.disabled = false
@@ -183,56 +210,91 @@ import '../../styles/admin.css'
 
     const isSuper = loggedUser && loggedUser.role === 'SUPER_ADMIN'
 
-    tbody.innerHTML = users.map(function (u) {
-      const name = escapeHtml(u.name || '—')
-      const email = escapeHtml(u.email || '')
-      const role = u.role || 'CUSTOMER'
-      const roleLabel = ROLE_LABELS[role] || role
-      const roleClass = ROLE_CLASSES[role] || 'role-customer'
+    tbody.innerHTML = users
+      .map(function (u) {
+        const name = escapeHtml(u.name || '—')
+        const email = escapeHtml(u.email || '')
+        const role = u.role || 'CUSTOMER'
+        const roleLabel = ROLE_LABELS[role] || role
+        const roleClass = ROLE_CLASSES[role] || 'role-customer'
 
-      const statusBadge = u.isActive
-        ? '<span class="status-badge active">Activo</span>'
-        : '<span class="status-badge inactive">Inactivo</span>'
+        const statusBadge = u.isActive
+          ? '<span class="status-badge active">Activo</span>'
+          : '<span class="status-badge inactive">Inactivo</span>'
 
-      let actions = '<div class="action-buttons">'
+        let actions = '<div class="action-buttons">'
 
-      if (isSuper) {
-        const nextRole = role === 'CUSTOMER' ? 'ADMIN' : 'CUSTOMER'
-        const nextLabel = role === 'CUSTOMER' ? 'Hacer admin' : 'Quitar admin'
+        if (isSuper) {
+          const nextRole = role === 'CUSTOMER' ? 'ADMIN' : 'CUSTOMER'
+          const nextLabel = role === 'CUSTOMER' ? 'Hacer admin' : 'Quitar admin'
+          actions +=
+            '<button class="btn-icon role-btn" data-id="' +
+            u.id +
+            '" data-role="' +
+            nextRole +
+            '" title="' +
+            nextLabel +
+            '">👑</button>'
+        }
+
+        const toggleLabel = u.isActive ? 'Desactivar' : 'Activar'
         actions +=
-          '<button class="btn-icon role-btn" data-id="' + u.id + '" data-role="' + nextRole + '" title="' + nextLabel + '">👑</button>'
-      }
+          '<button class="btn-icon toggle-btn" data-id="' +
+          u.id +
+          '" data-active="' +
+          !u.isActive +
+          '" title="' +
+          toggleLabel +
+          '">🔁</button>'
 
-      const toggleLabel = u.isActive ? 'Desactivar' : 'Activar'
-      actions +=
-        '<button class="btn-icon toggle-btn" data-id="' + u.id + '" data-active="' + (!u.isActive) + '" title="' + toggleLabel + '">🔁</button>'
+        const deleteLabel = u.id === loggedUser.id ? 'No puedes eliminarte' : 'Eliminar'
+        actions +=
+          '<button class="btn-icon delete-btn" data-id="' +
+          u.id +
+          '" title="' +
+          deleteLabel +
+          '"' +
+          (u.id === loggedUser.id ? ' disabled' : '') +
+          '>🗑️</button>'
 
-      const deleteLabel = u.id === loggedUser.id ? 'No puedes eliminarte' : 'Eliminar'
-      actions +=
-        '<button class="btn-icon delete-btn" data-id="' + u.id + '" title="' + deleteLabel + '"' +
-        (u.id === loggedUser.id ? ' disabled' : '') + '>🗑️</button>'
+        actions += '</div>'
 
-      actions += '</div>'
-
-      return (
-        '<tr>' +
+        return (
+          '<tr>' +
           '<td>' +
-            '<div class="user-cell">' +
-              '<span class="user-avatar">' + name.charAt(0).toUpperCase() + '</span>' +
-              '<div class="user-info">' +
-                '<span class="user-name">' + name + '</span>' +
-                (u.phone ? '<span class="user-phone">' + escapeHtml(u.phone) + '</span>' : '') +
-              '</div>' +
-            '</div>' +
+          '<div class="user-cell">' +
+          '<span class="user-avatar">' +
+          name.charAt(0).toUpperCase() +
+          '</span>' +
+          '<div class="user-info">' +
+          '<span class="user-name">' +
+          name +
+          '</span>' +
+          (u.phone ? '<span class="user-phone">' + escapeHtml(u.phone) + '</span>' : '') +
+          '</div>' +
+          '</div>' +
           '</td>' +
-          '<td>' + email + '</td>' +
-          '<td><span class="role-badge ' + roleClass + '">' + escapeHtml(roleLabel) + '</span></td>' +
-          '<td>' + (u._count && u._count.orders != null ? u._count.orders : 0) + '</td>' +
-          '<td>' + statusBadge + '</td>' +
-          '<td>' + actions + '</td>' +
-        '</tr>'
-      )
-    }).join('')
+          '<td>' +
+          email +
+          '</td>' +
+          '<td><span class="role-badge ' +
+          roleClass +
+          '">' +
+          escapeHtml(roleLabel) +
+          '</span></td>' +
+          '<td>' +
+          (u._count && u._count.orders != null ? u._count.orders : 0) +
+          '</td>' +
+          '<td>' +
+          statusBadge +
+          '</td>' +
+          '<td>' +
+          actions +
+          '</td>' +
+          '</tr>'
+        )
+      })
+      .join('')
 
     document.querySelectorAll('.role-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -251,9 +313,9 @@ import '../../styles/admin.css'
         const id = btn.getAttribute('data-id')
         const choice = prompt(
           '¿Cómo quieres eliminar este usuario?\n\n' +
-          '1 — Desactivar (soft delete, reversible)\n' +
-          '2 — Eliminar DEFINITIVAMENTE (no se puede deshacer)\n\n' +
-          'Escribe 1 o 2:',
+            '1 — Desactivar (soft delete, reversible)\n' +
+            '2 — Eliminar DEFINITIVAMENTE (no se puede deshacer)\n\n' +
+            'Escribe 1 o 2:',
         )
         if (choice === '1') {
           deleteUser(id, false)
@@ -268,7 +330,10 @@ import '../../styles/admin.css'
   function renderPagination() {
     const pag = document.getElementById('pagination')
     if (!pag) return
-    if (totalPages <= 1) { pag.innerHTML = ''; return }
+    if (totalPages <= 1) {
+      pag.innerHTML = ''
+      return
+    }
 
     let html = ''
     if (currentPage > 1) html += '<button class="page-btn" data-page="' + (currentPage - 1) + '">←</button>'
@@ -286,11 +351,14 @@ import '../../styles/admin.css'
   function setupEventListeners() {
     const searchInput = document.getElementById('search-input')
     if (searchInput) {
-      searchInput.addEventListener('input', debounce(function () {
-        currentSearch = this.value
-        currentPage = 1
-        loadUsers({ search: currentSearch, role: currentRole })
-      }, 400))
+      searchInput.addEventListener(
+        'input',
+        debounce(function () {
+          currentSearch = this.value
+          currentPage = 1
+          loadUsers({ search: currentSearch, role: currentRole })
+        }, 400),
+      )
     }
 
     const filterRole = document.getElementById('filter-role')
@@ -332,7 +400,10 @@ import '../../styles/admin.css'
 </script>
 
 <style>
-  .admin-page { padding-top: calc(60px + 2rem); padding-bottom: 4rem; }
+  .admin-page {
+    padding-top: calc(60px + 2rem);
+    padding-bottom: 4rem;
+  }
 
   .transfer-card {
     margin-top: 2.5rem;
@@ -341,13 +412,36 @@ import '../../styles/admin.css'
     border-radius: 12px;
     max-width: 720px;
   }
-  .transfer-title { font-size: 1.05rem; font-weight: 600; color: var(--color-black); margin: 0 0 0.5rem; }
-  .transfer-text { font-size: 0.875rem; color: var(--color-gray-500); margin: 0 0 1rem; }
-  .transfer-form { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-  .transfer-form .form-input { flex: 1; min-width: 200px; }
-  .transfer-msg { font-size: 0.875rem; margin: 0.75rem 0 0; }
-  .transfer-msg.is-ok { color: #166534; }
-  .transfer-msg.is-error { color: #b91c1c; }
+  .transfer-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--color-black);
+    margin: 0 0 0.5rem;
+  }
+  .transfer-text {
+    font-size: 0.875rem;
+    color: var(--color-gray-500);
+    margin: 0 0 1rem;
+  }
+  .transfer-form {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .transfer-form .form-input {
+    flex: 1;
+    min-width: 200px;
+  }
+  .transfer-msg {
+    font-size: 0.875rem;
+    margin: 0.75rem 0 0;
+  }
+  .transfer-msg.is-ok {
+    color: #166534;
+  }
+  .transfer-msg.is-error {
+    color: #b91c1c;
+  }
 
   .admin-header {
     display: flex;
@@ -358,11 +452,24 @@ import '../../styles/admin.css'
     margin-bottom: 2rem;
   }
 
-  .admin-title { font-family: var(--font-serif); font-size: 2rem; font-weight: 600; color: var(--color-black); }
+  .admin-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--color-black);
+  }
 
-  .admin-sub { font-size: 0.875rem; color: var(--color-gray-400); margin-top: 0.25rem; }
+  .admin-sub {
+    font-size: 0.875rem;
+    color: var(--color-gray-400);
+    margin-top: 0.25rem;
+  }
 
-  .filters { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .filters {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
 
   .search-input {
     flex: 1;
@@ -388,7 +495,11 @@ import '../../styles/admin.css'
     overflow-x: auto;
   }
 
-  .users-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .users-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
 
   .users-table th {
     text-align: left;
@@ -401,9 +512,16 @@ import '../../styles/admin.css'
     letter-spacing: 0.05em;
   }
 
-  .users-table td { padding: 1rem; border-top: 1px solid var(--color-gray-100); }
+  .users-table td {
+    padding: 1rem;
+    border-top: 1px solid var(--color-gray-100);
+  }
 
-  .user-cell { display: flex; align-items: center; gap: 0.75rem; }
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
 
   .user-avatar {
     width: 36px;
@@ -419,9 +537,18 @@ import '../../styles/admin.css'
     flex-shrink: 0;
   }
 
-  .user-info { display: flex; flex-direction: column; }
-  .user-name { font-weight: 500; color: var(--color-black); }
-  .user-phone { font-size: 0.75rem; color: var(--color-gray-400); }
+  .user-info {
+    display: flex;
+    flex-direction: column;
+  }
+  .user-name {
+    font-weight: 500;
+    color: var(--color-black);
+  }
+  .user-phone {
+    font-size: 0.75rem;
+    color: var(--color-gray-400);
+  }
 
   .role-badge {
     display: inline-block;
@@ -431,9 +558,18 @@ import '../../styles/admin.css'
     font-weight: 500;
   }
 
-  .role-customer { background: var(--color-gray-100); color: var(--color-gray-700); }
-  .role-admin    { background: #dbeafe; color: #1e40af; }
-  .role-super    { background: #fef3c7; color: #92400e; }
+  .role-customer {
+    background: var(--color-gray-100);
+    color: var(--color-gray-700);
+  }
+  .role-admin {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  .role-super {
+    background: #fef3c7;
+    color: #92400e;
+  }
 
   .status-badge {
     display: inline-block;
@@ -443,10 +579,20 @@ import '../../styles/admin.css'
     font-weight: 500;
   }
 
-  .status-badge.active   { background: #dcfce7; color: #166534; }
-  .status-badge.inactive { background: #fee2e2; color: #991b1b; }
+  .status-badge.active {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .status-badge.inactive {
+    background: #fee2e2;
+    color: #991b1b;
+  }
 
-  .action-buttons { display: flex; gap: 0.5rem; align-items: center; }
+  .action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
 
   .btn-icon {
     background: none;
@@ -457,13 +603,32 @@ import '../../styles/admin.css'
     transition: transform 150ms ease;
   }
 
-  .btn-icon:hover:not([disabled]) { transform: scale(1.1); }
-  .btn-icon[disabled] { opacity: 0.3; cursor: not-allowed; }
+  .btn-icon:hover:not([disabled]) {
+    transform: scale(1.1);
+  }
+  .btn-icon[disabled] {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
 
-  .loading, .error, .empty { text-align: center; padding: 2rem; color: var(--color-gray-400); }
-  .error { color: #991b1b; }
+  .loading,
+  .error,
+  .empty {
+    text-align: center;
+    padding: 2rem;
+    color: var(--color-gray-400);
+  }
+  .error {
+    color: #991b1b;
+  }
 
-  .pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
 
   .page-btn {
     padding: 0.5rem 1rem;
@@ -473,8 +638,13 @@ import '../../styles/admin.css'
     cursor: pointer;
   }
 
-  .page-btn:hover { border-color: var(--color-black); }
-  .page-info { font-size: 0.875rem; color: var(--color-gray-500); }
+  .page-btn:hover {
+    border-color: var(--color-black);
+  }
+  .page-info {
+    font-size: 0.875rem;
+    color: var(--color-gray-500);
+  }
 
   .no-access {
     min-height: 70vh;
@@ -498,5 +668,7 @@ import '../../styles/admin.css'
     font-weight: 500;
   }
 
-  .btn-primary:hover { background: var(--color-gray-800); }
+  .btn-primary:hover {
+    background: var(--color-gray-800);
+  }
 </style>

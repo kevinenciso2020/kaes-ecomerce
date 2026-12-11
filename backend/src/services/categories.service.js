@@ -12,7 +12,9 @@ export const listCategories = async () =>
 export const createCategory = async ({ name, description }) => {
   const cleanName = String(name).trim()
   const slug = generateSlug(cleanName)
-  const exists = await prisma.category.findFirst({ where: { OR: [{ slug }, { name: { equals: cleanName, mode: 'insensitive' } }] } })
+  const exists = await prisma.category.findFirst({
+    where: { OR: [{ slug }, { name: { equals: cleanName, mode: 'insensitive' } }] },
+  })
   if (exists) throw httpError(409, `Ya existe la categoría "${exists.name}"`)
   return prisma.category.create({ data: { name: cleanName, slug, description: description || null } })
 }
@@ -36,7 +38,10 @@ export const deleteCategory = async (id) => {
   })
   if (!category) throw httpError(404, 'Categoría no encontrada')
   if (category._count.products > 0) {
-    throw httpError(409, `No se puede eliminar: tiene ${category._count.products} producto(s). Muévelos a otra categoría primero.`)
+    throw httpError(
+      409,
+      `No se puede eliminar: tiene ${category._count.products} producto(s). Muévelos a otra categoría primero.`,
+    )
   }
   await prisma.category.delete({ where: { id } })
   return { id, deleted: true }

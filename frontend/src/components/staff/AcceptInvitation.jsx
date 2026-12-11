@@ -21,14 +21,26 @@ export default function AcceptInvitation() {
     e.preventDefault()
     setError(null)
     const problem = passwordProblem(password)
-    if (problem) { setError(problem); return }
-    if (password !== repeat) { setError('Las contraseñas no coinciden'); return }
+    if (problem) {
+      setError(problem)
+      return
+    }
+    if (password !== repeat) {
+      setError('Las contraseñas no coinciden')
+      return
+    }
     setBusy(true)
     try {
       setDone(await api.auth.acceptInvitation(token, password))
     } catch (err) {
-      setError(err?.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : (err?.message || 'No se pudo activar la cuenta'))
-    } finally { setBusy(false) }
+      setError(
+        err?.status === 429
+          ? 'Demasiados intentos. Espera unos minutos.'
+          : err?.message || 'No se pudo activar la cuenta',
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   const box = { maxWidth: 420, margin: '0 auto', padding: 'calc(60px + 3rem) 16px 4rem' }
@@ -37,7 +49,9 @@ export default function AcceptInvitation() {
     return (
       <div style={box}>
         <h1 style={{ fontFamily: 'var(--font-serif)' }}>Enlace no válido</h1>
-        <p>Abre el enlace completo del correo de invitación. Si ya venció, pídele al administrador que te la reenvíe.</p>
+        <p>
+          Abre el enlace completo del correo de invitación. Si ya venció, pídele al administrador que te la reenvíe.
+        </p>
       </div>
     )
   }
@@ -47,7 +61,9 @@ export default function AcceptInvitation() {
       <div style={box}>
         <h1 style={{ fontFamily: 'var(--font-serif)' }}>¡Cuenta activada!</h1>
         <p>Ya puedes entrar con tu correo{done.email ? ` (${done.email})` : ''} y la contraseña que acabas de crear.</p>
-        <a className="btn btn-primary" href="/auth/login?redirect=/equipo">Iniciar sesión</a>
+        <a className="btn btn-primary" href="/auth/login?redirect=/equipo">
+          Iniciar sesión
+        </a>
       </div>
     )
   }
@@ -58,11 +74,37 @@ export default function AcceptInvitation() {
       <h1 style={{ fontFamily: 'var(--font-serif)' }}>Crea tu contraseña</h1>
       <p style={{ color: '#555' }}>Te invitaron al equipo de la tienda. Elige una contraseña para entrar a tu panel.</p>
       <form onSubmit={submit} style={{ display: 'grid', gap: '.8rem' }}>
-        <label style={field}>Contraseña<input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={72} />
-          <small style={{ color: '#666' }}>Mínimo 8 caracteres, con al menos una letra y un número.</small></label>
-        <label style={field}>Repite la contraseña<input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required maxLength={72} /></label>
-        {error && <p role="alert" style={{ color: '#991b1b', margin: 0 }}>{error}</p>}
-        <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Activando…' : 'Activar mi cuenta'}</button>
+        <label style={field}>
+          Contraseña
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            maxLength={72}
+          />
+          <small style={{ color: '#666' }}>Mínimo 8 caracteres, con al menos una letra y un número.</small>
+        </label>
+        <label style={field}>
+          Repite la contraseña
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+            required
+            maxLength={72}
+          />
+        </label>
+        {error && (
+          <p role="alert" style={{ color: '#991b1b', margin: 0 }}>
+            {error}
+          </p>
+        )}
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy ? 'Activando…' : 'Activar mi cuenta'}
+        </button>
       </form>
     </div>
   )

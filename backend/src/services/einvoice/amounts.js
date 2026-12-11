@@ -77,15 +77,17 @@ export const computeInvoiceAmounts = ({ items, discount = 0, shipping = 0, shipp
   const shippingCents = toCents(shipping)
   if (shippingCents > 0) {
     const rate = Number(shippingTaxRate ?? 0)
-    lines.push(buildLine({
-      description: 'Servicio de envío',
-      code: 'ENVIO',
-      quantity: 1,
-      grossCents: shippingCents,
-      discountCents: 0,
-      rate,
-      taxMode: rate > 0 ? 'taxed' : 'excluded',
-    }))
+    lines.push(
+      buildLine({
+        description: 'Servicio de envío',
+        code: 'ENVIO',
+        quantity: 1,
+        grossCents: shippingCents,
+        discountCents: 0,
+        rate,
+        taxMode: rate > 0 ? 'taxed' : 'excluded',
+      }),
+    )
   }
 
   const subtotalsByRate = new Map()

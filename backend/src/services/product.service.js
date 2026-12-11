@@ -8,7 +8,18 @@ const withFinalPrice = (product) => ({
   finalPrice: applyProductDiscounts(parseFloat(product.price), product.discounts || []),
 })
 
-export const getProducts = async ({ page = 1, limit = 12, category, gender, minPrice, maxPrice, size, color, search, featured }) => {
+export const getProducts = async ({
+  page = 1,
+  limit = 12,
+  category,
+  gender,
+  minPrice,
+  maxPrice,
+  size,
+  color,
+  search,
+  featured,
+}) => {
   page = Math.max(1, Number.parseInt(page, 10) || 1)
   limit = Math.min(48, Math.max(1, Number.parseInt(limit, 10) || 12))
   const skip = (page - 1) * limit
@@ -16,12 +27,12 @@ export const getProducts = async ({ page = 1, limit = 12, category, gender, minP
   // Construimos el filtro dinámicamente según los parámetros recibidos
   const where = { isActive: true }
 
-  if (category)           where.category  = { slug: category }
+  if (category) where.category = { slug: category }
   if (gender === 'HOMBRE' || gender === 'MUJER') where.gender = gender
   if (featured === 'true') where.isFeatured = true
   if (search) {
     where.OR = [
-      { name:        { contains: search, mode: 'insensitive' } },
+      { name: { contains: search, mode: 'insensitive' } },
       { description: { contains: search, mode: 'insensitive' } },
     ]
   }
@@ -32,7 +43,7 @@ export const getProducts = async ({ page = 1, limit = 12, category, gender, minP
   }
   if (size || color) {
     where.variants = { some: {} }
-    if (size)  where.variants.some.size  = size
+    if (size) where.variants.some.size = size
     if (color) where.variants.some.color = color
   }
 
@@ -40,44 +51,44 @@ export const getProducts = async ({ page = 1, limit = 12, category, gender, minP
     prisma.product.findMany({
       where,
       skip,
-      take:    Number(limit),
+      take: Number(limit),
       orderBy: { createdAt: 'desc' },
       include: {
         category: { select: { name: true, slug: true } },
-        images:   { where: { isMain: true }, take: 1 },
+        images: { where: { isMain: true }, take: 1 },
         variants: { select: { size: true, color: true, stock: true } },
         discounts: {
           where: { discount: { isActive: true } },
-          include: { discount: true }
-        }
-      }
+          include: { discount: true },
+        },
+      },
     }),
-    prisma.product.count({ where })
+    prisma.product.count({ where }),
   ])
 
   return {
     products: products.map(withFinalPrice),
     pagination: {
       total,
-      page:       Number(page),
-      limit:      Number(limit),
+      page: Number(page),
+      limit: Number(limit),
       totalPages: Math.ceil(total / limit),
-    }
+    },
   }
 }
 
 export const getProductBySlug = async (slug) => {
   const product = await prisma.product.findUnique({
-    where:   { slug, isActive: true },
+    where: { slug, isActive: true },
     include: {
       category: true,
-      images:   { orderBy: { order: 'asc' } },
+      images: { orderBy: { order: 'asc' } },
       variants: true,
       discounts: {
-        where:   { discount: { isActive: true } },
-        include: { discount: true }
-      }
-    }
+        where: { discount: { isActive: true } },
+        include: { discount: true },
+      },
+    },
   })
 
   if (!product) {

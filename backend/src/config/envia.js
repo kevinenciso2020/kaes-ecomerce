@@ -32,11 +32,12 @@ export const isEnviaConfigured = () => Boolean(enviaConfig().apiKey)
 
 const TIMEOUT_MS = 10_000
 
-const client = (baseURL) => axios.create({
-  baseURL,
-  timeout: TIMEOUT_MS,
-  headers: { Authorization: `Bearer ${enviaConfig().apiKey}`, 'Content-Type': 'application/json' },
-})
+const client = (baseURL) =>
+  axios.create({
+    baseURL,
+    timeout: TIMEOUT_MS,
+    headers: { Authorization: `Bearer ${enviaConfig().apiKey}`, 'Content-Type': 'application/json' },
+  })
 
 // 424: el admin ve el mensaje (los 5xx se ocultan como "error interno").
 const enviaError = (message, extra = {}) => Object.assign(new Error(message), { status: 424, ...extra })
@@ -59,15 +60,17 @@ const wrapHttp = async (fn) => {
     return unwrap(await fn())
   } catch (err) {
     if (err.status === 424) throw err
-    if (err.response?.status === 401) throw enviaError('Envia.com rechazó el token (ENVIA_API_KEY). Revisa que sea del ambiente correcto (sandbox o producción).')
+    if (err.response?.status === 401)
+      throw enviaError(
+        'Envia.com rechazó el token (ENVIA_API_KEY). Revisa que sea del ambiente correcto (sandbox o producción).',
+      )
     throw enviaError('No se pudo conectar con Envia.com', { cause: err })
   }
 }
 
 /** Rastreo de una o varias guías (POST /ship/generaltrack/). */
 export const enviaTrack = async (trackingNumbers) => {
-  const body = await wrapHttp(() => client(enviaConfig().shippingBase)
-    .post('/ship/generaltrack/', { trackingNumbers }))
+  const body = await wrapHttp(() => client(enviaConfig().shippingBase).post('/ship/generaltrack/', { trackingNumbers }))
   return Array.isArray(body.data) ? body.data : []
 }
 
@@ -99,7 +102,8 @@ export const verifyEnviaWebhook = ({ headers = {}, rawBody, now = Date.now() }) 
   if (!signature || !timestamp || !event) return { valid: false, reason: 'headers_missing' }
 
   const ts = Number(timestamp)
-  if (!Number.isFinite(ts) || Math.abs(now - ts) > WEBHOOK_MAX_AGE_MS) return { valid: false, reason: 'timestamp_out_of_range' }
+  if (!Number.isFinite(ts) || Math.abs(now - ts) > WEBHOOK_MAX_AGE_MS)
+    return { valid: false, reason: 'timestamp_out_of_range' }
 
   const body = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody ?? '')
   const expected = `v1=${crypto.createHmac('sha256', secret).update(`${timestamp}.${event}.${body}`).digest('hex')}`

@@ -44,23 +44,26 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
     setSizes(siz || [])
   }, [])
 
-  const loadProducts = useCallback(async (targetPage = page) => {
-    setError(null)
-    try {
-      const params = { page: targetPage, limit: 20 }
-      if (filters.search.trim()) params.search = filters.search.trim()
-      if (filters.category) params.category = filters.category
-      if (filters.status) params.isActive = filters.status
-      if (filters.lowStock) params.lowStock = filters.lowStock
-      const result = await client.products(params)
-      setProducts(result.products || [])
-      setTotal(result.total || 0)
-      setPage(result.page || 1)
-      setTotalPages(Math.max(1, result.totalPages || 1))
-    } catch (err) {
-      setError(err.message || 'Error al cargar productos')
-    }
-  }, [page, filters])
+  const loadProducts = useCallback(
+    async (targetPage = page) => {
+      setError(null)
+      try {
+        const params = { page: targetPage, limit: 20 }
+        if (filters.search.trim()) params.search = filters.search.trim()
+        if (filters.category) params.category = filters.category
+        if (filters.status) params.isActive = filters.status
+        if (filters.lowStock) params.lowStock = filters.lowStock
+        const result = await client.products(params)
+        setProducts(result.products || [])
+        setTotal(result.total || 0)
+        setPage(result.page || 1)
+        setTotalPages(Math.max(1, result.totalPages || 1))
+      } catch (err) {
+        setError(err.message || 'Error al cargar productos')
+      }
+    },
+    [page, filters],
+  )
 
   useEffect(() => {
     let mounted = true
@@ -81,13 +84,18 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
         if (mounted) setLoading(false)
       }
     })()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Recargar al cambiar filtros (con debounce para la búsqueda)
   useEffect(() => {
-    if (firstLoad.current) { firstLoad.current = false; return }
+    if (firstLoad.current) {
+      firstLoad.current = false
+      return
+    }
     const t = setTimeout(() => loadProducts(1), 350)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,7 +113,12 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
   }
 
   const archive = async (product) => {
-    if (!confirm(`¿Eliminar "${product.name}" de la tienda?\n\nDeja de verse y de venderse en la tienda. Se conservan sus fotos y el historial de pedidos, y puedes reactivarlo desde el filtro "Eliminados".`)) return
+    if (
+      !confirm(
+        `¿Eliminar "${product.name}" de la tienda?\n\nDeja de verse y de venderse en la tienda. Se conservan sus fotos y el historial de pedidos, y puedes reactivarlo desde el filtro "Eliminados".`,
+      )
+    )
+      return
     setRowBusy(product.id)
     try {
       await client.deleteProduct(product.id)
@@ -137,7 +150,10 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
       const fd = new FormData()
       fd.append('isFeatured', String(!product.isFeatured))
       await client.updateProduct(product.id, fd)
-      notify({ type: 'success', message: product.isFeatured ? 'Quitado de destacados' : 'Producto destacado en el inicio' })
+      notify({
+        type: 'success',
+        message: product.isFeatured ? 'Quitado de destacados' : 'Producto destacado en el inicio',
+      })
       await loadProducts()
     } catch (err) {
       notify({ type: 'error', message: err.message })
@@ -147,7 +163,9 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
   }
 
   const destroy = async (product) => {
-    const typed = prompt(`Eliminar DEFINITIVAMENTE "${product.name}" y sus fotos.\nSolo es posible si nunca se ha vendido.\n\nEscribe ELIMINAR para confirmar:`)
+    const typed = prompt(
+      `Eliminar DEFINITIVAMENTE "${product.name}" y sus fotos.\nSolo es posible si nunca se ha vendido.\n\nEscribe ELIMINAR para confirmar:`,
+    )
     if (typed !== 'ELIMINAR') return
     setRowBusy(product.id)
     try {
@@ -171,7 +189,9 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
     return (
       <div className="pl-denied">
         <p>No tienes permisos para ver esta página</p>
-        <a href="/auth/login?redirect=/admin/productos" className="pl-btn primary">Iniciar sesión</a>
+        <a href="/auth/login?redirect=/admin/productos" className="pl-btn primary">
+          Iniciar sesión
+        </a>
       </div>
     )
   }
@@ -182,34 +202,68 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
     <div className={staffMode ? 'pl pl-embedded' : 'pl container'}>
       <header className="pl-head">
         <div>
-          {!staffMode && <a href="/admin" className="pl-back">← Panel</a>}
+          {!staffMode && (
+            <a href="/admin" className="pl-back">
+              ← Panel
+            </a>
+          )}
           <h1>Productos</h1>
           <p className="pl-sub">{total} producto(s) con los filtros actuales</p>
         </div>
         {tab === 'products' && (
-          <button className="pl-btn primary" onClick={() => setEditing('new')} disabled={loading}>+ Nuevo producto</button>
+          <button className="pl-btn primary" onClick={() => setEditing('new')} disabled={loading}>
+            + Nuevo producto
+          </button>
         )}
       </header>
 
-      {!staffMode && <nav className="pl-tabs" role="tablist">
-        {[['products', 'Productos'], ['colors', `Colores (${colors.length})`], ['categories', `Categorías (${categories.length})`]].map(([key, label]) => (
-          <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label}</button>
-        ))}
-      </nav>}
+      {!staffMode && (
+        <nav className="pl-tabs" role="tablist">
+          {[
+            ['products', 'Productos'],
+            ['colors', `Colores (${colors.length})`],
+            ['categories', `Categorías (${categories.length})`],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={tab === key}
+              className={tab === key ? 'on' : ''}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
 
-      {error && <div className="pl-error" role="alert">{error}</div>}
+      {error && (
+        <div className="pl-error" role="alert">
+          {error}
+        </div>
+      )}
 
       {tab === 'colors' && <CatalogManager kind="colors" items={colors} onChanged={loadCatalog} notify={notify} />}
-      {tab === 'categories' && <CatalogManager kind="categories" items={categories} onChanged={loadCatalog} notify={notify} />}
+      {tab === 'categories' && (
+        <CatalogManager kind="categories" items={categories} onChanged={loadCatalog} notify={notify} />
+      )}
 
       {tab === 'products' && (
         <>
           <div className="pl-filters">
-            <input type="search" placeholder="Buscar por nombre o descripción…" value={filters.search}
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} />
+            <input
+              type="search"
+              placeholder="Buscar por nombre o descripción…"
+              value={filters.search}
+              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+            />
             <select value={filters.category} onChange={(e) => setFilters((f) => ({ ...f, category: e.target.value }))}>
               <option value="">Todas las categorías</option>
-              {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+              {categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
             </select>
             <select value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
               <option value="true">Activos</option>
@@ -221,7 +275,9 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
               <option value="true">Stock bajo</option>
             </select>
             {JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS) && (
-              <button className="pl-btn ghost" onClick={() => setFilters(EMPTY_FILTERS)}>Limpiar</button>
+              <button className="pl-btn ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
+                Limpiar
+              </button>
             )}
           </div>
 
@@ -229,76 +285,116 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
             <table className="pl-table">
               <thead>
                 <tr>
-                  <th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th aria-label="Acciones" />
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={6} className="pl-empty">Cargando…</td></tr>
+                  <tr>
+                    <td colSpan={6} className="pl-empty">
+                      Cargando…
+                    </td>
+                  </tr>
                 ) : products.length === 0 ? (
-                  <tr><td colSpan={6} className="pl-empty">
-                    No hay productos con estos filtros.{' '}
-                    <button className="pl-link" onClick={() => setEditing('new')}>Crear el primero</button>
-                  </td></tr>
-                ) : products.map((p) => {
-                  const img = p.images?.[0]?.url || '/placeholder.svg'
-                  const stock = p.totalStock ?? p.stock ?? 0
-                  const busy = rowBusy === p.id
-                  return (
-                    <tr key={p.id} className={p.isActive ? '' : 'archived'}>
-                      <td data-label="Producto">
-                        <div className="pl-product">
-                          <img src={cloudinaryUrl(img, { width: ANCHO_MINIATURA })} alt="" loading="lazy" />
-                          <div>
-                            <button className="pl-name" onClick={() => openEdit(p)}>{p.name}</button>
-                            <div className="pl-meta">
-                              {p.isFeatured && <span className="tag gold">★ Destacado</span>}
-                              {p._count?.variants > 0 && <span className="tag">{p._count.variants} variantes</span>}
-                              {p._count?.images === 0 && <span className="tag warn">Sin fotos</span>}
+                  <tr>
+                    <td colSpan={6} className="pl-empty">
+                      No hay productos con estos filtros.{' '}
+                      <button className="pl-link" onClick={() => setEditing('new')}>
+                        Crear el primero
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  products.map((p) => {
+                    const img = p.images?.[0]?.url || '/placeholder.svg'
+                    const stock = p.totalStock ?? p.stock ?? 0
+                    const busy = rowBusy === p.id
+                    return (
+                      <tr key={p.id} className={p.isActive ? '' : 'archived'}>
+                        <td data-label="Producto">
+                          <div className="pl-product">
+                            <img src={cloudinaryUrl(img, { width: ANCHO_MINIATURA })} alt="" loading="lazy" />
+                            <div>
+                              <button className="pl-name" onClick={() => openEdit(p)}>
+                                {p.name}
+                              </button>
+                              <div className="pl-meta">
+                                {p.isFeatured && <span className="tag gold">★ Destacado</span>}
+                                {p._count?.variants > 0 && <span className="tag">{p._count.variants} variantes</span>}
+                                {p._count?.images === 0 && <span className="tag warn">Sin fotos</span>}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
-                      <td data-label="Categoría">{p.category?.name || '—'}</td>
-                      <td data-label="Precio">{money(p.price)}</td>
-                      <td data-label="Stock" className={stock === 0 ? 'out' : p.lowStockCount > 0 ? 'low' : ''}>
-                        {stock === 0 ? 'Agotado' : stock}
-                        {stock > 0 && p.lowStockCount > 0 && <small> · bajo</small>}
-                      </td>
-                      <td data-label="Estado">
-                        <span className={`status ${p.isActive ? 'on' : 'off'}`}>{p.isActive ? 'Activo' : 'Eliminado'}</span>
-                      </td>
-                      <td className="pl-actions">
-                        <button className="pl-btn ghost" onClick={() => openEdit(p)} disabled={busy}>Editar</button>
-                        {p.isActive && (
-                          <button className="pl-btn ghost" onClick={() => toggleFeatured(p)} disabled={busy}>
-                            {p.isFeatured ? 'Quitar destacado' : '★ Destacar'}
+                        </td>
+                        <td data-label="Categoría">{p.category?.name || '—'}</td>
+                        <td data-label="Precio">{money(p.price)}</td>
+                        <td data-label="Stock" className={stock === 0 ? 'out' : p.lowStockCount > 0 ? 'low' : ''}>
+                          {stock === 0 ? 'Agotado' : stock}
+                          {stock > 0 && p.lowStockCount > 0 && <small> · bajo</small>}
+                        </td>
+                        <td data-label="Estado">
+                          <span className={`status ${p.isActive ? 'on' : 'off'}`}>
+                            {p.isActive ? 'Activo' : 'Eliminado'}
+                          </span>
+                        </td>
+                        <td className="pl-actions">
+                          <button className="pl-btn ghost" onClick={() => openEdit(p)} disabled={busy}>
+                            Editar
                           </button>
-                        )}
-                        {staffMode ? null : p.isActive ? (
-                          <button className="pl-btn ghost danger" onClick={() => archive(p)} disabled={busy}>Eliminar</button>
-                        ) : (
-                          <>
-                            <button className="pl-btn ghost" onClick={() => restore(p)} disabled={busy}>Reactivar</button>
-                            <button className="pl-btn ghost danger" onClick={() => destroy(p)} disabled={busy}>Borrar definitivamente</button>
-                          </>
-                        )}
-                        {p.isActive && (
-                          <a className="pl-btn ghost" href={`/productos/${p.slug}`} target="_blank" rel="noopener noreferrer">Ver</a>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
+                          {p.isActive && (
+                            <button className="pl-btn ghost" onClick={() => toggleFeatured(p)} disabled={busy}>
+                              {p.isFeatured ? 'Quitar destacado' : '★ Destacar'}
+                            </button>
+                          )}
+                          {staffMode ? null : p.isActive ? (
+                            <button className="pl-btn ghost danger" onClick={() => archive(p)} disabled={busy}>
+                              Eliminar
+                            </button>
+                          ) : (
+                            <>
+                              <button className="pl-btn ghost" onClick={() => restore(p)} disabled={busy}>
+                                Reactivar
+                              </button>
+                              <button className="pl-btn ghost danger" onClick={() => destroy(p)} disabled={busy}>
+                                Borrar definitivamente
+                              </button>
+                            </>
+                          )}
+                          {p.isActive && (
+                            <a
+                              className="pl-btn ghost"
+                              href={`/productos/${p.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Ver
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
               </tbody>
             </table>
           </div>
 
           {totalPages > 1 && (
             <div className="pl-pages">
-              <button className="pl-btn ghost" disabled={page <= 1} onClick={() => loadProducts(page - 1)}>← Anterior</button>
-              <span>Página {page} de {totalPages}</span>
-              <button className="pl-btn ghost" disabled={page >= totalPages} onClick={() => loadProducts(page + 1)}>Siguiente →</button>
+              <button className="pl-btn ghost" disabled={page <= 1} onClick={() => loadProducts(page - 1)}>
+                ← Anterior
+              </button>
+              <span>
+                Página {page} de {totalPages}
+              </span>
+              <button className="pl-btn ghost" disabled={page >= totalPages} onClick={() => loadProducts(page + 1)}>
+                Siguiente →
+              </button>
             </div>
           )}
         </>
@@ -319,7 +415,11 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
       )}
 
       <div className="pl-toasts" aria-live="polite">
-        {toasts.map((t) => <div key={t.id} className={`pl-toast ${t.type}`}>{t.message}</div>)}
+        {toasts.map((t) => (
+          <div key={t.id} className={`pl-toast ${t.type}`}>
+            {t.message}
+          </div>
+        ))}
       </div>
 
       <style>{`

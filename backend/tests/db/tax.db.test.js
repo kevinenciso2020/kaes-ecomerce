@@ -2,23 +2,44 @@ import { finalPrice } from '../../src/services/tax.service.js'
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
 
 const { prisma } = await import('../../src/config/prisma.js')
-const { setRate, applyPendingRate, getCurrentRate, getTaxSetting } = await import('../../src/services/tax-settings.service.js')
+const { setRate, applyPendingRate, getCurrentRate, getTaxSetting } =
+  await import('../../src/services/tax-settings.service.js')
 
 const TABLES = [
-  'payment_events', 'payments', 'order_status_logs', 'order_items', 'orders', 'cart_items',
-  'product_discounts', 'product_variants', 'product_images', 'product_available_sizes', 'products', 'categories', 'users',
+  'payment_events',
+  'payments',
+  'order_status_logs',
+  'order_items',
+  'orders',
+  'cart_items',
+  'product_discounts',
+  'product_variants',
+  'product_images',
+  'product_available_sizes',
+  'products',
+  'categories',
+  'users',
 ]
 
 let seq = 0
 const makeProduct = async ({ basePrice, taxRate = 19, variants } = {}) => {
   const category = await prisma.category.upsert({
-    where: { slug: 'camisetas' }, update: {}, create: { name: 'Camisetas', slug: 'camisetas' },
+    where: { slug: 'camisetas' },
+    update: {},
+    create: { name: 'Camisetas', slug: 'camisetas' },
   })
   const price = Math.round(basePrice * (1 + taxRate / 100))
   return prisma.product.create({
     data: {
-      name: `P${++seq}`, slug: `p-${seq}`, description: '', stock: 5, categoryId: category.id,
-      basePrice, taxRate, price, variants: variants ? { create: variants } : undefined,
+      name: `P${++seq}`,
+      slug: `p-${seq}`,
+      description: '',
+      stock: 5,
+      categoryId: category.id,
+      basePrice,
+      taxRate,
+      price,
+      variants: variants ? { create: variants } : undefined,
     },
     include: { variants: true },
   })
@@ -27,17 +48,24 @@ const makeProduct = async ({ basePrice, taxRate = 19, variants } = {}) => {
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${TABLES.map((t) => `"${t}"`).join(', ')} CASCADE`)
   await prisma.taxSetting.upsert({
-    where: { id: 1 }, update: { rate: 19, pendingRate: null }, create: { id: 1, rate: 19 },
+    where: { id: 1 },
+    update: { rate: 19, pendingRate: null },
+    create: { id: 1, rate: 19 },
   })
 })
 
-afterAll(async () => { await prisma.$disconnect() })
+afterAll(async () => {
+  await prisma.$disconnect()
+})
 
 describe('setRate', () => {
   it('recalcula productos y variantes con la tasa general; el exento no cambia', async () => {
     const normal = await makeProduct({
       basePrice: 20000,
-      variants: [{ size: 'M', color: 'Azul', stock: 2, basePrice: 30000, price: 35700 }, { size: 'L', color: 'Azul', stock: 2 }],
+      variants: [
+        { size: 'M', color: 'Azul', stock: 2, basePrice: 30000, price: 35700 },
+        { size: 'L', color: 'Azul', stock: 2 },
+      ],
     })
     const exento = await makeProduct({ basePrice: 10000, taxRate: 0 })
 
@@ -61,7 +89,9 @@ describe('setRate', () => {
     const user = await prisma.user.create({ data: { email: 'a@a.co', password: 'x', name: 'A', emailVerified: true } })
     const order = await prisma.order.create({
       data: {
-        userId: user.id, total: 23800, subtotal: 23800,
+        userId: user.id,
+        total: 23800,
+        subtotal: 23800,
         items: { create: [{ productId: product.id, quantity: 1, price: 23800 }] },
       },
       include: { items: true },
@@ -118,7 +148,8 @@ describe('setRate', () => {
 
   it('la variante de un producto exento no cambia', async () => {
     const exento = await makeProduct({
-      basePrice: 10000, taxRate: 0,
+      basePrice: 10000,
+      taxRate: 0,
       variants: [{ size: 'M', color: 'Azul', stock: 2, basePrice: 12000, price: 12000 }],
     })
     await setRate(5, 'u1')

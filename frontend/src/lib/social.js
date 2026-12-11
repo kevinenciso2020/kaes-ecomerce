@@ -3,11 +3,26 @@ import { SITE_CONFIG } from './site-config.js'
 
 /** Redes que se pueden configurar desde /admin/redes, en el orden en que se muestran. */
 export const SOCIAL_NETWORKS = [
-  { key: 'instagram', label: 'Instagram', domains: ['instagram.com'], placeholder: 'https://www.instagram.com/tu_usuario' },
-  { key: 'facebook',  label: 'Facebook',  domains: ['facebook.com', 'fb.com', 'fb.me'], placeholder: 'https://www.facebook.com/tu_pagina' },
-  { key: 'tiktok',    label: 'TikTok',    domains: ['tiktok.com'], placeholder: 'https://www.tiktok.com/@tu_usuario' },
-  { key: 'x',         label: 'X (Twitter)', domains: ['x.com', 'twitter.com'], placeholder: 'https://x.com/tu_usuario' },
-  { key: 'whatsapp',  label: 'WhatsApp',  domains: ['wa.me', 'whatsapp.com'], placeholder: '317 777 5704 o https://wa.me/573177775704' },
+  {
+    key: 'instagram',
+    label: 'Instagram',
+    domains: ['instagram.com'],
+    placeholder: 'https://www.instagram.com/tu_usuario',
+  },
+  {
+    key: 'facebook',
+    label: 'Facebook',
+    domains: ['facebook.com', 'fb.com', 'fb.me'],
+    placeholder: 'https://www.facebook.com/tu_pagina',
+  },
+  { key: 'tiktok', label: 'TikTok', domains: ['tiktok.com'], placeholder: 'https://www.tiktok.com/@tu_usuario' },
+  { key: 'x', label: 'X (Twitter)', domains: ['x.com', 'twitter.com'], placeholder: 'https://x.com/tu_usuario' },
+  {
+    key: 'whatsapp',
+    label: 'WhatsApp',
+    domains: ['wa.me', 'whatsapp.com'],
+    placeholder: '317 777 5704 o https://wa.me/573177775704',
+  },
 ]
 
 /** Sólo enlaces https al dominio de la red (el backend ya lo valida; esto es una segunda barrera). */
@@ -25,9 +40,11 @@ export const isSafeSocialUrl = (key, href) => {
 
 /** Redes con enlace, listas para pintar: [{ key, label, href }]. */
 export const visibleSocials = (links) =>
-  SOCIAL_NETWORKS
-    .filter((n) => isSafeSocialUrl(n.key, links?.[n.key]))
-    .map(({ key, label }) => ({ key, label, href: links[key] }))
+  SOCIAL_NETWORKS.filter((n) => isSafeSocialUrl(n.key, links?.[n.key])).map(({ key, label }) => ({
+    key,
+    label,
+    href: links[key],
+  }))
 
 /** Número (sólo dígitos) de un enlace de WhatsApp: wa.me/<num> o …whatsapp.com/send?phone=<num>. */
 const whatsappNumber = (href) => {
@@ -70,4 +87,7 @@ export const getSocialLinks = async () => {
 }
 
 /** Sólo para pruebas. */
-export const _resetSocialCache = () => { cached = null; expiresAt = 0 }
+export const _resetSocialCache = () => {
+  cached = null
+  expiresAt = 0
+}

@@ -6,7 +6,9 @@ const { getCurrentRate, getTaxSetting } = await import('../../src/services/tax-s
 const dbWithout = () => ({ taxSetting: { findUnique: vi.fn().mockResolvedValue(null) } })
 const dbWith = (rate) => ({ taxSetting: { findUnique: vi.fn().mockResolvedValue({ id: 1, rate }) } })
 
-afterEach(() => { delete process.env.TAX_DEFAULT_RATE })
+afterEach(() => {
+  delete process.env.TAX_DEFAULT_RATE
+})
 
 describe('tasa de IVA cuando falta la configuración', () => {
   it('usa 0 % (vendedor no responsable de IVA), no 19 %', async () => {

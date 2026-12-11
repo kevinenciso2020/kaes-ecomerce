@@ -28,7 +28,7 @@ import { prisma } from '../../src/config/prisma.js'
 import app from '../../src/app.js'
 
 const FRONTEND_LOCALHOST = 'http://localhost:4321'
-const FRONTEND_PROD      = 'https://kaes.example.com'
+const FRONTEND_PROD = 'https://kaes.example.com'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -38,18 +38,18 @@ afterEach(() => {
   process.env.NODE_ENV = 'test'
 })
 
-const loginRequest = (body) =>
-  request(app)
-    .post('/api/v1/auth/login')
-    .set('Origin', FRONTEND_LOCALHOST)
-    .send(body)
+const loginRequest = (body) => request(app).post('/api/v1/auth/login').set('Origin', FRONTEND_LOCALHOST).send(body)
 
 describe('POST /api/v1/auth/login — cookie configuration (test env)', () => {
   it('sets both auth cookies with httpOnly, secure, lax (test env) and proper maxAge', async () => {
     const bcrypt = await import('bcryptjs')
     const hashedPassword = await bcrypt.hash('secret123', 4)
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER', password: hashedPassword,
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ada',
+      role: 'CUSTOMER',
+      password: hashedPassword,
     })
     prisma.refreshToken.create.mockResolvedValueOnce({})
 
@@ -60,7 +60,7 @@ describe('POST /api/v1/auth/login — cookie configuration (test env)', () => {
     const setCookie = res.headers['set-cookie'] || []
     expect(setCookie).toHaveLength(2)
 
-    const accessCookie  = setCookie.find((c) => c.startsWith('accessToken='))
+    const accessCookie = setCookie.find((c) => c.startsWith('accessToken='))
     const refreshCookie = setCookie.find((c) => c.startsWith('refreshToken='))
 
     expect(accessCookie).toBeDefined()
@@ -95,7 +95,11 @@ describe('POST /api/v1/auth/login — cookie configuration (production env)', ()
         user: {
           findMany: vi.fn(),
           findUnique: vi.fn().mockResolvedValueOnce({
-            id: 'u1', email: 'a@b.com', name: 'Ada', role: 'CUSTOMER', password: hashedPassword,
+            id: 'u1',
+            email: 'a@b.com',
+            name: 'Ada',
+            role: 'CUSTOMER',
+            password: hashedPassword,
           }),
           findFirst: vi.fn(),
           update: vi.fn(),
@@ -140,14 +144,11 @@ describe('POST /api/v1/auth/logout — cookie clearing', () => {
   it('clears both auth cookies', async () => {
     prisma.refreshToken.deleteMany.mockResolvedValueOnce({ count: 0 })
 
-    const res = await request(app)
-      .post('/api/v1/auth/logout')
-      .set('Origin', 'http://localhost:4321')
-      .send({})
+    const res = await request(app).post('/api/v1/auth/logout').set('Origin', 'http://localhost:4321').send({})
 
     expect(res.status).toBe(200)
     const setCookie = res.headers['set-cookie'] || []
-    const clearAccess  = setCookie.find((c) => c.startsWith('accessToken='))
+    const clearAccess = setCookie.find((c) => c.startsWith('accessToken='))
     const clearRefresh = setCookie.find((c) => c.startsWith('refreshToken='))
 
     expect(clearAccess).toBeDefined()
@@ -158,20 +159,18 @@ describe('POST /api/v1/auth/logout — cookie clearing', () => {
 describe('GET /api/v1/auth/me — cookie-based auth', () => {
   it('accepts the accessToken cookie without Authorization header', async () => {
     const jwt = await import('jsonwebtoken')
-    const token = jwt.sign({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' }, process.env.JWT_SECRET, { expiresIn: '15m' })
+    const token = jwt.sign({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' }, process.env.JWT_SECRET, {
+      expiresIn: '15m',
+    })
 
-    const res = await request(app)
-      .get('/api/v1/auth/me')
-      .set('Cookie', `accessToken=${token}`)
+    const res = await request(app).get('/api/v1/auth/me').set('Cookie', `accessToken=${token}`)
 
     expect(res.status).toBe(200)
     expect(res.body.user).toMatchObject({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
   })
 
   it('rejects an invalid cookie', async () => {
-    const res = await request(app)
-      .get('/api/v1/auth/me')
-      .set('Cookie', 'accessToken=garbage')
+    const res = await request(app).get('/api/v1/auth/me').set('Cookie', 'accessToken=garbage')
 
     expect(res.status).toBe(401)
   })

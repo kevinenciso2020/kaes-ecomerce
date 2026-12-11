@@ -4,7 +4,13 @@ import { SignedXml } from 'xml-crypto'
 import { getConfig } from '../../../src/services/einvoice/config.js'
 import { computeInvoiceAmounts, formatMoney } from '../../../src/services/einvoice/amounts.js'
 import { computeCufe, computeCude, softwareSecurityCode, qrUrl } from '../../../src/services/einvoice/cufe.js'
-import { buildInvoiceXml, buildCreditNoteXml, buildDebitNoteXml, buildAttachedDocument, normalizeBuyer } from '../../../src/services/einvoice/ubl-builder.js'
+import {
+  buildInvoiceXml,
+  buildCreditNoteXml,
+  buildDebitNoteXml,
+  buildAttachedDocument,
+  normalizeBuyer,
+} from '../../../src/services/einvoice/ubl-builder.js'
 import { signUblXml } from '../../../src/services/einvoice/signer.js'
 import { resolveLocation } from '../../../src/services/einvoice/divipola.js'
 import { TEST_ENV, withEnv, testCertPem, validateAgainstDianXsd } from '../../helpers/einvoice.js'
@@ -36,13 +42,24 @@ const buildDoc = (buyer) => {
   const issueTime = '10:15:30-05:00'
   const nb = normalizeBuyer(buyer)
   const cufe = computeCufe({
-    number: fullNumber, issueDate, issueTime,
-    lineExtension: formatMoney(a.totals.lineExtension), taxIva: formatMoney(a.totals.taxTotal),
-    payable: formatMoney(a.totals.payable), supplierNit: config.issuer.nit, customerId: nb.docNumber,
-    technicalKey: config.resolution.technicalKey, environment: config.environment,
+    number: fullNumber,
+    issueDate,
+    issueTime,
+    lineExtension: formatMoney(a.totals.lineExtension),
+    taxIva: formatMoney(a.totals.taxTotal),
+    payable: formatMoney(a.totals.payable),
+    supplierNit: config.issuer.nit,
+    customerId: nb.docNumber,
+    technicalKey: config.resolution.technicalKey,
+    environment: config.environment,
   })
   const doc = {
-    fullNumber, issueDate, issueTime, cufe, orderId: 'ord_123', note: 'Pedido ord_123',
+    fullNumber,
+    issueDate,
+    issueTime,
+    cufe,
+    orderId: 'ord_123',
+    note: 'Pedido ord_123',
     securityCode: softwareSecurityCode(config.software.id, config.software.pin, fullNumber),
     qr: qrUrl(config.environment, cufe),
   }
@@ -69,14 +86,20 @@ describe('factura UBL 2.1', () => {
     const xml = buildInvoiceXml({ config, doc, buyer: b, amounts: a })
     const result = await validateAgainstDianXsd(signUblXml(xml, config.cert), 'Invoice')
     expect(result.errors).toEqual([])
-    expect(xml).toContain('<cbc:ID schemeAgencyID="195" schemeAgencyName="CO, DIAN (Dirección de Impuestos y Aduanas Nacionales)" schemeName="13">222222222222</cbc:ID>')
+    expect(xml).toContain(
+      '<cbc:ID schemeAgencyID="195" schemeAgencyName="CO, DIAN (Dirección de Impuestos y Aduanas Nacionales)" schemeName="13">222222222222</cbc:ID>',
+    )
     expect(xml).toContain('<cbc:TaxLevelCode listName="49">R-99-PN</cbc:TaxLevelCode>')
     expect(xml).toContain('<cbc:CustomizationID>10</cbc:CustomizationID>')
     expect(xml).toContain('Camiseta básica &lt;negra&gt; &amp; blanca')
   })
 
   it('informa NIT con DV para un adquiriente empresa', async () => {
-    const { doc, buyer: b, amounts: a } = buildDoc({ ...buyer, docType: '31', docNumber: '800197268', dv: '4', name: 'EMPRESA S.A.S.' })
+    const {
+      doc,
+      buyer: b,
+      amounts: a,
+    } = buildDoc({ ...buyer, docType: '31', docNumber: '800197268', dv: '4', name: 'EMPRESA S.A.S.' })
     const xml = buildInvoiceXml({ config, doc, buyer: b, amounts: a })
     expect(xml).toContain('schemeID="4" schemeName="31">800197268</cbc:ID>')
     expect(xml).toContain('<cbc:AdditionalAccountID>1</cbc:AdditionalAccountID><cac:Party><cac:PartyIdentification>')
@@ -90,12 +113,16 @@ describe('factura UBL 2.1', () => {
     const text = (tag) => dom.getElementsByTagName(tag)[0].textContent
     const lme = dom.getElementsByTagName('cac:LegalMonetaryTotal')[0]
     const cufe = computeCufe({
-      number: text('cbc:ID'), issueDate: text('cbc:IssueDate'), issueTime: text('cbc:IssueTime'),
+      number: text('cbc:ID'),
+      issueDate: text('cbc:IssueDate'),
+      issueTime: text('cbc:IssueTime'),
       lineExtension: lme.getElementsByTagName('cbc:LineExtensionAmount')[0].textContent,
       taxIva: dom.getElementsByTagName('cac:TaxTotal')[0].getElementsByTagName('cbc:TaxAmount')[0].textContent,
       payable: lme.getElementsByTagName('cbc:PayableAmount')[0].textContent,
-      supplierNit: config.issuer.nit, customerId: '222222222222',
-      technicalKey: config.resolution.technicalKey, environment: '2',
+      supplierNit: config.issuer.nit,
+      customerId: '222222222222',
+      technicalKey: config.resolution.technicalKey,
+      environment: '2',
     })
     expect(text('cbc:UUID')).toBe(cufe)
     expect(text('sts:QRCode')).toBe(`https://catalogo-vpfe-hab.dian.gov.co/document/searchqr?documentkey=${cufe}`)
@@ -123,19 +150,30 @@ describe('nota crédito UBL 2.1', () => {
     const { buyer: b, amounts: a } = buildDoc({})
     const fullNumber = 'NC1'
     const cude = computeCude({
-      number: fullNumber, issueDate: '2026-10-11', issueTime: '09:00:00-05:00',
-      lineExtension: formatMoney(a.totals.lineExtension), taxIva: formatMoney(a.totals.taxTotal),
-      payable: formatMoney(a.totals.payable), supplierNit: config.issuer.nit, customerId: b.docNumber,
-      softwarePin: config.software.pin, environment: config.environment,
+      number: fullNumber,
+      issueDate: '2026-10-11',
+      issueTime: '09:00:00-05:00',
+      lineExtension: formatMoney(a.totals.lineExtension),
+      taxIva: formatMoney(a.totals.taxTotal),
+      payable: formatMoney(a.totals.payable),
+      supplierNit: config.issuer.nit,
+      customerId: b.docNumber,
+      softwarePin: config.software.pin,
+      environment: config.environment,
     })
     const xml = buildCreditNoteXml({
       config,
       buyer: b,
       amounts: a,
       doc: {
-        fullNumber, issueDate: '2026-10-11', issueTime: '09:00:00-05:00', cufe: cude, orderId: 'ord_123',
+        fullNumber,
+        issueDate: '2026-10-11',
+        issueTime: '09:00:00-05:00',
+        cufe: cude,
+        orderId: 'ord_123',
         securityCode: softwareSecurityCode(config.software.id, config.software.pin, fullNumber),
-        qr: qrUrl('2', cude), reason: 'Pedido cancelado',
+        qr: qrUrl('2', cude),
+        reason: 'Pedido cancelado',
         invoice: { fullNumber: 'SETP990000001', cufe: 'a'.repeat(96), issueDate: '2026-10-10' },
       },
     })
@@ -151,10 +189,16 @@ describe('nota débito UBL 2.1', () => {
   it('es válida contra el XSD y verificable', async () => {
     const { buyer: b, amounts: a } = buildDoc({})
     const xml = buildDebitNoteXml({
-      config, buyer: b, amounts: a,
+      config,
+      buyer: b,
+      amounts: a,
       doc: {
-        fullNumber: 'ND1', issueDate: '2026-10-11', issueTime: '09:00:00-05:00', cufe: 'b'.repeat(96),
-        securityCode: softwareSecurityCode(config.software.id, config.software.pin, 'ND1'), qr: qrUrl('2', 'b'),
+        fullNumber: 'ND1',
+        issueDate: '2026-10-11',
+        issueTime: '09:00:00-05:00',
+        cufe: 'b'.repeat(96),
+        securityCode: softwareSecurityCode(config.software.id, config.software.pin, 'ND1'),
+        qr: qrUrl('2', 'b'),
         invoice: { fullNumber: 'SETP990000001', cufe: 'a'.repeat(96), issueDate: '2026-10-10' },
       },
     })
@@ -171,8 +215,12 @@ describe('AttachedDocument', () => {
     const { doc, buyer: b, amounts: a } = buildDoc({})
     const signedInvoice = signUblXml(buildInvoiceXml({ config, doc, buyer: b, amounts: a }), config.cert)
     const attached = buildAttachedDocument({
-      config, doc: { ...doc, type: 'INVOICE' }, buyer: b, signedXml: signedInvoice,
-      applicationResponse: '<ApplicationResponse/>', validation: { date: '2026-10-10', time: '10:16:00-05:00' },
+      config,
+      doc: { ...doc, type: 'INVOICE' },
+      buyer: b,
+      signedXml: signedInvoice,
+      applicationResponse: '<ApplicationResponse/>',
+      validation: { date: '2026-10-10', time: '10:16:00-05:00' },
     })
     const signed = signUblXml(attached, config.cert)
     expect(verify(signed).ok).toBe(true)

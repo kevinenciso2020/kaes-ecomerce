@@ -25,11 +25,18 @@ describe('ImageUploader', () => {
     const onChange = vi.fn()
     render(<ImageUploader onChange={onChange} />)
     const input = screen.getByPlaceholderText(/URLs de imagen/)
-    fireEvent.change(input, { target: { value: 'https://res.cloudinary.com/demo/image/upload/a.jpg https://res.cloudinary.com/demo/image/upload/b.jpg' } })
+    fireEvent.change(input, {
+      target: {
+        value: 'https://res.cloudinary.com/demo/image/upload/a.jpg https://res.cloudinary.com/demo/image/upload/b.jpg',
+      },
+    })
     fireEvent.click(screen.getByText('Agregar URL'))
     expect(onChange).toHaveBeenLastCalledWith({
       files: [],
-      urls: ['https://res.cloudinary.com/demo/image/upload/a.jpg', 'https://res.cloudinary.com/demo/image/upload/b.jpg'],
+      urls: [
+        'https://res.cloudinary.com/demo/image/upload/a.jpg',
+        'https://res.cloudinary.com/demo/image/upload/b.jpg',
+      ],
     })
   })
 
@@ -43,7 +50,13 @@ describe('ImageUploader', () => {
   })
 
   it('respeta el máximo de imágenes', () => {
-    render(<ImageUploader onChange={() => {}} maxImages={1} images={[{ id: 'i1', url: 'https://res.cloudinary.com/d/image/upload/x.jpg', isMain: true }]} />)
+    render(
+      <ImageUploader
+        onChange={() => {}}
+        maxImages={1}
+        images={[{ id: 'i1', url: 'https://res.cloudinary.com/d/image/upload/x.jpg', isMain: true }]}
+      />,
+    )
     expect(screen.getByPlaceholderText(/URLs de imagen/).disabled).toBe(true)
   })
 })

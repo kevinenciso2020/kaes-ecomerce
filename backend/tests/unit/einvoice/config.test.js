@@ -22,8 +22,19 @@ describe('getConfig — NIT del emisor', () => {
   })
 
   it('informa todo lo que falta sin lanzar al importar', () => {
-    restore = withEnv({ EINVOICE_ISSUER_NIT: undefined, EINVOICE_SOFTWARE_ID: undefined, EINVOICE_CERT_PEM_BASE64: undefined, EINVOICE_KEY_PEM_BASE64: undefined })
-    const err = (() => { try { getConfig() } catch (e) { return e } })()
+    restore = withEnv({
+      EINVOICE_ISSUER_NIT: undefined,
+      EINVOICE_SOFTWARE_ID: undefined,
+      EINVOICE_CERT_PEM_BASE64: undefined,
+      EINVOICE_KEY_PEM_BASE64: undefined,
+    })
+    const err = (() => {
+      try {
+        getConfig()
+      } catch (e) {
+        return e
+      }
+    })()
     expect(err.code).toBe('EINVOICE_CONFIG')
     expect(err.missing).toEqual(expect.arrayContaining(['EINVOICE_ISSUER_NIT', 'EINVOICE_SOFTWARE_ID']))
   })

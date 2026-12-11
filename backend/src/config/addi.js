@@ -130,16 +130,20 @@ export const buildApplicationBody = ({ order, callbackUrl, redirectionUrl, logoU
     shippingAmount: Math.round(Number(order.shipping || 0)),
     totalTaxesAmount: 0,
     currency: 'COP',
-    items: [{
-      sku: order.id,
-      name: `Pedido KAES #${shortId}`,
-      quantity: 1,
-      unitPrice: total,
-      tax: 0,
-      category: 'ropa',
-    }],
+    items: [
+      {
+        sku: order.id,
+        name: `Pedido KAES #${shortId}`,
+        quantity: 1,
+        unitPrice: total,
+        tax: 0,
+        category: 'ropa',
+      },
+    ],
     client: {
-      ...(order.buyerDocNumber ? { idType: order.buyerDocType === '31' ? 'NIT' : 'CC', idNumber: order.buyerDocNumber } : {}),
+      ...(order.buyerDocNumber
+        ? { idType: order.buyerDocType === '31' ? 'NIT' : 'CC', idNumber: order.buyerDocNumber }
+        : {}),
       firstName,
       lastName,
       email: order.user?.email,
@@ -169,7 +173,7 @@ export const createApplication = async (params) => {
   })
 
   const location = res.headers.get('location')
-  if (location && (res.status >= 300 && res.status < 400)) return location
+  if (location && res.status >= 300 && res.status < 400) return location
   // Algunas versiones responden 200/201 con la URL en el cuerpo.
   if (res.ok) {
     const data = await res.json().catch(() => null)
@@ -214,7 +218,9 @@ export const verifyCallbackAuth = (authorization) => {
 export const getAmountLimits = async (amount) => {
   try {
     const slug = encodeURIComponent(process.env.ADDI_ALLY_SLUG || '')
-    const res = await fetchWithTimeout(`${urls().api}/allies/${slug}/config?requestedamount=${Math.round(Number(amount) || 0)}`)
+    const res = await fetchWithTimeout(
+      `${urls().api}/allies/${slug}/config?requestedamount=${Math.round(Number(amount) || 0)}`,
+    )
     if (!res.ok) return null
     const data = await res.json()
     const min = Number(data?.minAmount)

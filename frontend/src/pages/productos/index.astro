@@ -10,32 +10,32 @@ let sizes = []
 let pagination = {}
 
 const { searchParams } = Astro.url
-const page     = searchParams.get('page')     || '1'
+const page = searchParams.get('page') || '1'
 const category = searchParams.get('category') || ''
-const search   = searchParams.get('search')   || ''
+const search = searchParams.get('search') || ''
 const minPrice = searchParams.get('minPrice') || ''
 const maxPrice = searchParams.get('maxPrice') || ''
-const size     = searchParams.get('size')     || ''
-const gender   = ['HOMBRE', 'MUJER'].includes(searchParams.get('gender')) ? searchParams.get('gender') : ''
+const size = searchParams.get('size') || ''
+const gender = ['HOMBRE', 'MUJER'].includes(searchParams.get('gender')) ? searchParams.get('gender') : ''
 
 const queryParams = { page, limit: '12' }
 if (category) queryParams.category = category
-if (search)   queryParams.search   = search
+if (search) queryParams.search = search
 if (minPrice) queryParams.minPrice = minPrice
 if (maxPrice) queryParams.maxPrice = maxPrice
-if (size)     queryParams.size     = size
-if (gender)   queryParams.gender   = gender
+if (size) queryParams.size = size
+if (gender) queryParams.gender = gender
 
 try {
   const [productsData, categoriesData, sizesData] = await Promise.all([
     api.products.list(queryParams),
     api.categories.list(),
-    api.catalog.sizes('LETTER'),  // Solo tallas LETTER para el filtro principal de ropa
+    api.catalog.sizes('LETTER'), // Solo tallas LETTER para el filtro principal de ropa
   ])
-  products   = Array.isArray(productsData.products) ? productsData.products : []
+  products = Array.isArray(productsData.products) ? productsData.products : []
   pagination = productsData.pagination || {}
   categories = Array.isArray(categoriesData) ? categoriesData : []
-  sizes      = Array.isArray(sizesData) ? sizesData : []
+  sizes = Array.isArray(sizesData) ? sizesData : []
 } catch (e) {
   console.error('Error:', e)
 }
@@ -49,14 +49,11 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
 
 <ShopLayout title="Productos">
   <div class="catalog-page container">
-
     <aside class="sidebar" aria-label="Filtros">
       <details class="filters-collapse" open>
         <summary class="sidebar-title">
           Filtros
-          {activeFiltersCount > 0 && (
-            <span class="filter-count">{activeFiltersCount}</span>
-          )}
+          {activeFiltersCount > 0 && <span class="filter-count">{activeFiltersCount}</span>}
           <span class="filters-chevron" aria-hidden="true">
             <Icon name="chevronDown" size={16} />
           </span>
@@ -64,7 +61,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
 
         <div class="filters-body">
           <div class="filter-group">
-            <label class="filter-label" for="search-input">Buscar</label>
+            <label class="filter-label" for="search-input">
+              Buscar
+            </label>
             <input
               type="text"
               id="search-input"
@@ -78,13 +77,21 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
           <div class="filter-group">
             <span class="filter-label">Género</span>
             <div class="filter-options">
-              {[['', 'Todos'], ['HOMBRE', 'Hombre'], ['MUJER', 'Mujer']].map(([value, label]) => {
+              {[
+                ['', 'Todos'],
+                ['HOMBRE', 'Hombre'],
+                ['MUJER', 'Mujer'],
+              ].map(([value, label]) => {
                 const params = new URLSearchParams(searchParams)
                 params.delete('page')
-                if (value) params.set('gender', value); else params.delete('gender')
+                if (value) params.set('gender', value)
+                else params.delete('gender')
                 const qs = params.toString()
                 return (
-                  <a href={qs ? `/productos?${qs}` : '/productos'} class={gender === value ? 'filter-option active' : 'filter-option'}>
+                  <a
+                    href={qs ? `/productos?${qs}` : '/productos'}
+                    class={gender === value ? 'filter-option active' : 'filter-option'}
+                  >
                     {label}
                   </a>
                 )
@@ -137,7 +144,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
                 inputmode="numeric"
                 min="0"
               />
-              <span class="price-sep" aria-hidden="true">—</span>
+              <span class="price-sep" aria-hidden="true">
+                —
+              </span>
               <input
                 type="number"
                 id="max-price"
@@ -166,10 +175,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
     <main class="catalog-main">
       <div class="catalog-header">
         <h1 class="catalog-title">
-          {category
-            ? ((categories.find((c) => c.slug === category)?.name) || 'Productos')
-            : 'Colección'
-          }
+          {category ? categories.find((c) => c.slug === category)?.name || 'Productos' : 'Colección'}
         </h1>
         <span class="catalog-count">
           {pagination.total || products.length} {products.length === 1 ? 'producto' : 'productos'}
@@ -179,33 +185,36 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       {products.length === 0 ? (
         <div class="empty-state">
           <p>No se encontraron productos con los filtros aplicados.</p>
-          <a href="/productos" class="btn btn-outline">Ver todos</a>
+          <a href="/productos" class="btn btn-outline">
+            Ver todos
+          </a>
         </div>
       ) : (
         <div class="products-grid">
           {products.map((product) => {
             const productUrl = `/productos/${product.slug}`
-            const imageUrl   = product.images?.[0]?.url
-            const price      = Number(product.finalPrice ?? product.price).toLocaleString('es-CO')
-            const hasOffer   = Number(product.finalPrice) < Number(product.price)
-            const offerPct   = hasOffer ? Math.round((1 - Number(product.finalPrice) / Number(product.price)) * 100) : 0
-            const sizes      = [...new Set((product.variants || []).map((v) => v.size).filter(Boolean))].slice(0, 3)
+            const imageUrl = product.images?.[0]?.url
+            const price = Number(product.finalPrice ?? product.price).toLocaleString('es-CO')
+            const hasOffer = Number(product.finalPrice) < Number(product.price)
+            const offerPct = hasOffer ? Math.round((1 - Number(product.finalPrice) / Number(product.price)) * 100) : 0
+            const sizes = [...new Set((product.variants || []).map((v) => v.size).filter(Boolean))].slice(0, 3)
             return (
               <a href={productUrl} class="product-card" aria-label={`Ver producto ${product.name}`}>
                 <div class="product-image">
-                  {imageUrl
-                    ? <img
-                        src={cloudinaryUrl(imageUrl, { width: 480 })}
-                        srcset={cloudinarySrcset(imageUrl, ANCHOS_TARJETA)}
-                        sizes="(min-width: 1024px) 300px, 50vw"
-                        alt={product.name}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    : <div class="product-image-placeholder">
-                        <Icon name="box" size={32} />
-                      </div>
-                  }
+                  {imageUrl ? (
+                    <img
+                      src={cloudinaryUrl(imageUrl, { width: 480 })}
+                      srcset={cloudinarySrcset(imageUrl, ANCHOS_TARJETA)}
+                      sizes="(min-width: 1024px) 300px, 50vw"
+                      alt={product.name}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div class="product-image-placeholder">
+                      <Icon name="box" size={32} />
+                    </div>
+                  )}
                   {product.isFeatured && <span class="product-badge">Destacado</span>}
                 </div>
                 <div class="product-info">
@@ -213,13 +222,19 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
                   <h3 class="product-name">{product.name}</h3>
                   <div class="product-footer">
                     <p class="product-price">
-                      {hasOffer && <s style="opacity:.5;margin-right:.5rem;font-weight:400">${Number(product.price).toLocaleString('es-CO')}</s>}
+                      {hasOffer && (
+                        <s style="opacity:.5;margin-right:.5rem;font-weight:400">
+                          ${Number(product.price).toLocaleString('es-CO')}
+                        </s>
+                      )}
                       ${price}
                       {hasOffer && <span style="margin-left:.5rem;color:#b91c1c;font-size:.8em">-{offerPct}%</span>}
                     </p>
                     {sizes.length > 0 && (
                       <div class="product-sizes">
-                        {sizes.map((s) => <span class="size-tag">{s}</span>)}
+                        {sizes.map((s) => (
+                          <span class="size-tag">{s}</span>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -250,7 +265,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
         </nav>
       )}
     </main>
-
   </div>
 </ShopLayout>
 
@@ -273,8 +287,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
     const min = document.getElementById('min-price').value
     const max = document.getElementById('max-price').value
     const p = new URLSearchParams(window.location.search)
-    if (min) p.set('minPrice', min); else p.delete('minPrice')
-    if (max) p.set('maxPrice', max); else p.delete('maxPrice')
+    if (min) p.set('minPrice', min)
+    else p.delete('minPrice')
+    if (max) p.set('maxPrice', max)
+    else p.delete('maxPrice')
     p.delete('page')
     window.location.href = `/productos?${p}`
   })
@@ -282,291 +298,346 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
 
 <style>
   .catalog-page {
-    display:   grid;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap:       1.5rem;
-    padding:   calc(var(--header-height) + 1.5rem) var(--container-padding) 3rem;
+    gap: 1.5rem;
+    padding: calc(var(--header-height) + 1.5rem) var(--container-padding) 3rem;
     max-width: var(--max-width);
-    margin:    0 auto;
+    margin: 0 auto;
   }
 
-  .sidebar { width: 100%; }
+  .sidebar {
+    width: 100%;
+  }
 
   .filters-collapse {
-    border:        1.5px solid var(--color-gray-200);
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    background:    var(--color-white);
-    overflow:      hidden;
+    background: var(--color-white);
+    overflow: hidden;
   }
 
   .sidebar-title {
-    display:         flex;
-    align-items:     center;
-    gap:             0.5rem;
-    padding:         0.85rem 1rem;
-    font-size:       0.7rem;
-    font-weight:     600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color:          var(--color-gray-500);
-    cursor:         pointer;
-    list-style:     none;
-    user-select:    none;
+    color: var(--color-gray-500);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
   }
-  .sidebar-title::-webkit-details-marker { display: none; }
+  .sidebar-title::-webkit-details-marker {
+    display: none;
+  }
 
   .filters-chevron {
     margin-left: auto;
     display: inline-flex;
     transition: transform 200ms ease;
   }
-  details[open] .filters-chevron { transform: rotate(180deg); }
+  details[open] .filters-chevron {
+    transform: rotate(180deg);
+  }
 
   .filter-count {
-    background:    var(--color-black);
-    color:         var(--color-white);
-    font-size:     0.65rem;
-    padding:       1px 7px;
+    background: var(--color-black);
+    color: var(--color-white);
+    font-size: 0.65rem;
+    padding: 1px 7px;
     border-radius: var(--radius-full);
-    font-weight:   700;
+    font-weight: 700;
     letter-spacing: 0;
   }
 
   .filters-body {
-    padding:       0 1rem 1rem;
-    border-top:    1.5px solid var(--color-gray-200);
-    padding-top:   1rem;
+    padding: 0 1rem 1rem;
+    border-top: 1.5px solid var(--color-gray-200);
+    padding-top: 1rem;
   }
 
-  .filter-group  { margin-bottom: 1.25rem; }
-  .filter-label  {
-    display:        block;
-    font-size:      0.7rem;
-    font-weight:    600;
+  .filter-group {
+    margin-bottom: 1.25rem;
+  }
+  .filter-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color:          var(--color-gray-500);
-    margin-bottom:  0.5rem;
+    color: var(--color-gray-500);
+    margin-bottom: 0.5rem;
   }
 
-  .filter-options { display: flex; flex-direction: column; gap: 0.15rem; }
-  .filter-option  {
-    padding:       0.5rem 0.65rem;
+  .filter-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .filter-option {
+    padding: 0.5rem 0.65rem;
     border-radius: var(--radius-md);
-    font-size:     0.875rem;
-    color:         var(--color-gray-600);
-    transition:    all 150ms;
+    font-size: 0.875rem;
+    color: var(--color-gray-600);
+    transition: all 150ms;
   }
   .filter-option:hover,
   .filter-option.active {
     background: var(--color-gray-100);
-    color:      var(--color-black);
+    color: var(--color-black);
     font-weight: 500;
   }
 
-  .size-options { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .size-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
   .size-btn {
-    min-width:    40px;
-    height:       36px;
-    display:      inline-flex;
-    align-items:  center;
+    min-width: 40px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    padding:      0 0.55rem;
-    border:       1px solid var(--color-gray-200);
+    padding: 0 0.55rem;
+    border: 1px solid var(--color-gray-200);
     border-radius: var(--radius-md);
-    font-size:    0.75rem;
-    font-weight:  500;
-    color:        var(--color-gray-600);
-    transition:   all 150ms;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-gray-600);
+    transition: all 150ms;
   }
   .size-btn:hover,
   .size-btn.active {
     border-color: var(--color-black);
-    background:   var(--color-black);
-    color:        white;
+    background: var(--color-black);
+    color: white;
   }
 
   .price-inputs {
-    display:     flex;
+    display: flex;
     align-items: center;
-    gap:         0.5rem;
+    gap: 0.5rem;
     margin-bottom: 0.5rem;
   }
   .price-inputs .form-input {
-    flex:       1;
-    min-width:  0;
-    padding:    0.5rem 0.6rem;
-    font-size:  0.85rem;
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.85rem;
   }
-  .price-sep { color: var(--color-gray-400); font-size: 0.85rem; }
-  .btn-sm    { padding: 0.45rem 1rem; font-size: 0.8rem; }
+  .price-sep {
+    color: var(--color-gray-400);
+    font-size: 0.85rem;
+  }
+  .btn-sm {
+    padding: 0.45rem 1rem;
+    font-size: 0.8rem;
+  }
 
   .clear-btn {
-    display:         inline-flex;
-    align-items:     center;
-    gap:             0.4rem;
-    font-size:       0.8rem;
-    color:           var(--color-danger);
-    margin-top:      0.5rem;
-    font-weight:     500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--color-danger);
+    margin-top: 0.5rem;
+    font-weight: 500;
   }
 
-  .catalog-main  { min-width: 0; }
+  .catalog-main {
+    min-width: 0;
+  }
 
   .catalog-header {
-    display:         flex;
-    align-items:     baseline;
+    display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    margin-bottom:   1.25rem;
-    flex-wrap:       wrap;
-    gap:             0.5rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .catalog-title {
     font-family: var(--font-serif);
-    font-size:   1.4rem;
+    font-size: 1.4rem;
     font-weight: 600;
-    color:       var(--color-black);
-    margin:      0;
+    color: var(--color-black);
+    margin: 0;
   }
 
   .catalog-count {
     font-size: 0.8rem;
-    color:     var(--color-gray-500);
+    color: var(--color-gray-500);
   }
 
   .empty-state {
-    display:        flex;
+    display: flex;
     flex-direction: column;
-    align-items:    center;
-    gap:            1rem;
-    padding:        3rem 1.5rem;
-    text-align:     center;
-    color:          var(--color-gray-500);
-    background:     var(--color-gray-50);
-    border-radius:  var(--radius-lg);
+    align-items: center;
+    gap: 1rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: var(--color-gray-500);
+    background: var(--color-gray-50);
+    border-radius: var(--radius-lg);
   }
 
   .product-card {
-    display:        flex;
+    display: flex;
     flex-direction: column;
-    border-radius:  var(--radius-lg);
-    overflow:       hidden;
-    border:         1px solid var(--color-gray-200);
-    transition:     all 200ms;
-    background:     var(--color-white);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--color-gray-200);
+    transition: all 200ms;
+    background: var(--color-white);
     text-decoration: none;
     color: inherit;
   }
   .product-card:hover {
-    transform:    translateY(-3px);
-    box-shadow:   var(--shadow-md);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
     border-color: transparent;
   }
 
   .product-image {
-    position:      relative;
-    aspect-ratio:  3/4;
-    overflow:      hidden;
-    background:    var(--color-gray-100);
+    position: relative;
+    aspect-ratio: 3/4;
+    overflow: hidden;
+    background: var(--color-gray-100);
   }
   .product-image img {
-    width:      100%;
-    height:     100%;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     transition: transform 400ms;
   }
-  .product-card:hover .product-image img { transform: scale(1.04); }
+  .product-card:hover .product-image img {
+    transform: scale(1.04);
+  }
   .product-image-placeholder {
-    width:           100%;
-    height:          100%;
-    display:         flex;
-    align-items:     center;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    color:           var(--color-gray-400);
+    color: var(--color-gray-400);
   }
 
   .product-badge {
-    position:       absolute;
-    top:            0.6rem;
-    left:           0.6rem;
-    background:     var(--color-black);
-    color:          white;
-    font-size:      0.6rem;
-    font-weight:    600;
-    padding:        3px 8px;
-    border-radius:  var(--radius-sm);
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    background: var(--color-black);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
-  .product-info { padding: 0.85rem; }
+  .product-info {
+    padding: 0.85rem;
+  }
   .product-category {
-    font-size:      0.65rem;
-    font-weight:    600;
+    font-size: 0.65rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color:          var(--color-gray-400);
-    margin-bottom:  0.2rem;
+    color: var(--color-gray-400);
+    margin-bottom: 0.2rem;
   }
   .product-name {
-    font-size:      0.875rem;
-    font-weight:    500;
-    color:          var(--color-gray-800);
-    margin-bottom:  0.5rem;
-    line-height:    1.3;
-    display:        -webkit-box;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-gray-800);
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+    display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow:       hidden;
+    overflow: hidden;
   }
   .product-footer {
-    display:         flex;
-    align-items:     center;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap:             0.5rem;
+    gap: 0.5rem;
   }
   .product-price {
-    font-size:  0.95rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    color:      var(--color-black);
-    margin:     0;
+    color: var(--color-black);
+    margin: 0;
   }
-  .product-sizes { display: flex; gap: 0.2rem; }
+  .product-sizes {
+    display: flex;
+    gap: 0.2rem;
+  }
   .size-tag {
-    font-size:    0.6rem;
-    padding:      1px 5px;
-    border:       1px solid var(--color-gray-200);
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border: 1px solid var(--color-gray-200);
     border-radius: 2px;
-    color:        var(--color-gray-400);
+    color: var(--color-gray-400);
   }
 
   .pagination {
-    display:         flex;
-    align-items:     center;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    gap:             1rem;
-    margin-top:      2.5rem;
-    flex-wrap:       wrap;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    flex-wrap: wrap;
   }
-  .pagination-info { font-size: 0.85rem; color: var(--color-gray-500); }
-  .btn-pagination { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; font-size: 0.85rem; }
+  .pagination-info {
+    font-size: 0.85rem;
+    color: var(--color-gray-500);
+  }
+  .btn-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
 
   @media (min-width: 768px) {
     .catalog-page {
       grid-template-columns: 240px 1fr;
-      gap:                   2rem;
-      padding-top:           calc(var(--header-height) + 2rem);
+      gap: 2rem;
+      padding-top: calc(var(--header-height) + 2rem);
     }
-    .sidebar { width: 240px; }
-    .filters-collapse { border: none; background: transparent; }
-    .sidebar-title { padding: 0 0 1rem 0; cursor: default; pointer-events: none; }
-    .sidebar-title::-webkit-details-marker { display: none; }
-    .filters-chevron { display: none; }
-    details[open] .filters-chevron { display: none; }
+    .sidebar {
+      width: 240px;
+    }
+    .filters-collapse {
+      border: none;
+      background: transparent;
+    }
+    .sidebar-title {
+      padding: 0 0 1rem 0;
+      cursor: default;
+      pointer-events: none;
+    }
+    .sidebar-title::-webkit-details-marker {
+      display: none;
+    }
+    .filters-chevron {
+      display: none;
+    }
+    details[open] .filters-chevron {
+      display: none;
+    }
     .filters-body {
-      padding:     0;
-      border-top:  none;
+      padding: 0;
+      border-top: none;
       padding-top: 0;
     }
   }
@@ -574,14 +645,18 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
   @media (min-width: 1024px) {
     .catalog-page {
       grid-template-columns: 260px 1fr;
-      gap:                   3rem;
+      gap: 3rem;
     }
-    .sidebar { width: 260px; }
+    .sidebar {
+      width: 260px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .product-card,
     .product-image img,
-    .filters-chevron { transition: none; }
+    .filters-chevron {
+      transition: none;
+    }
   }
 </style>

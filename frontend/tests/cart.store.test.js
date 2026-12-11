@@ -8,11 +8,11 @@ const loadFresh = async () => {
   vi.doMock('../src/lib/api.js', () => ({
     api: {
       cart: {
-        get:    vi.fn(),
-        add:    vi.fn(),
+        get: vi.fn(),
+        add: vi.fn(),
         update: vi.fn(),
         remove: vi.fn(),
-        clear:  vi.fn(),
+        clear: vi.fn(),
       },
     },
   }))
@@ -134,14 +134,23 @@ describe('cart.store — logged-in branch', () => {
     const { api } = await import('../src/lib/api.js')
     api.cart.add.mockResolvedValueOnce({})
     api.cart.get.mockResolvedValueOnce({
-      items: [{
-        id: 'ci-1', productId: 'p1', size: 'M', color: 'red', quantity: 2,
-        product: { name: 'X', price: '50', slug: 'x', images: [{ url: '' }] },
-      }],
+      items: [
+        {
+          id: 'ci-1',
+          productId: 'p1',
+          size: 'M',
+          color: 'red',
+          quantity: 2,
+          product: { name: 'X', price: '50', slug: 'x', images: [{ url: '' }] },
+        },
+      ],
     })
     await cartStoreModule.addToCart(product, 2, 'M', 'red')
     expect(api.cart.add).toHaveBeenCalledWith({
-      productId: 'p1', quantity: 2, size: 'M', color: 'red',
+      productId: 'p1',
+      quantity: 2,
+      size: 'M',
+      color: 'red',
     })
     expect(cartStoreModule.cartItems.get()).toHaveLength(1)
     expect(cartStoreModule.cartItems.get()[0].quantity).toBe(2)

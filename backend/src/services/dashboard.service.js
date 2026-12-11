@@ -2,14 +2,13 @@ import { withGuestCustomer } from './guest.service.js'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../config/prisma.js'
 
-
 /**
  * Devuelve un timestamp (Date) en UTC truncado al inicio del bucket.
  * Usamos DATE_TRUNC en SQL para que sea la base de datos quien agrupe —
  * más preciso y soporta zonas horarias vía server_timezone.
  */
 const RANGE_DAYS = {
-  '7d':  7,
+  '7d': 7,
   '30d': 30,
   '90d': 90,
   '12m': 365,
@@ -30,17 +29,17 @@ export const getOverview = async () => {
     prisma.product.count(),
     prisma.order.count(),
     prisma.order.aggregate({
-      _sum:   { total: true },
-      where:  { status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] } },
+      _sum: { total: true },
+      where: { status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] } },
     }),
     prisma.order.count({
       where: { createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } },
     }),
     prisma.order.aggregate({
-      _sum:  { total: true },
+      _sum: { total: true },
       where: {
         createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
-        status:    { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
+        status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
       },
     }),
   ])
@@ -108,9 +107,9 @@ export const getSalesSeries = async ({ range = '30d' } = {}) => {
     const found = map.get(key)
     series.push({
       // Mediodía UTC = mañana en Colombia: el navegador muestra el día correcto
-      date:    `${key}T12:00:00.000Z`,
+      date: `${key}T12:00:00.000Z`,
       revenue: found ? Number(found.revenue) : 0,
-      orders:  found ? Number(found.orderCount) : 0,
+      orders: found ? Number(found.orderCount) : 0,
     })
     if (bucket === 'month') cursor.setUTCMonth(cursor.getUTCMonth() + 1)
     else cursor.setUTCDate(cursor.getUTCDate() + 1)
@@ -131,7 +130,7 @@ export const getTopProducts = async ({ limit = 10, range = '90d' } = {}) => {
     where: {
       order: {
         createdAt: { gte: start },
-        status:    { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
+        status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
       },
     },
     _sum: { quantity: true },
@@ -144,7 +143,9 @@ export const getTopProducts = async ({ limit = 10, range = '90d' } = {}) => {
   const products = await prisma.product.findMany({
     where: { id: { in: grouped.map((g) => g.productId) } },
     select: {
-      id: true, name: true, slug: true,
+      id: true,
+      name: true,
+      slug: true,
       images: { where: { isMain: true }, take: 1 },
       category: { select: { name: true } },
     },
@@ -169,7 +170,7 @@ export const getSalesByCategory = async ({ range = '90d' } = {}) => {
     where: {
       order: {
         createdAt: { gte: start },
-        status:    { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
+        status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] },
       },
     },
     select: {
@@ -186,7 +187,7 @@ export const getSalesByCategory = async ({ range = '90d' } = {}) => {
     const revenue = Number(item.price) * item.quantity
     const current = map.get(cat.id) || { categoryId: cat.id, name: cat.name, slug: cat.slug, revenue: 0, units: 0 }
     current.revenue += revenue
-    current.units   += item.quantity
+    current.units += item.quantity
     map.set(cat.id, current)
   }
 
@@ -219,10 +220,7 @@ export const getLowStock = async ({ limit = 20 } = {}) => {
   const candidates = await prisma.product.findMany({
     where: {
       isActive: true,
-      OR: [
-        { stock: { lte: 5 } },
-        { variants: { some: { stock: { lte: 5 } } } },
-      ],
+      OR: [{ stock: { lte: 5 } }, { variants: { some: { stock: { lte: 5 } } } }],
     },
     include: {
       variants: { select: { size: true, color: true, stock: true, lowStockThreshold: true } },

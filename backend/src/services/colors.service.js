@@ -16,7 +16,9 @@ export const getColorBySlug = async (slug) => {
 export const createColor = async ({ name, hex }) => {
   const cleanName = String(name).trim()
   const slug = generateSlug(cleanName)
-  const exists = await prisma.color.findFirst({ where: { OR: [{ slug }, { name: { equals: cleanName, mode: 'insensitive' } }] } })
+  const exists = await prisma.color.findFirst({
+    where: { OR: [{ slug }, { name: { equals: cleanName, mode: 'insensitive' } }] },
+  })
   if (exists) throw httpError(409, `Ya existe el color "${exists.name}"`)
   const last = await prisma.color.aggregate({ _max: { order: true } })
   return prisma.color.create({
@@ -33,7 +35,8 @@ export const updateColor = async (id, { name, hex }) => {
     // El nombre del color se guarda en las variantes: renombrarlo aquí no
     // actualiza productos existentes, así que sólo se permite si no se usa.
     const used = await prisma.productVariant.count({ where: { color: color.name } })
-    if (used > 0) throw httpError(409, `No se puede renombrar: ${used} variante(s) usan "${color.name}". Crea un color nuevo.`)
+    if (used > 0)
+      throw httpError(409, `No se puede renombrar: ${used} variante(s) usan "${color.name}". Crea un color nuevo.`)
     data.name = name.trim()
     data.slug = generateSlug(name)
   }

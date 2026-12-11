@@ -48,12 +48,12 @@ export const computeOrderProfit = (order) => {
 
   return {
     total,
-    fee,                       // null = la pasarela no informó la comisión
-    taxWithheld,               // null = no informado
+    fee, // null = la pasarela no informó la comisión
+    taxWithheld, // null = no informado
     netReceived: num(payment?.netReceived),
     shipping,
     cost: roundMoney(cost),
-    itemsWithoutCost,          // > 0 → la ganancia está sobreestimada
+    itemsWithoutCost, // > 0 → la ganancia está sobreestimada
     feeKnown: fee !== null,
     netProfit,
     margin: total > 0 ? Math.round((netProfit / total) * 1000) / 10 : 0, // % con 1 decimal
@@ -72,7 +72,10 @@ export const getProfitSummary = async ({ range = '30d' } = {}) => {
   const orders = await prisma.order.findMany({
     where: { status: { in: PAID_STATUSES }, paidAt: { gte: start } },
     select: {
-      id: true, total: true, shipping: true, paymentProvider: true,
+      id: true,
+      total: true,
+      shipping: true,
+      paymentProvider: true,
       items: { select: { quantity: true, unitCost: true } },
       payment: { select: { provider: true, providerFee: true, taxWithheld: true, netReceived: true } },
     },

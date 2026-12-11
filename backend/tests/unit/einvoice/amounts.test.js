@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { computeInvoiceAmounts, formatMoney } from '../../../src/services/einvoice/amounts.js'
 
-const item = (unitPrice, quantity = 1, taxRate = 19, description = 'Camiseta') =>
-  ({ description, code: 'SKU', quantity, unitPrice, taxRate })
+const item = (unitPrice, quantity = 1, taxRate = 19, description = 'Camiseta') => ({
+  description,
+  code: 'SKU',
+  quantity,
+  unitPrice,
+  taxRate,
+})
 
 describe('computeInvoiceAmounts', () => {
   it('separa base e IVA de un precio con IVA incluido', () => {

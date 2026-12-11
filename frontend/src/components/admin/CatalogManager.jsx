@@ -33,17 +33,24 @@ export default function CatalogManager({ kind, items, onChanged, notify }) {
     e.preventDefault()
     if (name.trim().length < 2) return notify?.({ type: 'error', message: 'El nombre debe tener al menos 2 letras' })
     const ok = await run(
-      () => (isColors ? api.admin.createColor({ name: name.trim(), hex }) : api.admin.createCategory({ name: name.trim(), description })),
+      () =>
+        isColors
+          ? api.admin.createColor({ name: name.trim(), hex })
+          : api.admin.createCategory({ name: name.trim(), description }),
       isColors ? 'Color creado' : 'Categoría creada',
     )
-    if (ok) { setName(''); setDescription('') }
+    if (ok) {
+      setName('')
+      setDescription('')
+    }
   }
 
   const saveEdit = async () => {
     const ok = await run(
-      () => (isColors
-        ? api.admin.updateColor(editing.id, { name: editing.name, hex: editing.hex })
-        : api.admin.updateCategory(editing.id, { name: editing.name, description: editing.description })),
+      () =>
+        isColors
+          ? api.admin.updateColor(editing.id, { name: editing.name, hex: editing.hex })
+          : api.admin.updateCategory(editing.id, { name: editing.name, description: editing.description }),
       'Cambios guardados',
     )
     if (ok) setEditing(null)
@@ -57,10 +64,31 @@ export default function CatalogManager({ kind, items, onChanged, notify }) {
   return (
     <div className="cm">
       <form className="cm-create" onSubmit={create}>
-        {isColors && <input type="color" value={hex} onChange={(e) => setHex(e.target.value.toUpperCase())} aria-label="Tono del color" />}
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={isColors ? 'Nuevo color (ej. Terracota)' : 'Nueva categoría (ej. Buzos)'} maxLength={isColors ? 40 : 60} />
-        {!isColors && <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" maxLength={300} />}
-        <button type="submit" disabled={busy}>Agregar</button>
+        {isColors && (
+          <input
+            type="color"
+            value={hex}
+            onChange={(e) => setHex(e.target.value.toUpperCase())}
+            aria-label="Tono del color"
+          />
+        )}
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={isColors ? 'Nuevo color (ej. Terracota)' : 'Nueva categoría (ej. Buzos)'}
+          maxLength={isColors ? 40 : 60}
+        />
+        {!isColors && (
+          <input
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Descripción (opcional)"
+            maxLength={300}
+          />
+        )}
+        <button type="submit" disabled={busy}>
+          Agregar
+        </button>
       </form>
 
       <p className="cm-hint">
@@ -74,11 +102,27 @@ export default function CatalogManager({ kind, items, onChanged, notify }) {
           <li key={item.id}>
             {editing?.id === item.id ? (
               <div className="cm-edit">
-                {isColors && <input type="color" value={editing.hex} onChange={(e) => setEditing({ ...editing, hex: e.target.value.toUpperCase() })} />}
+                {isColors && (
+                  <input
+                    type="color"
+                    value={editing.hex}
+                    onChange={(e) => setEditing({ ...editing, hex: e.target.value.toUpperCase() })}
+                  />
+                )}
                 <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-                {!isColors && <input value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} placeholder="Descripción" />}
-                <button type="button" onClick={saveEdit} disabled={busy}>Guardar</button>
-                <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancelar</button>
+                {!isColors && (
+                  <input
+                    value={editing.description || ''}
+                    onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+                    placeholder="Descripción"
+                  />
+                )}
+                <button type="button" onClick={saveEdit} disabled={busy}>
+                  Guardar
+                </button>
+                <button type="button" className="ghost" onClick={() => setEditing(null)}>
+                  Cancelar
+                </button>
               </div>
             ) : (
               <>
@@ -88,8 +132,12 @@ export default function CatalogManager({ kind, items, onChanged, notify }) {
                   {!isColors && <small>{item._count?.products ?? 0} producto(s)</small>}
                 </span>
                 <span className="cm-actions">
-                  <button type="button" className="ghost" onClick={() => setEditing({ ...item })}>Editar</button>
-                  <button type="button" className="ghost danger" onClick={() => remove(item)} disabled={busy}>Eliminar</button>
+                  <button type="button" className="ghost" onClick={() => setEditing({ ...item })}>
+                    Editar
+                  </button>
+                  <button type="button" className="ghost danger" onClick={() => remove(item)} disabled={busy}>
+                    Eliminar
+                  </button>
                 </span>
               </>
             )}

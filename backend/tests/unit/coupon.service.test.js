@@ -44,61 +44,47 @@ describe('validateCoupon', () => {
   })
 
   it('returns invalid when maxUses has been reached', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ maxUses: 5, usedCount: 5 }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ maxUses: 5, usedCount: 5 }))
     const result = await validateCoupon('PROMO10', 1000)
     expect(result.valid).toBe(false)
     expect(result.error).toMatch(/límite de usos/)
   })
 
   it('returns invalid when subtotal is below minPurchase', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ minPurchase: '500' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ minPurchase: '500' }))
     const result = await validateCoupon('PROMO10', 100)
     expect(result.valid).toBe(false)
     expect(result.error).toMatch(/mínima/)
   })
 
   it('computes PERCENTAGE discount', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ type: 'PERCENTAGE', value: '10' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ type: 'PERCENTAGE', value: '10' }))
     const result = await validateCoupon('PROMO10', 1000)
     expect(result.valid).toBe(true)
     expect(result.coupon.discount).toBe(100)
   })
 
   it('computes FIXED discount', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ type: 'FIXED', value: '250' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ type: 'FIXED', value: '250' }))
     const result = await validateCoupon('PROMO10', 1000)
     expect(result.valid).toBe(true)
     expect(result.coupon.discount).toBe(250)
   })
 
   it('caps discount at subtotal (cannot exceed order total)', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ type: 'PERCENTAGE', value: '90' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ type: 'PERCENTAGE', value: '90' }))
     const result = await validateCoupon('PROMO10', 100)
     expect(result.coupon.discount).toBe(90)
   })
 
   it('does not allow discount > subtotal when FIXED > subtotal', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ type: 'FIXED', value: '500' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ type: 'FIXED', value: '500' }))
     const result = await validateCoupon('PROMO10', 100)
     expect(result.coupon.discount).toBe(100)
   })
 
   it('includes code, type, value in returned coupon', async () => {
-    prisma.coupon.findFirst.mockResolvedValueOnce(
-      baseCoupon({ type: 'PERCENTAGE', value: '15' }),
-    )
+    prisma.coupon.findFirst.mockResolvedValueOnce(baseCoupon({ type: 'PERCENTAGE', value: '15' }))
     const result = await validateCoupon('PROMO10', 1000)
     expect(result.coupon.code).toBe('PROMO10')
     expect(result.coupon.type).toBe('PERCENTAGE')
@@ -137,6 +123,8 @@ describe('validateCoupon — primera compra', () => {
     prisma.order = { findFirst: vi.fn().mockResolvedValue({ id: 'o1' }) }
     const r = await validateCoupon('TRINITY', 100000, prisma, { userId: 'u1', email: 'a@b.co' })
     expect(r).toMatchObject({ valid: false, error: 'Este cupón es solo para tu primera compra' })
-    expect(prisma.order.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ paidAt: { not: null } }) }))
+    expect(prisma.order.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ paidAt: { not: null } }) }),
+    )
   })
 })

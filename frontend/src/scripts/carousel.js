@@ -53,8 +53,8 @@ function initCarousel(root) {
   if (controles) controles.hidden = false
 
   // 2. Medidas (se recalculan si cambia el tamaño).
-  let paso = 0   // ancho de una tarjeta + separación
-  let ciclo = 0  // ancho de una vuelta completa
+  let paso = 0 // ancho de una tarjeta + separación
+  let ciclo = 0 // ancho de una vuelta completa
   const medir = () => {
     const gap = parseFloat(getComputedStyle(track).columnGap) || 0
     const primera = track.firstElementChild
@@ -112,7 +112,12 @@ function initCarousel(root) {
   const mover = (dir) => {
     if (!paso) return
     const base = salto ? salto.hasta : offset
-    salto = { desde: offset, hasta: base + dir * paso, inicio: performance.now(), duracion: reducido ? 1 : DURACION_SALTO_MS }
+    salto = {
+      desde: offset,
+      hasta: base + dir * paso,
+      inicio: performance.now(),
+      duracion: reducido ? 1 : DURACION_SALTO_MS,
+    }
     arrancar()
   }
   root.querySelector('[data-carousel-prev]')?.addEventListener('click', () => mover(-1))
@@ -123,13 +128,27 @@ function initCarousel(root) {
     btnPausa.setAttribute('aria-label', pausado ? 'Reanudar carrusel' : 'Pausar carrusel')
   })
 
-  viewport.addEventListener('mouseenter', () => { encima = true })
-  viewport.addEventListener('mouseleave', () => { encima = false })
-  viewport.addEventListener('focusin', () => { encima = true })
-  viewport.addEventListener('focusout', () => { encima = false })
+  viewport.addEventListener('mouseenter', () => {
+    encima = true
+  })
+  viewport.addEventListener('mouseleave', () => {
+    encima = false
+  })
+  viewport.addEventListener('focusin', () => {
+    encima = true
+  })
+  viewport.addEventListener('focusout', () => {
+    encima = false
+  })
 
   let toqueX = null
-  viewport.addEventListener('touchstart', (e) => { toqueX = e.touches[0]?.clientX ?? null }, { passive: true })
+  viewport.addEventListener(
+    'touchstart',
+    (e) => {
+      toqueX = e.touches[0]?.clientX ?? null
+    },
+    { passive: true },
+  )
   viewport.addEventListener('touchend', (e) => {
     const inicio = toqueX
     toqueX = null

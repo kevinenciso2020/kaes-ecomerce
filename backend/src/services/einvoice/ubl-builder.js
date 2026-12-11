@@ -55,9 +55,11 @@ const address = (tag, loc, line) =>
   `</cac:${tag}>`
 
 const TAX_SCHEME_NAMES = { '01': 'IVA', '04': 'INC', ZA: 'IVA e INC', ZZ: 'No aplica' }
-const taxScheme = (id) => `<cac:TaxScheme><cbc:ID>${esc(id)}</cbc:ID><cbc:Name>${esc(TAX_SCHEME_NAMES[id] ?? id)}</cbc:Name></cac:TaxScheme>`
+const taxScheme = (id) =>
+  `<cac:TaxScheme><cbc:ID>${esc(id)}</cbc:ID><cbc:Name>${esc(TAX_SCHEME_NAMES[id] ?? id)}</cbc:Name></cac:TaxScheme>`
 // listName 48 = responsable de IVA, 49 = no responsable (tabla 13.2.6.1).
-const taxLevel = (code, schemeId) => `<cbc:TaxLevelCode listName="${schemeId === '01' || schemeId === 'ZA' ? '48' : '49'}">${esc(code)}</cbc:TaxLevelCode>`
+const taxLevel = (code, schemeId) =>
+  `<cbc:TaxLevelCode listName="${schemeId === '01' || schemeId === 'ZA' ? '48' : '49'}">${esc(code)}</cbc:TaxLevelCode>`
 
 const supplierParty = (issuer, resolution) => {
   const id = { docNumber: issuer.nit, docType: '31', dv: issuer.dv }
@@ -101,7 +103,7 @@ export const normalizeBuyer = (buyer = {}) => {
     ...(hasDoc ? buyer : FINAL_CONSUMER),
     isFinalConsumer: !hasDoc,
     name: hasDoc ? buyer.name : FINAL_CONSUMER.name,
-    personType: hasDoc ? (buyer.personType || (buyer.docType === '31' ? '1' : '2')) : '2',
+    personType: hasDoc ? buyer.personType || (buyer.docType === '31' ? '1' : '2') : '2',
     email: buyer.email ?? null,
     location: buyer.location ?? null,
     addressLine: buyer.addressLine ?? null,
@@ -117,7 +119,9 @@ const customerParty = (buyer) => {
     `<cac:PartyIdentification>${companyId('ID', id)}</cac:PartyIdentification>` +
     `<cac:PartyName><cbc:Name>${esc(buyer.name)}</cbc:Name></cac:PartyName>` +
     // Venta fuera de establecimiento (comercio electrónico): se informa la dirección de entrega.
-    (buyer.location && buyer.addressLine ? `<cac:PhysicalLocation>${address('Address', buyer.location, buyer.addressLine)}</cac:PhysicalLocation>` : '') +
+    (buyer.location && buyer.addressLine
+      ? `<cac:PhysicalLocation>${address('Address', buyer.location, buyer.addressLine)}</cac:PhysicalLocation>`
+      : '') +
     '<cac:PartyTaxScheme>' +
     `<cbc:RegistrationName>${esc(buyer.name)}</cbc:RegistrationName>` +
     companyId('CompanyID', id) +
@@ -270,20 +274,26 @@ export const buildInvoiceXml = ({ config, doc, buyer, amounts }) =>
 
 const NOTE_KINDS = {
   credit: {
-    root: 'CreditNote', ns: NS.creditNote, customization: '20', // 20 = referencia una factura electrónica
+    root: 'CreditNote',
+    ns: NS.creditNote,
+    customization: '20', // 20 = referencia una factura electrónica
     profile: 'DIAN 2.1: Nota Crédito de Factura Electrónica de Venta',
     typeCode: '<cbc:CreditNoteTypeCode>91</cbc:CreditNoteTypeCode>',
     responseCode: '2', // 2 = anulación de factura electrónica (tabla 13.2.4)
     defaultReason: 'Anulación de factura electrónica',
-    line: ['CreditNoteLine', 'CreditedQuantity'], total: 'LegalMonetaryTotal',
+    line: ['CreditNoteLine', 'CreditedQuantity'],
+    total: 'LegalMonetaryTotal',
   },
   debit: {
-    root: 'DebitNote', ns: NS.debitNote, customization: '30', // 30 = referencia una factura electrónica
+    root: 'DebitNote',
+    ns: NS.debitNote,
+    customization: '30', // 30 = referencia una factura electrónica
     profile: 'DIAN 2.1: Nota Débito de Factura Electrónica de Venta',
     typeCode: '',
     responseCode: '4', // 4 = otros (tabla 13.2.5)
     defaultReason: 'Ajuste a la factura electrónica',
-    line: ['DebitNoteLine', 'DebitedQuantity'], total: 'RequestedMonetaryTotal',
+    line: ['DebitNoteLine', 'DebitedQuantity'],
+    total: 'RequestedMonetaryTotal',
   },
 }
 
@@ -362,7 +372,14 @@ export const buildAttachedDocument = ({ config, doc, buyer, signedXml, applicati
   `<cbc:IssueTime>${doc.issueTime}</cbc:IssueTime>` +
   '<cbc:DocumentType>Contenedor de Factura Electrónica</cbc:DocumentType>' +
   `<cbc:ParentDocumentID>${esc(doc.fullNumber)}</cbc:ParentDocumentID>` +
-  attachedParty('SenderParty', { name: config.issuer.name, docNumber: config.issuer.nit, docType: '31', dv: config.issuer.dv, taxLevelCode: config.issuer.taxLevelCode, taxSchemeId: config.issuer.taxSchemeId }) +
+  attachedParty('SenderParty', {
+    name: config.issuer.name,
+    docNumber: config.issuer.nit,
+    docType: '31',
+    dv: config.issuer.dv,
+    taxLevelCode: config.issuer.taxLevelCode,
+    taxSchemeId: config.issuer.taxSchemeId,
+  }) +
   attachedParty('ReceiverParty', { ...buyer, taxLevelCode: 'R-99-PN', taxSchemeId: 'ZZ' }) +
   '<cac:Attachment><cac:ExternalReference>' +
   '<cbc:MimeCode>text/xml</cbc:MimeCode><cbc:EncodingCode>UTF-8</cbc:EncodingCode>' +

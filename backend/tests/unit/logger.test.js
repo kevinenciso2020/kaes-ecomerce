@@ -50,9 +50,12 @@ describe('logger — redaction', () => {
 
   it('redacts req.headers.authorization', () => {
     const { logger, lines } = createCapturingLogger(PROD_REDACT_PATHS)
-    logger.info({
-      req: { headers: { authorization: 'Bearer eyJhbGc.payload.sig', cookie: 'accessToken=xyz' } },
-    }, 'test.req')
+    logger.info(
+      {
+        req: { headers: { authorization: 'Bearer eyJhbGc.payload.sig', cookie: 'accessToken=xyz' } },
+      },
+      'test.req',
+    )
     const out = lines.join('')
     expect(out).not.toContain('eyJhbGc')
     expect(out).not.toContain('accessToken=xyz')

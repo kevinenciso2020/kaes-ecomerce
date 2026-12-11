@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import {
-  ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend,
-} from 'recharts'
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts'
 import { api } from '../../lib/api.js'
 
 const PIE_COLORS = ['#000000', '#374151', '#6b7280', '#9ca3af', '#d1d5db', '#f3f4f6', '#1f2937', '#4b5563']
@@ -11,17 +9,30 @@ function formatCOP(n) {
 }
 
 export default function CategoryPieChart() {
-  const [data, setData]     = useState(null)
+  const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError]   = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    api.admin.dashboard.byCategory({ range: '90d' })
-      .then((res) => { if (!cancelled) { setData(res.categories || []); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err.message); setLoading(false) } })
-    return () => { cancelled = true }
+    api.admin.dashboard
+      .byCategory({ range: '90d' })
+      .then((res) => {
+        if (!cancelled) {
+          setData(res.categories || [])
+          setLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const total = data?.reduce((sum, c) => sum + c.revenue, 0) || 0
@@ -55,7 +66,9 @@ export default function CategoryPieChart() {
                 stroke="#fff"
                 strokeWidth={2}
               >
-                {data.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                {data.map((_, i) => (
+                  <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                ))}
               </Pie>
               <Tooltip
                 contentStyle={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 6, fontSize: 12 }}
@@ -64,11 +77,7 @@ export default function CategoryPieChart() {
                   props.payload.name,
                 ]}
               />
-              <Legend
-                verticalAlign="bottom"
-                iconSize={8}
-                wrapperStyle={{ fontSize: 11 }}
-              />
+              <Legend verticalAlign="bottom" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
             </PieChart>
           </ResponsiveContainer>
         )}

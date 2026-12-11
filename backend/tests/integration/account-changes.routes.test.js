@@ -35,8 +35,14 @@ const PASSWORD = 'Clave12345'
 let HASH
 
 const user = (over = {}) => ({
-  id: 'u1', name: 'Ana', email: 'ana@kaes.co', role: 'CUSTOMER', isActive: true,
-  emailVerified: true, password: HASH, ...over,
+  id: 'u1',
+  name: 'Ana',
+  email: 'ana@kaes.co',
+  role: 'CUSTOMER',
+  isActive: true,
+  emailVerified: true,
+  password: HASH,
+  ...over,
 })
 
 beforeEach(async () => {
@@ -55,23 +61,29 @@ describe('POST /api/v1/auth/change-email', () => {
 
   it('rechaza la contraseña incorrecta y no crea token', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user())
-    const res = await request(app).post('/api/v1/auth/change-email')
-      .set('Authorization', customer()).send({ newEmail: 'nuevo@kaes.co', password: 'Otra12345' })
+    const res = await request(app)
+      .post('/api/v1/auth/change-email')
+      .set('Authorization', customer())
+      .send({ newEmail: 'nuevo@kaes.co', password: 'Otra12345' })
     expect(res.status).toBe(400)
     expect(prisma.emailVerificationToken.create).not.toHaveBeenCalled()
   })
 
   it('409 si el correo ya es de otra cuenta', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user()).mockResolvedValueOnce({ id: 'u2' })
-    const res = await request(app).post('/api/v1/auth/change-email')
-      .set('Authorization', customer()).send({ newEmail: 'Otro@Kaes.co', password: PASSWORD })
+    const res = await request(app)
+      .post('/api/v1/auth/change-email')
+      .set('Authorization', customer())
+      .send({ newEmail: 'Otro@Kaes.co', password: PASSWORD })
     expect(res.status).toBe(409)
   })
 
   it('crea el token con el correo nuevo y envía el enlace a ESE correo', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user()).mockResolvedValueOnce(null)
-    const res = await request(app).post('/api/v1/auth/change-email')
-      .set('Authorization', customer()).send({ newEmail: ' Nuevo@Kaes.co ', password: PASSWORD })
+    const res = await request(app)
+      .post('/api/v1/auth/change-email')
+      .set('Authorization', customer())
+      .send({ newEmail: ' Nuevo@Kaes.co ', password: PASSWORD })
     expect(res.status).toBe(200)
     expect(prisma.emailVerificationToken.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ userId: 'u1', newEmail: 'nuevo@kaes.co' }),
@@ -86,8 +98,13 @@ describe('POST /api/v1/auth/change-email', () => {
 
 describe('POST /api/v1/auth/confirm-email-change', () => {
   const record = (over = {}) => ({
-    id: 't1', userId: 'u1', newEmail: 'nuevo@kaes.co', usedAt: null,
-    expiresAt: new Date(Date.now() + 60_000), user: user(), ...over,
+    id: 't1',
+    userId: 'u1',
+    newEmail: 'nuevo@kaes.co',
+    usedAt: null,
+    expiresAt: new Date(Date.now() + 60_000),
+    user: user(),
+    ...over,
   })
 
   it('aplica el correo nuevo, revoca sesiones y avisa al correo anterior', async () => {
@@ -95,9 +112,11 @@ describe('POST /api/v1/auth/confirm-email-change', () => {
     const res = await request(app).post('/api/v1/auth/confirm-email-change').send({ token: 'abc' })
     expect(res.status).toBe(200)
     expect(res.body.email).toBe('nuevo@kaes.co')
-    expect(prisma.emailVerificationToken.findUnique).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tokenHash: crypto.createHash('sha256').update('abc').digest('hex') },
-    }))
+    expect(prisma.emailVerificationToken.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tokenHash: crypto.createHash('sha256').update('abc').digest('hex') },
+      }),
+    )
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: expect.objectContaining({ email: 'nuevo@kaes.co', emailVerified: true }),
@@ -130,23 +149,29 @@ describe('POST /api/v1/auth/confirm-email-change', () => {
 
 describe('POST /api/v1/auth/change-password', () => {
   it('valida la política de contraseña', async () => {
-    const res = await request(app).post('/api/v1/auth/change-password')
-      .set('Authorization', customer()).send({ currentPassword: PASSWORD, newPassword: 'corta' })
+    const res = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', customer())
+      .send({ currentPassword: PASSWORD, newPassword: 'corta' })
     expect(res.status).toBe(400)
   })
 
   it('400 con la contraseña actual incorrecta', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user())
-    const res = await request(app).post('/api/v1/auth/change-password')
-      .set('Authorization', customer()).send({ currentPassword: 'Mala12345', newPassword: 'NuevaClave99' })
+    const res = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', customer())
+      .send({ currentPassword: 'Mala12345', newPassword: 'NuevaClave99' })
     expect(res.status).toBe(400)
     expect(prisma.user.update).not.toHaveBeenCalled()
   })
 
   it('cambia la contraseña y revoca las sesiones', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user())
-    const res = await request(app).post('/api/v1/auth/change-password')
-      .set('Authorization', customer()).send({ currentPassword: PASSWORD, newPassword: 'NuevaClave99' })
+    const res = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', customer())
+      .send({ currentPassword: PASSWORD, newPassword: 'NuevaClave99' })
     expect(res.status).toBe(200)
     const data = prisma.user.update.mock.calls[0][0].data
     expect(await bcrypt.compare('NuevaClave99', data.password)).toBe(true)
@@ -155,10 +180,12 @@ describe('POST /api/v1/auth/change-password', () => {
 })
 
 describe('POST /api/v1/admin/users/transfer-ownership', () => {
-  const superAdmin = () => `Bearer ${tokenFor({ id: 'sa', email: 'dueno@kaes.co', role: 'SUPER_ADMIN', emailVerified: true })}`
+  const superAdmin = () =>
+    `Bearer ${tokenFor({ id: 'sa', email: 'dueno@kaes.co', role: 'SUPER_ADMIN', emailVerified: true })}`
   const admin = () => `Bearer ${tokenFor({ id: 'ad', email: 'admin@kaes.co', role: 'ADMIN', emailVerified: true })}`
   const meRow = () => user({ id: 'sa', email: 'dueno@kaes.co', role: 'SUPER_ADMIN' })
-  const send = (auth, body) => request(app).post('/api/v1/admin/users/transfer-ownership').set('Authorization', auth).send(body)
+  const send = (auth, body) =>
+    request(app).post('/api/v1/admin/users/transfer-ownership').set('Authorization', auth).send(body)
 
   // isAdmin consulta la BD (findFirst/findUnique según implementación): se
   // responde con el propio usuario.
@@ -186,13 +213,17 @@ describe('POST /api/v1/admin/users/transfer-ownership', () => {
   })
 
   it('409 si la cuenta destino no ha verificado el correo', async () => {
-    prisma.user.findUnique.mockResolvedValueOnce(meRow()).mockResolvedValueOnce(user({ id: 'u9', emailVerified: false }))
+    prisma.user.findUnique
+      .mockResolvedValueOnce(meRow())
+      .mockResolvedValueOnce(user({ id: 'u9', emailVerified: false }))
     const res = await send(superAdmin(), { email: 'nuevo@kaes.co', password: PASSWORD })
     expect(res.status).toBe(409)
   })
 
   it('traspasa: destino SUPER_ADMIN, quien entrega queda ADMIN, sesiones revocadas', async () => {
-    prisma.user.findUnique.mockResolvedValueOnce(meRow()).mockResolvedValueOnce(user({ id: 'u9', email: 'nuevo@kaes.co' }))
+    prisma.user.findUnique
+      .mockResolvedValueOnce(meRow())
+      .mockResolvedValueOnce(user({ id: 'u9', email: 'nuevo@kaes.co' }))
     const res = await send(superAdmin(), { email: 'Nuevo@kaes.co', password: PASSWORD })
     expect(res.status).toBe(200)
     expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u9' }, data: { role: 'SUPER_ADMIN' } })

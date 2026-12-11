@@ -25,11 +25,10 @@ const RECOMMENDED = [
 
 export const validateEnv = () => {
   const missing = REQUIRED.filter((k) => !process.env[k])
-  const weakSecrets = ['JWT_SECRET', 'JWT_REFRESH_SECRET'].filter(
-    (k) => process.env[k] && process.env[k].length < 32,
+  const weakSecrets = ['JWT_SECRET', 'JWT_REFRESH_SECRET'].filter((k) => process.env[k] && process.env[k].length < 32)
+  const recommendedMissing = RECOMMENDED.filter((k) => !process.env[k]).filter(
+    (k) => !(k === 'WOMPI_EVENTS_SECRET' && process.env.WOMPI_WEBHOOK_SECRET),
   )
-  const recommendedMissing = RECOMMENDED.filter((k) => !process.env[k])
-    .filter((k) => !(k === 'WOMPI_EVENTS_SECRET' && process.env.WOMPI_WEBHOOK_SECRET))
   // Correo: basta RESEND_API_KEY o el par SMTP_USER/SMTP_PASS.
   if (!process.env.RESEND_API_KEY && !(process.env.SMTP_USER && process.env.SMTP_PASS)) {
     recommendedMissing.push('RESEND_API_KEY (o SMTP_USER/SMTP_PASS)')
@@ -50,7 +49,9 @@ export const validateEnv = () => {
   if (process.env.NODE_ENV === 'production') {
     if (missing.length || weakSecrets.length) {
       logger.fatal({ missing, weakSecrets }, 'env.invalid — el servidor no arranca')
-      throw new Error(`Variables de entorno inválidas: faltan [${missing.join(', ')}], secretos débiles [${weakSecrets.join(', ')}]`)
+      throw new Error(
+        `Variables de entorno inválidas: faltan [${missing.join(', ')}], secretos débiles [${weakSecrets.join(', ')}]`,
+      )
     }
     if (process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET) {
       throw new Error('JWT_SECRET y JWT_REFRESH_SECRET deben ser distintos')

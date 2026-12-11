@@ -5,10 +5,10 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 /** Redes que admite la tienda y los dominios válidos para cada una. */
 export const SOCIAL_NETWORKS = {
   instagram: { label: 'Instagram', domains: ['instagram.com'] },
-  facebook:  { label: 'Facebook',  domains: ['facebook.com', 'fb.com', 'fb.me'] },
-  tiktok:    { label: 'TikTok',    domains: ['tiktok.com'] },
-  x:         { label: 'X (Twitter)', domains: ['x.com', 'twitter.com'] },
-  whatsapp:  { label: 'WhatsApp', domains: ['wa.me', 'whatsapp.com'] },
+  facebook: { label: 'Facebook', domains: ['facebook.com', 'fb.com', 'fb.me'] },
+  tiktok: { label: 'TikTok', domains: ['tiktok.com'] },
+  x: { label: 'X (Twitter)', domains: ['x.com', 'twitter.com'] },
+  whatsapp: { label: 'WhatsApp', domains: ['wa.me', 'whatsapp.com'] },
 }
 
 export const MAX_URL_LENGTH = 300
@@ -23,7 +23,10 @@ const whatsappFromNumber = (raw) => {
   let digits = raw.replace(/\D/g, '')
   if (digits.length === 10 && digits.startsWith('3')) digits = `57${digits}`
   if (digits.length < 11 || digits.length > 15) {
-    throw httpError(400, 'El número de WhatsApp no es válido: escribe el celular con indicativo, p. ej. 57 317 777 5704')
+    throw httpError(
+      400,
+      'El número de WhatsApp no es válido: escribe el celular con indicativo, p. ej. 57 317 777 5704',
+    )
   }
   return `https://wa.me/${digits}`
 }

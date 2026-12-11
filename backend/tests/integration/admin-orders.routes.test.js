@@ -5,11 +5,15 @@ vi.mock('../../src/config/prisma.js', () => ({
   prisma: {
     user: { findFirst: vi.fn() },
     order: {
-      findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(),
-      update: vi.fn(), count: vi.fn(), create: vi.fn(),
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+      count: vi.fn(),
+      create: vi.fn(),
     },
     orderItem: { findMany: vi.fn(), update: vi.fn() },
-    product:   { update: vi.fn(), findFirst: vi.fn() },
+    product: { update: vi.fn(), findFirst: vi.fn() },
     productVariant: { findFirst: vi.fn(), update: vi.fn() },
     orderStatusLog: { create: vi.fn() },
     $transaction: vi.fn(),
@@ -36,8 +40,13 @@ beforeEach(() => {
 })
 
 const makeOrder = (overrides = {}) => ({
-  id: 'o1', userId: 'u1', status: 'PENDING',
-  subtotal: 100, discount: 0, shipping: 0, total: 100,
+  id: 'o1',
+  userId: 'u1',
+  status: 'PENDING',
+  subtotal: 100,
+  discount: 0,
+  shipping: 0,
+  total: 100,
   user: { id: 'u1', name: 'John', email: 'j@d.com', phone: '123' },
   items: [],
   payment: null,
@@ -53,9 +62,7 @@ describe('GET /api/v1/admin/orders', () => {
     prisma.order.findMany.mockResolvedValueOnce([makeOrder()])
     prisma.order.count.mockResolvedValueOnce(1)
 
-    const res = await request(app)
-      .get('/api/v1/admin/orders')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/orders').set('Authorization', `Bearer ${adminToken()}`)
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ orders: expect.any(Array), total: 1, page: 1 })
@@ -102,23 +109,19 @@ describe('GET /api/v1/admin/orders', () => {
 
 describe('GET /api/v1/admin/orders/:id', () => {
   it('returns full order with statusLogs', async () => {
-    prisma.order.findUnique.mockResolvedValueOnce(makeOrder({
-      statusLogs: [
-        { id: 'l1', fromStatus: null, toStatus: 'PENDING', createdAt: new Date(), changedBy: null },
-      ],
-    }))
-    const res = await request(app)
-      .get('/api/v1/admin/orders/o1')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    prisma.order.findUnique.mockResolvedValueOnce(
+      makeOrder({
+        statusLogs: [{ id: 'l1', fromStatus: null, toStatus: 'PENDING', createdAt: new Date(), changedBy: null }],
+      }),
+    )
+    const res = await request(app).get('/api/v1/admin/orders/o1').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(200)
     expect(res.body.statusLogs).toHaveLength(1)
   })
 
   it('returns 404 for missing order', async () => {
     prisma.order.findUnique.mockResolvedValueOnce(null)
-    const res = await request(app)
-      .get('/api/v1/admin/orders/ghost')
-      .set('Authorization', `Bearer ${adminToken()}`)
+    const res = await request(app).get('/api/v1/admin/orders/ghost').set('Authorization', `Bearer ${adminToken()}`)
     expect(res.status).toBe(404)
   })
 })
@@ -129,7 +132,8 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
     const tx = {
       $queryRaw: vi.fn().mockResolvedValue(order ? [{ id: order.id }] : []),
       order: {
-        findUnique: vi.fn()
+        findUnique: vi
+          .fn()
           .mockResolvedValueOnce(order)
           .mockResolvedValue({ ...order, statusLogs: [] }),
         update: vi.fn().mockResolvedValue({}),
@@ -137,7 +141,11 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
       orderStatusLog: { create: vi.fn().mockResolvedValue({}) },
       payment: { findUnique: vi.fn().mockResolvedValue(null) },
       product: { update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
-      productVariant: { findFirst: vi.fn().mockResolvedValue(null), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      productVariant: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn(),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
     }
     prisma.$transaction.mockImplementation(async (cb) => cb(tx))
     return tx
@@ -150,7 +158,10 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
     const tx = setupTx(makeOrder({ status: 'CONFIRMED', stockDeducted: true, items: [] }))
     const res = await put({ status: 'SHIPPED', note: 'Guía 123' })
     expect(res.status).toBe(200)
-    expect(tx.order.update).toHaveBeenCalledWith({ where: { id: 'o1' }, data: { status: 'SHIPPED', shippedAt: expect.any(Date) } })
+    expect(tx.order.update).toHaveBeenCalledWith({
+      where: { id: 'o1' },
+      data: { status: 'SHIPPED', shippedAt: expect.any(Date) },
+    })
     expect(tx.orderStatusLog.create).toHaveBeenCalledWith({
       data: { orderId: 'o1', fromStatus: 'CONFIRMED', toStatus: 'SHIPPED', changedById: 'a1', note: 'Guía 123' },
     })
@@ -171,10 +182,14 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
   })
 
   it('409 al confirmar a mano una orden de MercadoPago sin pago aprobado', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'PENDING', stockDeducted: false, paymentProvider: 'MERCADOPAGO',
-      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'PENDING',
+        stockDeducted: false,
+        paymentProvider: 'MERCADOPAGO',
+        items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+      }),
+    )
     const res = await put({ status: 'CONFIRMED' })
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('PAYMENT_NOT_APPROVED')
@@ -184,10 +199,14 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
   })
 
   it('permite confirmar una orden de pasarela si el pago ya está aprobado (p. ej. tras reponer stock)', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'PENDING', stockDeducted: false, paymentProvider: 'MERCADOPAGO',
-      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'PENDING',
+        stockDeducted: false,
+        paymentProvider: 'MERCADOPAGO',
+        items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+      }),
+    )
     tx.payment.findUnique.mockResolvedValueOnce({ status: 'COMPLETED' })
     const res = await put({ status: 'CONFIRMED' })
     expect(res.status).toBe(200)
@@ -195,10 +214,14 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
   })
 
   it('confirmar a mano una orden sin pasarela descuenta stock y envía el correo de confirmación', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'PENDING', stockDeducted: false, paymentProvider: null,
-      items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'PENDING',
+        stockDeducted: false,
+        paymentProvider: null,
+        items: [{ productId: 'p1', quantity: 1, size: null, color: null, variantId: null }],
+      }),
+    )
     const res = await put({ status: 'CONFIRMED' })
     expect(res.status).toBe(200)
     expect(tx.product.updateMany).toHaveBeenCalled()
@@ -223,10 +246,13 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
   })
 
   it('cancelar una orden PENDING (sin pago) NO devuelve stock que nunca se descontó', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'PENDING', stockDeducted: false,
-      items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'PENDING',
+        stockDeducted: false,
+        items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
+      }),
+    )
     const res = await put({ status: 'CANCELLED' })
     expect(res.status).toBe(200)
     expect(tx.product.update).not.toHaveBeenCalled()
@@ -234,24 +260,31 @@ describe('PUT /api/v1/admin/orders/:id/status', () => {
   })
 
   it('cancelar una orden pagada (stockDeducted) devuelve el stock', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'CONFIRMED', stockDeducted: true,
-      items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'CONFIRMED',
+        stockDeducted: true,
+        items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
+      }),
+    )
     const res = await put({ status: 'CANCELLED' })
     expect(res.status).toBe(200)
     expect(tx.product.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { stock: { increment: 2 } } })
     expect(tx.order.update).toHaveBeenCalledWith({
-      where: { id: 'o1' }, data: { status: 'CANCELLED', stockDeducted: false, needsReview: false },
+      where: { id: 'o1' },
+      data: { status: 'CANCELLED', stockDeducted: false, needsReview: false },
     })
     expect(sendOrderCancelled).toHaveBeenCalledWith('o1')
   })
 
   it('confirmar manualmente una orden PENDING descuenta stock (409 si no alcanza)', async () => {
-    const tx = setupTx(makeOrder({
-      status: 'PENDING', stockDeducted: false,
-      items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
-    }))
+    const tx = setupTx(
+      makeOrder({
+        status: 'PENDING',
+        stockDeducted: false,
+        items: [{ productId: 'p1', quantity: 2, size: null, color: null, variantId: null }],
+      }),
+    )
     tx.product.updateMany.mockResolvedValueOnce({ count: 0 })
     const res = await put({ status: 'CONFIRMED' })
     expect(res.status).toBe(409)

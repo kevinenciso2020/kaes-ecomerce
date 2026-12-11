@@ -5,7 +5,6 @@ import '../../styles/admin.css'
 
 <ShopLayout title="Admin - Mensajes">
   <div class="admin-page container" id="admin-content" style="display:none">
-
     <div class="admin-header">
       <div class="header-top">
         <div>
@@ -13,7 +12,9 @@ import '../../styles/admin.css'
           <p class="admin-sub">Buzón de mensajes enviados desde el sitio</p>
         </div>
         <div class="stats-mini">
-          <span class="unread-badge" id="unread-count">0 sin leer</span>
+          <span class="unread-badge" id="unread-count">
+            0 sin leer
+          </span>
         </div>
       </div>
 
@@ -29,24 +30,31 @@ import '../../styles/admin.css'
     <div class="messages-list" id="messages-list">
       <p class="loading">Cargando mensajes...</p>
     </div>
-
   </div>
 
   <div id="no-access" style="display:none" class="no-access">
     <p>No tienes permisos para ver esta página</p>
-    <a href="/" class="btn btn-primary">Volver al inicio</a>
+    <a href="/" class="btn btn-primary">
+      Volver al inicio
+    </a>
   </div>
 
   <div id="message-modal" class="modal" style="display:none">
     <div class="modal-content">
       <div class="modal-header">
         <h2>Detalle del mensaje</h2>
-        <button class="modal-close" id="close-modal">&times;</button>
+        <button class="modal-close" id="close-modal">
+          &times;
+        </button>
       </div>
       <div class="modal-body" id="message-detail"></div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" id="delete-message-btn">Eliminar</button>
-        <button class="btn btn-primary" id="toggle-read-btn">Marcar como leído</button>
+        <button class="btn btn-secondary" id="delete-message-btn">
+          Eliminar
+        </button>
+        <button class="btn btn-primary" id="toggle-read-btn">
+          Marcar como leído
+        </button>
       </div>
     </div>
   </div>
@@ -101,22 +109,37 @@ import '../../styles/admin.css'
       return
     }
 
-    list.innerHTML = messages.map(function (m) {
-      const date = new Date(m.createdAt).toLocaleString('es-CO')
-      const unread = !m.isRead
-      return (
-        '<div class="message-card ' + (unread ? 'unread' : '') + '" data-id="' + m.id + '">' +
+    list.innerHTML = messages
+      .map(function (m) {
+        const date = new Date(m.createdAt).toLocaleString('es-CO')
+        const unread = !m.isRead
+        return (
+          '<div class="message-card ' +
+          (unread ? 'unread' : '') +
+          '" data-id="' +
+          m.id +
+          '">' +
           '<div class="message-meta">' +
-            '<span class="message-name">' + escapeHtml(m.name) + '</span>' +
-            '<span class="message-email">' + escapeHtml(m.email) + '</span>' +
-            '<span class="message-date">' + date + '</span>' +
-            (unread ? '<span class="unread-dot" aria-label="Sin leer">●</span>' : '') +
+          '<span class="message-name">' +
+          escapeHtml(m.name) +
+          '</span>' +
+          '<span class="message-email">' +
+          escapeHtml(m.email) +
+          '</span>' +
+          '<span class="message-date">' +
+          date +
+          '</span>' +
+          (unread ? '<span class="unread-dot" aria-label="Sin leer">●</span>' : '') +
           '</div>' +
           (m.subject ? '<p class="message-subject">' + escapeHtml(m.subject) + '</p>' : '') +
-          '<p class="message-preview">' + escapeHtml((m.message || '').slice(0, 160)) + ((m.message || '').length > 160 ? '…' : '') + '</p>' +
-        '</div>'
-      )
-    }).join('')
+          '<p class="message-preview">' +
+          escapeHtml((m.message || '').slice(0, 160)) +
+          ((m.message || '').length > 160 ? '…' : '') +
+          '</p>' +
+          '</div>'
+        )
+      })
+      .join('')
 
     document.querySelectorAll('.message-card').forEach(function (card) {
       card.addEventListener('click', function () {
@@ -153,20 +176,40 @@ import '../../styles/admin.css'
   }
 
   async function openMessage(id) {
-    const m = messages.find(function (x) { return x.id === id })
+    const m = messages.find(function (x) {
+      return x.id === id
+    })
     if (!m) return
 
     activeMessageId = id
 
     const detail = document.getElementById('message-detail')
     detail.innerHTML =
-      '<div class="detail-row"><span class="detail-label">De</span><span>' + escapeHtml(m.name) + ' &lt;' + escapeHtml(m.email) + '&gt;</span></div>' +
-      (m.subject ? '<div class="detail-row"><span class="detail-label">Asunto</span><span>' + escapeHtml(m.subject) + '</span></div>' : '') +
-      '<div class="detail-row"><span class="detail-label">Fecha</span><span>' + new Date(m.createdAt).toLocaleString('es-CO') + '</span></div>' +
-      '<div class="detail-row"><span class="detail-label">IP</span><span>' + escapeHtml(m.ip || '—') + '</span></div>' +
-      '<div class="detail-message">' + escapeHtml(m.message).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="detail-row"><span class="detail-label">De</span><span>' +
+      escapeHtml(m.name) +
+      ' &lt;' +
+      escapeHtml(m.email) +
+      '&gt;</span></div>' +
+      (m.subject
+        ? '<div class="detail-row"><span class="detail-label">Asunto</span><span>' +
+          escapeHtml(m.subject) +
+          '</span></div>'
+        : '') +
+      '<div class="detail-row"><span class="detail-label">Fecha</span><span>' +
+      new Date(m.createdAt).toLocaleString('es-CO') +
+      '</span></div>' +
+      '<div class="detail-row"><span class="detail-label">IP</span><span>' +
+      escapeHtml(m.ip || '—') +
+      '</span></div>' +
+      '<div class="detail-message">' +
+      escapeHtml(m.message).replace(/\n/g, '<br>') +
+      '</div>' +
       '<div class="detail-actions">' +
-        '<a href="mailto:' + encodeURIComponent(m.email) + '?subject=' + encodeURIComponent('Re: ' + (m.subject || 'Tu mensaje a Kaes Store')) + '" class="link-action">↳ Responder por correo</a>' +
+      '<a href="mailto:' +
+      encodeURIComponent(m.email) +
+      '?subject=' +
+      encodeURIComponent('Re: ' + (m.subject || 'Tu mensaje a Kaes Store')) +
+      '" class="link-action">↳ Responder por correo</a>' +
       '</div>'
 
     const toggleBtn = document.getElementById('toggle-read-btn')
@@ -191,7 +234,9 @@ import '../../styles/admin.css'
 
   async function toggleRead() {
     if (!activeMessageId) return
-    const m = messages.find(function (x) { return x.id === activeMessageId })
+    const m = messages.find(function (x) {
+      return x.id === activeMessageId
+    })
     if (!m) return
     try {
       await api.admin.markMessageRead(activeMessageId, !m.isRead)
@@ -216,15 +261,38 @@ import '../../styles/admin.css'
 </script>
 
 <style>
-  .admin-page { padding-top: calc(60px + 2rem); padding-bottom: 4rem; }
+  .admin-page {
+    padding-top: calc(60px + 2rem);
+    padding-bottom: 4rem;
+  }
 
-  .admin-header { margin-bottom: 2rem; }
-  .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .admin-header {
+    margin-bottom: 2rem;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
 
-  .admin-title { font-family: var(--font-serif); font-size: 2rem; font-weight: 600; color: var(--color-black); }
-  .admin-sub { font-size: 0.875rem; color: var(--color-gray-400); margin-top: 0.25rem; }
+  .admin-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--color-black);
+  }
+  .admin-sub {
+    font-size: 0.875rem;
+    color: var(--color-gray-400);
+    margin-top: 0.25rem;
+  }
 
-  .stats-mini { display: flex; gap: 0.5rem; }
+  .stats-mini {
+    display: flex;
+    gap: 0.5rem;
+  }
 
   .unread-badge {
     padding: 0.4rem 0.75rem;
@@ -240,7 +308,9 @@ import '../../styles/admin.css'
     color: var(--color-gray-500);
   }
 
-  .filters { margin-top: 1.5rem; }
+  .filters {
+    margin-top: 1.5rem;
+  }
 
   .filter-select {
     padding: 0.625rem 1rem;
@@ -250,7 +320,11 @@ import '../../styles/admin.css'
     min-width: 180px;
   }
 
-  .messages-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .messages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
 
   .message-card {
     background: var(--color-white);
@@ -281,11 +355,24 @@ import '../../styles/admin.css'
     font-size: 0.875rem;
   }
 
-  .message-name { font-weight: 600; color: var(--color-black); }
-  .message-email { color: var(--color-gray-500); font-size: 0.8rem; }
-  .message-date { color: var(--color-gray-400); font-size: 0.75rem; margin-left: auto; }
+  .message-name {
+    font-weight: 600;
+    color: var(--color-black);
+  }
+  .message-email {
+    color: var(--color-gray-500);
+    font-size: 0.8rem;
+  }
+  .message-date {
+    color: var(--color-gray-400);
+    font-size: 0.75rem;
+    margin-left: auto;
+  }
 
-  .unread-dot { color: var(--color-black); font-size: 0.7rem; }
+  .unread-dot {
+    color: var(--color-black);
+    font-size: 0.7rem;
+  }
 
   .message-subject {
     font-size: 0.95rem;
@@ -301,7 +388,9 @@ import '../../styles/admin.css'
     line-height: 1.5;
   }
 
-  .loading, .empty, .error {
+  .loading,
+  .empty,
+  .error {
     padding: 2rem;
     text-align: center;
     color: var(--color-gray-400);
@@ -310,12 +399,17 @@ import '../../styles/admin.css'
     border-radius: 8px;
   }
 
-  .error { color: #991b1b; }
+  .error {
+    color: #991b1b;
+  }
 
   .modal {
     position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.5);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -341,7 +435,10 @@ import '../../styles/admin.css'
     border-bottom: 1px solid var(--color-gray-200);
   }
 
-  .modal-header h2 { font-size: 1.25rem; font-weight: 600; }
+  .modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
 
   .modal-close {
     background: none;
@@ -350,7 +447,9 @@ import '../../styles/admin.css'
     cursor: pointer;
   }
 
-  .modal-body { padding: 1.5rem; }
+  .modal-body {
+    padding: 1.5rem;
+  }
 
   .detail-row {
     display: flex;
@@ -380,7 +479,9 @@ import '../../styles/admin.css'
     white-space: pre-wrap;
   }
 
-  .detail-actions { margin-top: 1rem; }
+  .detail-actions {
+    margin-top: 1rem;
+  }
 
   .link-action {
     color: var(--color-black);
@@ -405,10 +506,22 @@ import '../../styles/admin.css'
     border: 1px solid transparent;
   }
 
-  .btn-primary { background: var(--color-black); color: var(--color-white); border-color: var(--color-black); }
-  .btn-primary:hover { background: var(--color-gray-800); }
-  .btn-secondary { background: var(--color-white); color: var(--color-black); border-color: var(--color-gray-200); }
-  .btn-secondary:hover { border-color: var(--color-black); }
+  .btn-primary {
+    background: var(--color-black);
+    color: var(--color-white);
+    border-color: var(--color-black);
+  }
+  .btn-primary:hover {
+    background: var(--color-gray-800);
+  }
+  .btn-secondary {
+    background: var(--color-white);
+    color: var(--color-black);
+    border-color: var(--color-gray-200);
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-black);
+  }
 
   .no-access {
     min-height: 70vh;

@@ -18,8 +18,7 @@ export const STATIC_PATHS = [
 
 const matchesPrefix = (pathname, prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
 
-export const isNoIndexPath = (pathname = '/') =>
-  PRIVATE_PATH_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix))
+export const isNoIndexPath = (pathname = '/') => PRIVATE_PATH_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix))
 
 /**
  * URL base del sitio sin "/" final. Usa `site` (SITE_URL en astro.config) si
@@ -35,7 +34,9 @@ export const absoluteUrl = (siteUrl, pathname = '/') =>
 
 /** Recorta un texto para meta description (~160 caracteres, sin cortar palabras). */
 export const truncateDescription = (text, max = 160) => {
-  const clean = String(text ?? '').replace(/\s+/g, ' ').trim()
+  const clean = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (clean.length <= max) return clean
   const cut = clean.slice(0, max - 1)
   const lastSpace = cut.lastIndexOf(' ')

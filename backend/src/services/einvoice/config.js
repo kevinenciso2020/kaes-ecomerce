@@ -51,19 +51,22 @@ export const getConfig = () => {
   const nit = nitMatch?.[1] ?? ''
   const givenDv = nitMatch?.[2] || env('EINVOICE_ISSUER_DV')
   const dv = computeNitDv(nit)
-  if (nit && givenDv && givenDv !== dv) errors.push('El DV del NIT del emisor no corresponde (EINVOICE_ISSUER_NIT / EINVOICE_ISSUER_DV)')
+  if (nit && givenDv && givenDv !== dv)
+    errors.push('El DV del NIT del emisor no corresponde (EINVOICE_ISSUER_NIT / EINVOICE_ISSUER_DV)')
 
   const departamento = req('EINVOICE_ISSUER_DEPARTAMENTO')
   const municipio = req('EINVOICE_ISSUER_MUNICIPIO')
   const location = departamento && municipio ? resolveLocation(departamento, municipio) : null
-  if (departamento && municipio && !location) errors.push('EINVOICE_ISSUER_DEPARTAMENTO/MUNICIPIO no corresponden a un código DANE')
+  if (departamento && municipio && !location)
+    errors.push('EINVOICE_ISSUER_DEPARTAMENTO/MUNICIPIO no corresponden a un código DANE')
 
   const rangeFrom = Number(req('EINVOICE_RANGE_FROM'))
   const rangeTo = Number(req('EINVOICE_RANGE_TO'))
   if (rangeFrom && rangeTo && rangeFrom > rangeTo) errors.push('EINVOICE_RANGE_FROM > EINVOICE_RANGE_TO')
 
   const shippingTaxRate = Number(env('EINVOICE_SHIPPING_TAX_RATE', '0'))
-  if (!Number.isFinite(shippingTaxRate) || shippingTaxRate < 0 || shippingTaxRate > 30) errors.push('EINVOICE_SHIPPING_TAX_RATE')
+  if (!Number.isFinite(shippingTaxRate) || shippingTaxRate < 0 || shippingTaxRate > 30)
+    errors.push('EINVOICE_SHIPPING_TAX_RATE')
 
   let cert = null
   try {

@@ -25,8 +25,7 @@ vi.mock('../../src/middleware/upload.middleware.js', async () => {
 import request from 'supertest'
 import app from '../../src/app.js'
 
-const tokenFor = (payload) =>
-  jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
+const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -34,9 +33,9 @@ beforeEach(() => {
 
 describe('Cart routes — all require auth', () => {
   const routes = [
-    { method: 'get',    path: '/api/v1/cart/' },
-    { method: 'post',   path: '/api/v1/cart/' },
-    { method: 'put',    path: '/api/v1/cart/item-1' },
+    { method: 'get', path: '/api/v1/cart/' },
+    { method: 'post', path: '/api/v1/cart/' },
+    { method: 'put', path: '/api/v1/cart/item-1' },
     { method: 'delete', path: '/api/v1/cart/item-1' },
     { method: 'delete', path: '/api/v1/cart/' },
   ]
@@ -50,9 +49,7 @@ describe('Cart routes — all require auth', () => {
 
   it('authed request reaches handler', async () => {
     const token = tokenFor({ id: 'u1', email: 'a@b.com', role: 'CUSTOMER' })
-    const res = await request(app)
-      .get('/api/v1/cart/')
-      .set('Authorization', `Bearer ${token}`)
+    const res = await request(app).get('/api/v1/cart/').set('Authorization', `Bearer ${token}`)
     expect([200, 500]).toContain(res.status)
   })
 })

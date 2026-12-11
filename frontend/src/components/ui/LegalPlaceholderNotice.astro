@@ -4,6 +4,7 @@
 // no lances la tienda con este aviso visible.
 import { MISSING_LEGAL_FIELDS } from '../../lib/site-config.js'
 ---
+
 {MISSING_LEGAL_FIELDS.length > 0 && (
   <div class="legal-placeholder-notice" role="alert">
     ⚠️ Faltan datos legales del vendedor ({MISSING_LEGAL_FIELDS.join(', ')}). Complétalos en
@@ -11,5 +12,13 @@ import { MISSING_LEGAL_FIELDS } from '../../lib/site-config.js'
   </div>
 )}
 <style>
-  .legal-placeholder-notice { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.85rem; }
+  .legal-placeholder-notice {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+  }
 </style>

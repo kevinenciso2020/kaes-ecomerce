@@ -15,7 +15,9 @@ if (!reducido) {
       const dy = e.clientY - (r.top + r.height / 2)
       el.style.transform = `translate(${dx * FUERZA}px, ${dy * FUERZA}px)`
     })
-    const soltar = () => { el.style.transform = '' }
+    const soltar = () => {
+      el.style.transform = ''
+    }
     el.addEventListener('pointerleave', soltar)
     el.addEventListener('pointercancel', soltar)
   }

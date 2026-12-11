@@ -10,7 +10,7 @@ describe('finalPrice', () => {
     expect(finalPrice(45000, 0)).toBe(45000)
   })
   it('redondea medios hacia arriba', () => {
-    expect(finalPrice(1010, 5)).toBe(1061)   // 1060.5 → 1061
+    expect(finalPrice(1010, 5)).toBe(1061) // 1060.5 → 1061
   })
   it('nunca devuelve decimales', () => {
     expect(Number.isInteger(finalPrice(33333.33, 19))).toBe(true)
@@ -30,7 +30,15 @@ describe('basePriceFromFinal', () => {
 })
 
 describe('isValidRate', () => {
-  it.each([[0, true], [19, true], [30, true], [-1, false], [31, false], [NaN, false], ['x', false], [null, false]])(
-    '%s → %s', (v, ok) => expect(isValidRate(v)).toBe(ok))
+  it.each([
+    [0, true],
+    [19, true],
+    [30, true],
+    [-1, false],
+    [31, false],
+    [NaN, false],
+    ['x', false],
+    [null, false],
+  ])('%s → %s', (v, ok) => expect(isValidRate(v)).toBe(ok))
   it('la tasa general es 19', () => expect(GENERAL_RATE).toBe(19))
 })

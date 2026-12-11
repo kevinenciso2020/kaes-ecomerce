@@ -7,10 +7,12 @@ const { parseGeneralRate, checkTaxRate } = await import('../../src/services/tax-
 const { captureError, captureMessage } = await import('../../src/config/sentry.js')
 const { sendTaxChangeAlert } = await import('../../src/services/email.service.js')
 
-const page = (art) => `<html><body><p>ARTICULO 467. otro texto 5%</p>${art}<p>ARTICULO 469. más texto 10%</p></body></html>`
+const page = (art) =>
+  `<html><body><p>ARTICULO 467. otro texto 5%</p>${art}<p>ARTICULO 469. más texto 10%</p></body></html>`
 
 describe('parseGeneralRate: entidades y artículos vecinos', () => {
-  const frase = (n, w = 'diecinueve') => `La tarifa general del impuesto sobre las ventas es del ${w} por ciento (${n}%).`
+  const frase = (n, w = 'diecinueve') =>
+    `La tarifa general del impuesto sobre las ventas es del ${w} por ciento (${n}%).`
   it('decodifica entidades nombradas (Art&iacute;culo)', () => {
     expect(parseGeneralRate(page(`<p>Art&iacute;culo 468. ${frase(19)}</p>`))).toBe(19)
   })
@@ -25,10 +27,14 @@ describe('parseGeneralRate: entidades y artículos vecinos', () => {
     expect(parseGeneralRate(page(`<p>ARTICULO 468. ${frase(0, 'cero')}</p>`))).toBe(0)
   })
   it('un 468-1 posterior sin la frase no confunde: devuelve null', () => {
-    expect(parseGeneralRate(page(`<p>ARTICULO 468. Sin frase.</p><p>ARTICULO 468-1. ${frase(5, 'cinco')}</p>`))).toBeNull()
+    expect(
+      parseGeneralRate(page(`<p>ARTICULO 468. Sin frase.</p><p>ARTICULO 468-1. ${frase(5, 'cinco')}</p>`)),
+    ).toBeNull()
   })
   it('un 468-1 anterior no confunde: devuelve el valor del 468', () => {
-    expect(parseGeneralRate(page(`<p>ARTICULO 468-1. ${frase(5, 'cinco')}</p><p>ARTICULO 468. ${frase(19)}</p>`))).toBe(19)
+    expect(parseGeneralRate(page(`<p>ARTICULO 468-1. ${frase(5, 'cinco')}</p><p>ARTICULO 468. ${frase(19)}</p>`))).toBe(
+      19,
+    )
   })
   it('null si sólo aparece el 468-1', () => {
     expect(parseGeneralRate(page(`<p>ARTICULO 468-1. ${frase(5, 'cinco')}</p>`))).toBeNull()
@@ -37,15 +43,21 @@ describe('parseGeneralRate: entidades y artículos vecinos', () => {
 
 describe('parseGeneralRate', () => {
   it('lee la tarifa del artículo 468', () => {
-    const html = page('<p><b>ARTICULO 468. TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS.</b> La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>')
+    const html = page(
+      '<p><b>ARTICULO 468. TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS.</b> La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(19)
   })
   it('tolera tildes, mayúsculas, entidades y espacios', () => {
-    const html = page('<p>Artículo&nbsp;468.  Tarifa   general del impuesto sobre las ventas.   La tarifa general del impuesto sobre las ventas es del veintiún por ciento (21 %).</p>')
+    const html = page(
+      '<p>Artículo&nbsp;468.  Tarifa   general del impuesto sobre las ventas.   La tarifa general del impuesto sobre las ventas es del veintiún por ciento (21 %).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(21)
   })
   it('acepta decimal con coma', () => {
-    const html = page('<p>ARTICULO 468. La tarifa general del impuesto sobre las ventas es del cinco punto cinco por ciento (5,5%).</p>')
+    const html = page(
+      '<p>ARTICULO 468. La tarifa general del impuesto sobre las ventas es del cinco punto cinco por ciento (5,5%).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(5.5)
   })
   it('no toma porcentajes de otros artículos', () => {
@@ -57,21 +69,31 @@ describe('parseGeneralRate', () => {
     expect(parseGeneralRate(undefined)).toBeNull()
   })
   it('null si el valor es absurdo (fuera de 0–30)', () => {
-    const html = page('<p>ARTICULO 468. La tarifa general del impuesto sobre las ventas es del ciento noventa por ciento (190%).</p>')
+    const html = page(
+      '<p>ARTICULO 468. La tarifa general del impuesto sobre las ventas es del ciento noventa por ciento (190%).</p>',
+    )
     expect(parseGeneralRate(html)).toBeNull()
   })
   it('acepta "Artículo 468." en mayúsculas con tilde', () => {
-    const html = page('<p>ARTÍCULO 468. TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>')
+    const html = page(
+      '<p>ARTÍCULO 468. TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(19)
   })
   it('no se rompe si el encabezado repite el título del artículo', () => {
-    const html = page('<h2>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS</h2><h3>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS</h3><p><b>ARTÍCULO 468.</b> <b>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS.</b> La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>')
+    const html = page(
+      '<h2>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS</h2><h3>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS</h3><p><b>ARTÍCULO 468.</b> <b>TARIFA GENERAL DEL IMPUESTO SOBRE LAS VENTAS.</b> La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(19)
   })
   it('ignora porcentajes de notas de modificación dentro del artículo', () => {
-    const html = page('<p>ARTICULO 468. <i>Artículo modificado por el artículo 184 de la Ley 1607 de 2012</i> (16%). <i>Modificado por la Ley 2010 de 2019 (19%)</i>. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>')
+    const html = page(
+      '<p>ARTICULO 468. <i>Artículo modificado por el artículo 184 de la Ley 1607 de 2012</i> (16%). <i>Modificado por la Ley 2010 de 2019 (19%)</i>. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>',
+    )
     expect(parseGeneralRate(html)).toBe(19)
-    const html2 = page('<p>ARTICULO 468. Ley 2010 de 2019 (19%). <i>Artículo modificado por el artículo 184 de la Ley 1607 de 2012</i> La tarifa general del impuesto sobre las ventas es del veintiún por ciento (21%).</p>')
+    const html2 = page(
+      '<p>ARTICULO 468. Ley 2010 de 2019 (19%). <i>Artículo modificado por el artículo 184 de la Ley 1607 de 2012</i> La tarifa general del impuesto sobre las ventas es del veintiún por ciento (21%).</p>',
+    )
     expect(parseGeneralRate(html2)).toBe(21)
   })
   it('null si sólo hay porcentajes de notas y no la frase de la tarifa general', () => {
@@ -186,15 +208,25 @@ describe('checkTaxRate', () => {
   it('nunca lanza: si todo rechaza devuelve error / el estado correspondiente', async () => {
     const boom = new Error('boom')
     // getTaxSetting rechaza
-    const db1 = makeDb(base); db1.taxSetting.findUnique.mockRejectedValue(boom)
-    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db1 })).resolves.toEqual({ status: 'error' })
+    const db1 = makeDb(base)
+    db1.taxSetting.findUnique.mockRejectedValue(boom)
+    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db1 })).resolves.toEqual({
+      status: 'error',
+    })
     // upsert rechaza
-    const db2 = makeDb(base); db2.taxSetting.upsert.mockRejectedValue(boom)
-    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db2 })).resolves.toEqual({ status: 'error' })
+    const db2 = makeDb(base)
+    db2.taxSetting.upsert.mockRejectedValue(boom)
+    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db2 })).resolves.toEqual({
+      status: 'error',
+    })
     // captureMessage rechaza (lanza)
-    captureMessage.mockImplementationOnce(() => { throw boom })
+    captureMessage.mockImplementationOnce(() => {
+      throw boom
+    })
     const db3 = makeDb(base)
-    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db3 })).resolves.toEqual({ status: 'error' })
+    await expect(checkTaxRate({ fetchFn: okFetch(html(21, 'veintiuno')), db: db3 })).resolves.toEqual({
+      status: 'error',
+    })
     expect(db3.taxSetting.upsert.mock.calls[0][0].update.pendingRate).toBe(21)
   })
 
@@ -215,12 +247,14 @@ describe('checkTaxRate', () => {
 
 describe('checkTaxRate: decodificación del cuerpo', () => {
   beforeEach(() => vi.clearAllMocks())
-  const texto = '<p>ARTÍCULO 468. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>'
-  const bufFetch = (bytes, contentType) => vi.fn().mockResolvedValue({
-    ok: true,
-    headers: { get: (h) => (h.toLowerCase() === 'content-type' ? contentType ?? null : null) },
-    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-  })
+  const texto =
+    '<p>ARTÍCULO 468. La tarifa general del impuesto sobre las ventas es del diecinueve por ciento (19%).</p>'
+  const bufFetch = (bytes, contentType) =>
+    vi.fn().mockResolvedValue({
+      ok: true,
+      headers: { get: (h) => (h.toLowerCase() === 'content-type' ? (contentType ?? null) : null) },
+      arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    })
   const utf8 = (s) => new Uint8Array(Buffer.from(s, 'utf-8'))
   const latin1 = (s) => new Uint8Array(Buffer.from(s, 'latin1'))
 
@@ -233,7 +267,10 @@ describe('checkTaxRate: decodificación del cuerpo', () => {
     expect(r).toEqual({ status: 'unchanged', detected: 19 })
   })
   it('respeta charset=iso-8859-1 del header', async () => {
-    const r = await checkTaxRate({ fetchFn: bufFetch(latin1(texto), 'text/html; charset=iso-8859-1'), db: makeDb(base) })
+    const r = await checkTaxRate({
+      fetchFn: bufFetch(latin1(texto), 'text/html; charset=iso-8859-1'),
+      db: makeDb(base),
+    })
     expect(r).toEqual({ status: 'unchanged', detected: 19 })
   })
   it('respeta charset=utf-8 del header', async () => {
@@ -241,7 +278,10 @@ describe('checkTaxRate: decodificación del cuerpo', () => {
     expect(r).toEqual({ status: 'unchanged', detected: 19 })
   })
   it('usa <meta charset> cuando el header no lo trae', async () => {
-    const r = await checkTaxRate({ fetchFn: bufFetch(latin1(`<meta charset="iso-8859-1">${texto}`), 'text/html'), db: makeDb(base) })
+    const r = await checkTaxRate({
+      fetchFn: bufFetch(latin1(`<meta charset="iso-8859-1">${texto}`), 'text/html'),
+      db: makeDb(base),
+    })
     expect(r).toEqual({ status: 'unchanged', detected: 19 })
   })
   it('usa <meta http-equiv ... charset=> cuando el header no lo trae', async () => {

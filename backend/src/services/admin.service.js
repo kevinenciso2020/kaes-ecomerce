@@ -52,8 +52,14 @@ export const getAllUsers = async ({ page = 1, limit = 20, search, role }) => {
       skip,
       take: Number(limit),
       select: {
-        id: true, name: true, email: true, role: true, avatar: true, phone: true,
-        isActive: true, createdAt: true,
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        avatar: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
         _count: { select: { orders: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -68,8 +74,15 @@ export const getUserById = async (id) => {
   const user = await prisma.user.findUnique({
     where: { id },
     select: {
-      id: true, name: true, email: true, role: true, avatar: true, phone: true,
-      isActive: true, createdAt: true, updatedAt: true,
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      avatar: true,
+      phone: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
       orders: {
         select: { id: true, status: true, total: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
@@ -108,8 +121,15 @@ const updateUserRecord = async (id, data, actor) => {
         ...(data.isActive !== undefined && { isActive: data.isActive === true || data.isActive === 'true' }),
       },
       select: {
-        id: true, name: true, email: true, role: true, avatar: true, phone: true,
-        isActive: true, createdAt: true, updatedAt: true,
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        avatar: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
       },
     })
   } catch (e) {
@@ -153,7 +173,11 @@ export const deleteUser = async (id, { hard = false } = {}, actor) => {
       where: { id },
       data: { isActive: false },
       select: {
-        id: true, name: true, email: true, role: true, isActive: true,
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
       },
     })
   } catch (e) {
@@ -173,7 +197,10 @@ export const updateUserRole = async (id, role, actor) => {
       where: { id },
       data: { role },
       select: {
-        id: true, name: true, email: true, role: true,
+        id: true,
+        name: true,
+        email: true,
+        role: true,
       },
     })
     // El rol viaja en el access token: se revocan las sesiones para que el
@@ -197,7 +224,10 @@ export const resetUserPassword = async (id, password) => {
       where: { id },
       data: { password: hashedPassword },
       select: {
-        id: true, name: true, email: true, role: true,
+        id: true,
+        name: true,
+        email: true,
+        role: true,
       },
     })
     await revokeSessions(id)
@@ -217,16 +247,16 @@ export const createDiscount = async ({ name, type, value, startsAt, endsAt, prod
     data: {
       name,
       type,
-      value:    parseFloat(value),
+      value: parseFloat(value),
       startsAt: toDayStart(startsAt),
-      endsAt:   toDayEnd(endsAt),
-    }
+      endsAt: toDayEnd(endsAt),
+    },
   })
 
   // Asociar el descuento a los productos seleccionados
   if (productIds && productIds.length > 0) {
     await prisma.productDiscount.createMany({
-      data: productIds.map(productId => ({ productId, discountId: discount.id }))
+      data: productIds.map((productId) => ({ productId, discountId: discount.id })),
     })
   }
 
@@ -238,11 +268,11 @@ export const updateDiscount = async (id, { name, type, value, startsAt, endsAt, 
   if (!existing) throw httpError(404, 'Descuento no encontrado')
 
   const data = {}
-  if (name !== undefined)     data.name = name
-  if (type !== undefined)     data.type = type
-  if (value !== undefined)    data.value = parseFloat(value)
+  if (name !== undefined) data.name = name
+  if (type !== undefined) data.type = type
+  if (value !== undefined) data.value = parseFloat(value)
   if (startsAt !== undefined) data.startsAt = toDayStart(startsAt)
-  if (endsAt !== undefined)   data.endsAt = toDayEnd(endsAt)
+  if (endsAt !== undefined) data.endsAt = toDayEnd(endsAt)
   if (isActive !== undefined) data.isActive = isActive === true || isActive === 'true'
 
   const finalType = data.type ?? existing.type
@@ -277,15 +307,15 @@ export const deleteDiscount = async (id) => {
 export const createCoupon = async (data) => {
   return prisma.coupon.create({
     data: {
-      code:        data.code.toUpperCase(),
-      type:        data.type,
-      value:       parseFloat(data.value),
+      code: data.code.toUpperCase(),
+      type: data.type,
+      value: parseFloat(data.value),
       minPurchase: data.minPurchase ? parseFloat(data.minPurchase) : null,
-      maxUses:     data.maxUses     ? parseInt(data.maxUses)       : null,
-      startsAt:    toDayStart(data.startsAt),
-      endsAt:      toDayEnd(data.endsAt),
+      maxUses: data.maxUses ? parseInt(data.maxUses) : null,
+      startsAt: toDayStart(data.startsAt),
+      endsAt: toDayEnd(data.endsAt),
       firstPurchaseOnly: data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true',
-    }
+    },
   })
 }
 
@@ -295,15 +325,16 @@ export const getCoupons = async () => {
 
 export const updateCoupon = async (id, data) => {
   const updateData = {}
-  if (data.code)        updateData.code        = data.code.toUpperCase()
-  if (data.type)        updateData.type        = data.type
+  if (data.code) updateData.code = data.code.toUpperCase()
+  if (data.type) updateData.type = data.type
   if (data.value !== undefined) updateData.value = parseFloat(data.value)
   if (data.minPurchase !== undefined) updateData.minPurchase = data.minPurchase ? parseFloat(data.minPurchase) : null
-  if (data.maxUses !== undefined)     updateData.maxUses     = data.maxUses ? parseInt(data.maxUses) : null
-  if (data.startsAt !== undefined)    updateData.startsAt    = toDayStart(data.startsAt)
-  if (data.endsAt !== undefined)      updateData.endsAt      = toDayEnd(data.endsAt)
-  if (data.isActive !== undefined)    updateData.isActive    = Boolean(data.isActive)
-  if (data.firstPurchaseOnly !== undefined) updateData.firstPurchaseOnly = data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true'
+  if (data.maxUses !== undefined) updateData.maxUses = data.maxUses ? parseInt(data.maxUses) : null
+  if (data.startsAt !== undefined) updateData.startsAt = toDayStart(data.startsAt)
+  if (data.endsAt !== undefined) updateData.endsAt = toDayEnd(data.endsAt)
+  if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive)
+  if (data.firstPurchaseOnly !== undefined)
+    updateData.firstPurchaseOnly = data.firstPurchaseOnly === true || data.firstPurchaseOnly === 'true'
 
   try {
     return await prisma.coupon.update({
@@ -328,7 +359,7 @@ export const updateCoupon = async (id, data) => {
 export const getDiscounts = async () => {
   return prisma.discount.findMany({
     include: { products: { include: { product: { select: { name: true } } } } },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: 'desc' },
   })
 }
 
@@ -338,9 +369,9 @@ export const getDashboardStats = async () => {
     prisma.product.count({ where: { isActive: true } }),
     prisma.order.count(),
     prisma.order.aggregate({
-      _sum:   { total: true },
-      where:  { status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] } }
-    })
+      _sum: { total: true },
+      where: { status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'] } },
+    }),
   ])
 
   return {
@@ -364,7 +395,9 @@ export const transferOwnership = async ({ email, password }, actor) => {
     throw httpError(400, 'La contraseña no es correcta') // 400: 401 = sesión vencida para el cliente
   }
 
-  const normalized = String(email || '').trim().toLowerCase()
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase()
   const target = await prisma.user.findUnique({ where: { email: normalized } })
   if (!target) throw httpError(404, 'No hay ninguna cuenta con ese correo. La persona debe registrarse primero.')
   if (target.id === me.id) throw httpError(400, 'Ese es tu propio correo')
@@ -378,8 +411,10 @@ export const transferOwnership = async ({ email, password }, actor) => {
   ])
 
   logger.info({ fromUserId: me.id, toUserId: target.id }, 'admin.ownership_transferred')
-  const notify = (u, message) => sendAccountSecurityNotice({ name: u.name, email: u.email }, message)
-    .catch((err) => logger.error({ err }, 'email.background_failed'))
+  const notify = (u, message) =>
+    sendAccountSecurityNotice({ name: u.name, email: u.email }, message).catch((err) =>
+      logger.error({ err }, 'email.background_failed'),
+    )
   notify(target, `Ahora eres el administrador principal de la tienda (te lo traspasó ${me.email}).`)
   notify(me, `Traspasaste el rol de administrador principal a ${target.email}. Tu cuenta quedó como administrador.`)
 

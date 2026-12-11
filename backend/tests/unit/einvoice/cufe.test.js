@@ -17,13 +17,22 @@ describe('computeCufe', () => {
       technicalKey: '693ff6f2a553c3646a063436fd4dd9ded0311471',
       environment: '1',
     })
-    expect(cufe).toBe('8bb918b19ba22a694f1da11c643b5e9de39adf60311cf179179e9b33381030bcd4c3c3f156c506ed5908f9276f5bd9b4')
+    expect(cufe).toBe(
+      '8bb918b19ba22a694f1da11c643b5e9de39adf60311cf179179e9b33381030bcd4c3c3f156c506ed5908f9276f5bd9b4',
+    )
   })
 
   it('el CUDE usa el PIN del software en lugar de la clave técnica', () => {
     const base = {
-      number: 'NC1', issueDate: '2026-10-10', issueTime: '10:00:00-05:00', lineExtension: '100.00',
-      taxIva: '19.00', payable: '119.00', supplierNit: '900123456', customerId: '222222222222', environment: '2',
+      number: 'NC1',
+      issueDate: '2026-10-10',
+      issueTime: '10:00:00-05:00',
+      lineExtension: '100.00',
+      taxIva: '19.00',
+      payable: '119.00',
+      supplierNit: '900123456',
+      customerId: '222222222222',
+      environment: '2',
     }
     const cude = computeCude({ ...base, softwarePin: '12345' })
     expect(cude).toBe(computeCufe({ ...base, technicalKey: '12345' }))

@@ -8,11 +8,11 @@ export const submitContactMessage = async (req, res, next) => {
     const userId = req.user?.id || null
 
     const saved = await ContactService.createContactMessage({
-      name:      req.body.name,
-      email:     req.body.email,
-      subject:   req.body.subject,
-      message:   req.body.message,
-      ip:        req.ip || req.headers['x-forwarded-for'] || null,
+      name: req.body.name,
+      email: req.body.email,
+      subject: req.body.subject,
+      message: req.body.message,
+      ip: req.ip || req.headers['x-forwarded-for'] || null,
       userAgent: req.headers['user-agent'] || null,
       userId,
     })
@@ -32,7 +32,7 @@ export const listContactMessages = async (req, res, next) => {
   try {
     const isRead = req.query.isRead
     const result = await ContactService.getContactMessages({
-      page:  req.query.page  || 1,
+      page: req.query.page || 1,
       limit: req.query.limit || 20,
       isRead,
     })

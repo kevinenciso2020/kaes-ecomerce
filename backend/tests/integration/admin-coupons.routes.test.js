@@ -29,9 +29,18 @@ describe('POST /admin/coupons', () => {
   })
 
   it('los campos opcionales vacíos (null) se aceptan y quedan sin límite', async () => {
-    const res = await post({ ...base, minPurchase: null, maxUses: null, startsAt: null, endsAt: '2027-12-31', firstPurchaseOnly: true })
+    const res = await post({
+      ...base,
+      minPurchase: null,
+      maxUses: null,
+      startsAt: null,
+      endsAt: '2027-12-31',
+      firstPurchaseOnly: true,
+    })
     expect(res.status).toBe(201)
-    expect(prisma.coupon.create).toHaveBeenCalledWith({ data: expect.objectContaining({ code: 'TRINITY', maxUses: null, minPurchase: null, firstPurchaseOnly: true }) })
+    expect(prisma.coupon.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ code: 'TRINITY', maxUses: null, minPurchase: null, firstPurchaseOnly: true }),
+    })
   })
 })
 

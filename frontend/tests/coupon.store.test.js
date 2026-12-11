@@ -76,12 +76,15 @@ describe('coupon.store — initCouponStore', () => {
   it('restores valid coupon from localStorage', async () => {
     const future = new Date()
     future.setDate(future.getDate() + 5)
-    window.localStorage.setItem('appliedCoupon', JSON.stringify({
-      code: 'STORED',
-      appliedAt: new Date().toISOString(),
-      expiresAt: future.toISOString(),
-      discount: null,
-    }))
+    window.localStorage.setItem(
+      'appliedCoupon',
+      JSON.stringify({
+        code: 'STORED',
+        appliedAt: new Date().toISOString(),
+        expiresAt: future.toISOString(),
+        discount: null,
+      }),
+    )
     await loadFresh()
     couponStoreModule.initCouponStore()
     expect(couponStoreModule.appliedCoupon.get()?.code).toBe('STORED')
@@ -89,9 +92,13 @@ describe('coupon.store — initCouponStore', () => {
 
   it('ignores expired coupon from localStorage', async () => {
     const past = new Date('2020-01-01').toISOString()
-    window.localStorage.setItem('appliedCoupon', JSON.stringify({
-      code: 'OLD', expiresAt: past,
-    }))
+    window.localStorage.setItem(
+      'appliedCoupon',
+      JSON.stringify({
+        code: 'OLD',
+        expiresAt: past,
+      }),
+    )
     await loadFresh()
     couponStoreModule.initCouponStore()
     expect(couponStoreModule.appliedCoupon.get()).toBe(null)

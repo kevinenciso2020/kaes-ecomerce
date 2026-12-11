@@ -41,7 +41,11 @@ export const eventsSecret = () => realValue('WOMPI_EVENTS_SECRET') || realValue(
  * encenderlo después solo con poner las variables en Railway.
  */
 export const isWompiConfigured = () =>
-  Boolean(/^pub_(test|prod)_/.test(realValue('WOMPI_PUBLIC_KEY') || '') && realValue('WOMPI_INTEGRITY_SECRET') && eventsSecret())
+  Boolean(
+    /^pub_(test|prod)_/.test(realValue('WOMPI_PUBLIC_KEY') || '') &&
+    realValue('WOMPI_INTEGRITY_SECRET') &&
+    eventsSecret(),
+  )
 
 const sha256 = (value) => crypto.createHash('sha256').update(value, 'utf8').digest('hex')
 
@@ -69,7 +73,16 @@ export const orderIdFromReference = (reference) => {
   return legacy ? legacy[1] : null
 }
 
-export const buildCheckoutUrl = ({ reference, amountInCents, currency = 'COP', redirectUrl, customerEmail, customerName, customerPhone, expirationTime }) => {
+export const buildCheckoutUrl = ({
+  reference,
+  amountInCents,
+  currency = 'COP',
+  redirectUrl,
+  customerEmail,
+  customerName,
+  customerPhone,
+  expirationTime,
+}) => {
   const publicKey = process.env.WOMPI_PUBLIC_KEY
   if (!publicKey) throw new Error('WOMPI_PUBLIC_KEY no configurada')
 
@@ -90,8 +103,7 @@ export const buildCheckoutUrl = ({ reference, amountInCents, currency = 'COP', r
   return `${CHECKOUT_URL}?${params.toString()}`
 }
 
-const getPath = (obj, path) =>
-  path.split('.').reduce((acc, key) => (acc == null ? undefined : acc[key]), obj)
+const getPath = (obj, path) => path.split('.').reduce((acc, key) => (acc == null ? undefined : acc[key]), obj)
 
 /**
  * Verifica la firma de un evento de Wompi.
@@ -127,9 +139,7 @@ const client = () =>
   axios.create({
     baseURL: apiBaseUrl(),
     timeout: 10_000,
-    headers: process.env.WOMPI_PRIVATE_KEY
-      ? { Authorization: `Bearer ${process.env.WOMPI_PRIVATE_KEY}` }
-      : {},
+    headers: process.env.WOMPI_PRIVATE_KEY ? { Authorization: `Bearer ${process.env.WOMPI_PRIVATE_KEY}` } : {},
   })
 
 /** Consulta una transacción directamente en Wompi (fuente de verdad). */

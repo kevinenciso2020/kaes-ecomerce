@@ -2,7 +2,13 @@ import { describe, it, expect, vi } from 'vitest'
 import { DOMParser } from '@xmldom/xmldom'
 import { SignedXml } from 'xml-crypto'
 import { unzipSync, strFromU8 } from 'fflate'
-import { buildSignedEnvelope, createDianClient, dianFileName, zipBase64, DianSoapError } from '../../../src/services/einvoice/dian-client.js'
+import {
+  buildSignedEnvelope,
+  createDianClient,
+  dianFileName,
+  zipBase64,
+  DianSoapError,
+} from '../../../src/services/einvoice/dian-client.js'
 import { testCert, testCertPem } from '../../helpers/einvoice.js'
 
 const responseEnvelope = (inner) =>
@@ -14,23 +20,23 @@ const appResponse = '<ApplicationResponse>OK</ApplicationResponse>'
 
 const acceptedResponse = responseEnvelope(
   '<SendBillSyncResponse xmlns="http://wcf.dian.colombia"><SendBillSyncResult xmlns:b="http://schemas.datacontract.org/2004/07/DianResponse" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">' +
-  '<b:ErrorMessage xmlns:c="http://schemas.microsoft.com/2003/10/Serialization/Arrays"/>' +
-  '<b:IsValid>true</b:IsValid><b:StatusCode>00</b:StatusCode><b:StatusDescription>Procesado Correctamente.</b:StatusDescription>' +
-  '<b:StatusMessage>La Factura electrónica SETP990000001, ha sido autorizada.</b:StatusMessage>' +
-  `<b:XmlBase64Bytes>${Buffer.from(appResponse).toString('base64')}</b:XmlBase64Bytes><b:XmlBytes i:nil="true"/>` +
-  '<b:XmlDocumentKey>abc123</b:XmlDocumentKey><b:XmlFileName>fv09003731150002600000001</b:XmlFileName>' +
-  '</SendBillSyncResult></SendBillSyncResponse>',
+    '<b:ErrorMessage xmlns:c="http://schemas.microsoft.com/2003/10/Serialization/Arrays"/>' +
+    '<b:IsValid>true</b:IsValid><b:StatusCode>00</b:StatusCode><b:StatusDescription>Procesado Correctamente.</b:StatusDescription>' +
+    '<b:StatusMessage>La Factura electrónica SETP990000001, ha sido autorizada.</b:StatusMessage>' +
+    `<b:XmlBase64Bytes>${Buffer.from(appResponse).toString('base64')}</b:XmlBase64Bytes><b:XmlBytes i:nil="true"/>` +
+    '<b:XmlDocumentKey>abc123</b:XmlDocumentKey><b:XmlFileName>fv09003731150002600000001</b:XmlFileName>' +
+    '</SendBillSyncResult></SendBillSyncResponse>',
 )
 
 const rejectedResponse = responseEnvelope(
   '<SendBillSyncResponse xmlns="http://wcf.dian.colombia"><SendBillSyncResult xmlns:b="http://schemas.datacontract.org/2004/07/DianResponse" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">' +
-  '<b:ErrorMessage xmlns:c="http://schemas.microsoft.com/2003/10/Serialization/Arrays">' +
-  '<c:string>Regla: FAD06, Rechazo: Valor del CUFE no está calculado correctamente.</c:string>' +
-  '<c:string>Regla: FAJ44b, Notificación: Nit o Documento de Identificación informado No se encuentra registrado en el RUT.</c:string>' +
-  '</b:ErrorMessage><b:IsValid>false</b:IsValid><b:StatusCode>99</b:StatusCode>' +
-  '<b:StatusDescription>Validación contiene errores en campos mandatorios.</b:StatusDescription>' +
-  '<b:XmlBase64Bytes i:nil="true"/><b:XmlDocumentKey>abc123</b:XmlDocumentKey>' +
-  '</SendBillSyncResult></SendBillSyncResponse>',
+    '<b:ErrorMessage xmlns:c="http://schemas.microsoft.com/2003/10/Serialization/Arrays">' +
+    '<c:string>Regla: FAD06, Rechazo: Valor del CUFE no está calculado correctamente.</c:string>' +
+    '<c:string>Regla: FAJ44b, Notificación: Nit o Documento de Identificación informado No se encuentra registrado en el RUT.</c:string>' +
+    '</b:ErrorMessage><b:IsValid>false</b:IsValid><b:StatusCode>99</b:StatusCode>' +
+    '<b:StatusDescription>Validación contiene errores en campos mandatorios.</b:StatusDescription>' +
+    '<b:XmlBase64Bytes i:nil="true"/><b:XmlDocumentKey>abc123</b:XmlDocumentKey>' +
+    '</SendBillSyncResult></SendBillSyncResponse>',
 )
 
 describe('buildSignedEnvelope (WS-Security)', () => {
@@ -52,7 +58,11 @@ describe('buildSignedEnvelope (WS-Security)', () => {
 
     const tampered = xml.replace(`>${endpoint}</wsa:To>`, '>https://evil.example.com</wsa:To>')
     const sig2 = new SignedXml({ publicCert: testCertPem })
-    sig2.loadSignature(new DOMParser().parseFromString(tampered, 'text/xml').getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')[0])
+    sig2.loadSignature(
+      new DOMParser()
+        .parseFromString(tampered, 'text/xml')
+        .getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')[0],
+    )
     expect(sig2.checkSignature(tampered)).toBe(false)
   })
 })
@@ -70,7 +80,9 @@ describe('createDianClient', () => {
     const [url, body, opts] = http.post.mock.calls[0]
     expect(url).toBe('https://vpfe.dian.gov.co/WcfDianCustomerServices.svc')
     expect(body).toContain('<wcf:fileName>z.zip</wcf:fileName>')
-    expect(opts.headers['Content-Type']).toBe('application/soap+xml;charset=UTF-8;action="http://wcf.dian.colombia/IWcfDianCustomerServices/SendBillSync"')
+    expect(opts.headers['Content-Type']).toBe(
+      'application/soap+xml;charset=UTF-8;action="http://wcf.dian.colombia/IWcfDianCustomerServices/SendBillSync"',
+    )
   })
 
   it('sendBillSync devuelve los errores de validación de una factura rechazada', async () => {
@@ -84,7 +96,9 @@ describe('createDianClient', () => {
   })
 
   it('un SOAP Fault del cliente (Sender) no es reintentable', async () => {
-    const fault = responseEnvelope('<s:Fault><s:Code><s:Value>s:Sender</s:Value></s:Code><s:Reason><s:Text xml:lang="es-CO">Error de autenticación</s:Text></s:Reason></s:Fault>')
+    const fault = responseEnvelope(
+      '<s:Fault><s:Code><s:Value>s:Sender</s:Value></s:Code><s:Reason><s:Text xml:lang="es-CO">Error de autenticación</s:Text></s:Reason></s:Fault>',
+    )
     const { client } = makeClient(fault, 500)
     const err = await client.getStatus('x').catch((e) => e)
     expect(err.message).toBe('DIAN: Error de autenticación')
@@ -92,7 +106,9 @@ describe('createDianClient', () => {
   })
 
   it('un SOAP Fault del servidor (Receiver) sí es reintentable', async () => {
-    const fault = responseEnvelope('<s:Fault><s:Code><s:Value>s:Receiver</s:Value></s:Code><s:Reason><s:Text>Servicio no disponible</s:Text></s:Reason></s:Fault>')
+    const fault = responseEnvelope(
+      '<s:Fault><s:Code><s:Value>s:Receiver</s:Value></s:Code><s:Reason><s:Text>Servicio no disponible</s:Text></s:Reason></s:Fault>',
+    )
     const { client } = makeClient(fault, 500)
     expect((await client.getStatus('x').catch((e) => e)).retryable).toBe(true)
   })
@@ -106,17 +122,23 @@ describe('createDianClient', () => {
   })
 
   it('sendTestSetAsync devuelve el ZipKey', async () => {
-    const { client } = makeClient(responseEnvelope(
-      '<SendTestSetAsyncResponse xmlns="http://wcf.dian.colombia"><SendTestSetAsyncResult xmlns:b="http://schemas.datacontract.org/2004/07/UploadDocumentResponse"><b:ErrorMessageList/><b:ZipKey>c1b2-zip</b:ZipKey></SendTestSetAsyncResult></SendTestSetAsyncResponse>',
-    ))
+    const { client } = makeClient(
+      responseEnvelope(
+        '<SendTestSetAsyncResponse xmlns="http://wcf.dian.colombia"><SendTestSetAsyncResult xmlns:b="http://schemas.datacontract.org/2004/07/UploadDocumentResponse"><b:ErrorMessageList/><b:ZipKey>c1b2-zip</b:ZipKey></SendTestSetAsyncResult></SendTestSetAsyncResponse>',
+      ),
+    )
     expect(await client.sendTestSetAsync('z.zip', 'x', 'set-1')).toEqual({ zipKey: 'c1b2-zip', errors: [] })
   })
 })
 
 describe('utilidades', () => {
   it('dianFileName sigue la nomenclatura del anexo', () => {
-    expect(dianFileName({ kind: 'fv', nit: '800197268', year: 2019, sequence: 17 })).toBe('fv08001972680001900000011.xml')
-    expect(dianFileName({ kind: 'z', nit: '800197268', year: 2026, sequence: 255, ext: 'zip' })).toBe('z080019726800026000000ff.zip')
+    expect(dianFileName({ kind: 'fv', nit: '800197268', year: 2019, sequence: 17 })).toBe(
+      'fv08001972680001900000011.xml',
+    )
+    expect(dianFileName({ kind: 'z', nit: '800197268', year: 2026, sequence: 255, ext: 'zip' })).toBe(
+      'z080019726800026000000ff.zip',
+    )
   })
   it('zipBase64 genera un ZIP con el XML', () => {
     const files = unzipSync(Buffer.from(zipBase64('a.xml', '<a>ñ</a>'), 'base64'))

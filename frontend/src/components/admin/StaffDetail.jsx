@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { api, bootstrapAuth } from '../../lib/api.js'
 import {
-  STAFF_ROLE_INFO, DURATION_OPTIONS, toDuration, formatDateTime, formatDate,
-  permissionStatusText, activityDetail, SWITCH_CSS,
+  STAFF_ROLE_INFO,
+  DURATION_OPTIONS,
+  toDuration,
+  formatDateTime,
+  formatDate,
+  permissionStatusText,
+  activityDetail,
+  SWITCH_CSS,
 } from '../../lib/staff.js'
 
 const switchClass = (p) => (p.status === 'active' ? 'on' : p.status === 'off' ? '' : p.status)
@@ -23,15 +29,25 @@ export default function StaffDetail({ id }) {
     ;(async () => {
       const user = await bootstrapAuth()
       if (!mounted) return
-      if (!user || user.role !== 'SUPER_ADMIN') { setState('denied'); return }
-      try { await load(); if (mounted) setState('ready') }
-      catch { if (mounted) setState('missing') }
+      if (!user || user.role !== 'SUPER_ADMIN') {
+        setState('denied')
+        return
+      }
+      try {
+        await load()
+        if (mounted) setState('ready')
+      } catch {
+        if (mounted) setState('missing')
+      }
     })()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
   }, [load])
 
   const run = async (key, fn, okText) => {
-    setBusy(key); setMsg(null)
+    setBusy(key)
+    setMsg(null)
     try {
       const r = await fn()
       if (r && r.id) setMember(r)
@@ -41,12 +57,30 @@ export default function StaffDetail({ id }) {
     } catch (err) {
       setMsg({ type: 'error', text: err.message || 'No se pudo completar la acción' })
       return false
-    } finally { setBusy(null) }
+    } finally {
+      setBusy(null)
+    }
   }
 
-  if (state === 'loading') return <div className="container" style={{ padding: '6rem 16px' }}>Cargando…</div>
-  if (state === 'denied') return <div className="container" style={{ padding: '6rem 16px' }}><p>Solo el super administrador puede gestionar el equipo.</p></div>
-  if (state === 'missing') return <div className="container" style={{ padding: '6rem 16px' }}><p>No encontramos a esta persona.</p><a href="/admin">← Panel</a></div>
+  if (state === 'loading')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        Cargando…
+      </div>
+    )
+  if (state === 'denied')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        <p>Solo el super administrador puede gestionar el equipo.</p>
+      </div>
+    )
+  if (state === 'missing')
+    return (
+      <div className="container" style={{ padding: '6rem 16px' }}>
+        <p>No encontramos a esta persona.</p>
+        <a href="/admin">← Panel</a>
+      </div>
+    )
 
   const role = STAFF_ROLE_INFO[member.role]
   const m = member.metrics
@@ -62,19 +96,43 @@ export default function StaffDetail({ id }) {
 
   const grant = async (p, option, date) => {
     const duration = toDuration(option, date)
-    if (!duration) { setMsg({ type: 'error', text: 'Elige la fecha de vencimiento' }); return }
-    const ok = await run(p.key, () => api.admin.setStaffPermission(member.id, p.key, true, duration), `«${p.label}» activado`)
+    if (!duration) {
+      setMsg({ type: 'error', text: 'Elige la fecha de vencimiento' })
+      return
+    }
+    const ok = await run(
+      p.key,
+      () => api.admin.setStaffPermission(member.id, p.key, true, duration),
+      `«${p.label}» activado`,
+    )
     if (ok) setGranting(null)
   }
 
   const toggleActive = () => {
     const next = !member.isActive
-    if (!next && !confirm(`¿Desactivar la cuenta de ${member.name}?\n\nSe cierra su sesión y no podrá entrar hasta que la reactives. Sus permisos se conservan.`)) return
-    run('active', () => api.admin.updateStaff(member.id, { isActive: next }), next ? 'Cuenta reactivada' : 'Cuenta desactivada')
+    if (
+      !next &&
+      !confirm(
+        `¿Desactivar la cuenta de ${member.name}?\n\nSe cierra su sesión y no podrá entrar hasta que la reactives. Sus permisos se conservan.`,
+      )
+    )
+      return
+    run(
+      'active',
+      () => api.admin.updateStaff(member.id, { isActive: next }),
+      next ? 'Cuenta reactivada' : 'Cuenta desactivada',
+    )
   }
 
-  const resend = () => run('resend', () => api.admin.resendStaffInvitation(member.id),
-    (r) => (r?.emailSent ? `Invitación reenviada a ${member.email}` : 'No se pudo enviar el correo; intenta de nuevo más tarde'))
+  const resend = () =>
+    run(
+      'resend',
+      () => api.admin.resendStaffInvitation(member.id),
+      (r) =>
+        r?.emailSent
+          ? `Invitación reenviada a ${member.email}`
+          : 'No se pudo enviar el correo; intenta de nuevo más tarde',
+    )
 
   const metricCards = [
     ['Ingresos', m.logins],
@@ -89,7 +147,9 @@ export default function StaffDetail({ id }) {
 
   return (
     <div className="container staff-detail" style={{ padding: 'calc(60px + 2rem) 16px 4rem', maxWidth: 960 }}>
-      <style>{SWITCH_CSS + `
+      <style>
+        {SWITCH_CSS +
+          `
         .staff-detail h1 { font-family: var(--font-serif); margin: .25rem 0 .1rem; }
         .sd-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 1.5rem; }
         .sd-sub { color: #666; margin: 0; font-size: .9rem; }
@@ -115,43 +175,83 @@ export default function StaffDetail({ id }) {
         .badge.ok { background: #dcfce7; color: #166534; } .badge.warn { background: #fef3c7; color: #92400e; } .badge.off { background: #fee2e2; color: #991b1b; }
         .sd-data { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .5rem 1rem; font-size: .9rem; }
         .sd-data dt { color: #777; font-size: .78rem; } .sd-data dd { margin: 0; word-break: break-all; }
-      `}</style>
+      `}
+      </style>
       <a href={role.path}>← {role.plural}</a>
       <div className="sd-head">
         <div>
           <h1>{member.name}</h1>
           <p className="sd-sub">
             {role.label} ·{' '}
-            {!member.isActive ? <span className="badge off">Desactivado</span>
-              : member.invitationPending ? <span className="badge warn">Invitación pendiente</span>
-              : <span className="badge ok">Activo</span>}
+            {!member.isActive ? (
+              <span className="badge off">Desactivado</span>
+            ) : member.invitationPending ? (
+              <span className="badge warn">Invitación pendiente</span>
+            ) : (
+              <span className="badge ok">Activo</span>
+            )}
           </p>
         </div>
         <div className="sd-actions">
           {member.invitationPending && member.isActive && (
-            <button className="btn btn-outline" onClick={resend} disabled={busy === 'resend'}>Reenviar invitación</button>
+            <button className="btn btn-outline" onClick={resend} disabled={busy === 'resend'}>
+              Reenviar invitación
+            </button>
           )}
-          <button className="btn btn-outline" onClick={() => setEditing((v) => !v)}>Editar datos</button>
-          <button className={`btn ${member.isActive ? 'btn-outline' : 'btn-primary'}`} onClick={toggleActive} disabled={busy === 'active'}>
+          <button className="btn btn-outline" onClick={() => setEditing((v) => !v)}>
+            Editar datos
+          </button>
+          <button
+            className={`btn ${member.isActive ? 'btn-outline' : 'btn-primary'}`}
+            onClick={toggleActive}
+            disabled={busy === 'active'}
+          >
             {member.isActive ? 'Desactivar cuenta' : 'Reactivar cuenta'}
           </button>
         </div>
       </div>
 
-      {msg && <p role="status" aria-live="polite" style={{ color: msg.type === 'error' ? '#991b1b' : '#166534' }}>{msg.text}</p>}
+      {msg && (
+        <p role="status" aria-live="polite" style={{ color: msg.type === 'error' ? '#991b1b' : '#166534' }}>
+          {msg.text}
+        </p>
+      )}
 
       <section className="sd-section">
         <h2>Datos</h2>
         {editing ? (
-          <EditData member={member} onCancel={() => setEditing(false)}
-            onSave={async (data) => { if (await run('edit', () => api.admin.updateStaff(member.id, data), 'Datos guardados')) setEditing(false) }} />
+          <EditData
+            member={member}
+            onCancel={() => setEditing(false)}
+            onSave={async (data) => {
+              if (await run('edit', () => api.admin.updateStaff(member.id, data), 'Datos guardados')) setEditing(false)
+            }}
+          />
         ) : (
           <dl className="sd-data">
-            <div><dt>Correo de ingreso</dt><dd>{member.email}</dd></div>
-            <div><dt>Teléfono</dt><dd>{member.phone || '—'}</dd></div>
-            <div><dt>Creado</dt><dd>{formatDate(member.createdAt)}{member.invitedByName ? ` por ${member.invitedByName}` : ''}</dd></div>
-            <div><dt>Último ingreso</dt><dd>{member.lastLoginAt ? formatDateTime(member.lastLoginAt) : 'Nunca'}</dd></div>
-            <div><dt>Última actividad</dt><dd>{m.lastActivityAt ? formatDateTime(m.lastActivityAt) : 'Sin actividad'}</dd></div>
+            <div>
+              <dt>Correo de ingreso</dt>
+              <dd>{member.email}</dd>
+            </div>
+            <div>
+              <dt>Teléfono</dt>
+              <dd>{member.phone || '—'}</dd>
+            </div>
+            <div>
+              <dt>Creado</dt>
+              <dd>
+                {formatDate(member.createdAt)}
+                {member.invitedByName ? ` por ${member.invitedByName}` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Último ingreso</dt>
+              <dd>{member.lastLoginAt ? formatDateTime(member.lastLoginAt) : 'Nunca'}</dd>
+            </div>
+            <div>
+              <dt>Última actividad</dt>
+              <dd>{m.lastActivityAt ? formatDateTime(m.lastActivityAt) : 'Sin actividad'}</dd>
+            </div>
           </dl>
         )}
       </section>
@@ -159,20 +259,41 @@ export default function StaffDetail({ id }) {
       <section className="sd-section">
         <h2>Permisos</h2>
         <p style={{ margin: '0 0 .5rem', fontSize: '.85rem', color: '#666' }}>
-          Verde = activo. Rojo = revocado o vencido. Al activar uno eliges por cuánto tiempo. Los cambios aplican de inmediato.
+          Verde = activo. Rojo = revocado o vencido. Al activar uno eliges por cuánto tiempo. Los cambios aplican de
+          inmediato.
         </p>
         {member.permissions.map((p) => (
           <div key={p.key} className="sd-perm">
-            <button type="button" role="switch" aria-checked={p.active} aria-label={`${p.label}: ${permissionStatusText(p)}`}
-              className={`perm-switch ${switchClass(p)}`} onClick={() => toggle(p)} disabled={busy === p.key} />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={p.active}
+              aria-label={`${p.label}: ${permissionStatusText(p)}`}
+              className={`perm-switch ${switchClass(p)}`}
+              onClick={() => toggle(p)}
+              disabled={busy === p.key}
+            />
             <span className="sd-perm-title">{p.label}</span>
             <small>{p.description}</small>
             <span className={`status ${p.status === 'active' ? 'on' : p.status}`}>
               {permissionStatusText(p)}
-              {p.active && granting !== p.key && <> · <button className="sd-renew" onClick={() => setGranting(p.key)}>cambiar duración</button></>}
+              {p.active && granting !== p.key && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <button className="sd-renew" onClick={() => setGranting(p.key)}>
+                    cambiar duración
+                  </button>
+                </>
+              )}
             </span>
             {granting === p.key && (
-              <GrantPicker busy={busy === p.key} onCancel={() => setGranting(null)} onGrant={(o, d) => grant(p, o, d)} label={p.label} />
+              <GrantPicker
+                busy={busy === p.key}
+                onCancel={() => setGranting(null)}
+                onGrant={(o, d) => grant(p, o, d)}
+                label={p.label}
+              />
             )}
           </div>
         ))}
@@ -182,18 +303,26 @@ export default function StaffDetail({ id }) {
         <h2>Métricas · últimos {m.windowDays} días</h2>
         <div className="metrics">
           {metricCards.map(([label, value]) => (
-            <div key={label} className="metric"><b>{value}</b><span>{label}</span></div>
+            <div key={label} className="metric">
+              <b>{value}</b>
+              <span>{label}</span>
+            </div>
           ))}
         </div>
       </section>
 
       <section className="sd-section">
         <h2>Actividad reciente</h2>
-        {m.recentActivity.length === 0 ? <p style={{ color: '#666', margin: 0 }}>Todavía no hay actividad.</p> : (
+        {m.recentActivity.length === 0 ? (
+          <p style={{ color: '#666', margin: 0 }}>Todavía no hay actividad.</p>
+        ) : (
           <ul className="activity">
             {m.recentActivity.map((a) => (
               <li key={a.id}>
-                <span>{a.label}{activityDetail(a)}</span>
+                <span>
+                  {a.label}
+                  {activityDetail(a)}
+                </span>
                 <time dateTime={a.createdAt}>{formatDateTime(a.createdAt)}</time>
               </li>
             ))}
@@ -211,11 +340,27 @@ function GrantPicker({ onGrant, onCancel, busy, label }) {
   return (
     <div className="sd-grant">
       <select value={option} onChange={(e) => setOption(e.target.value)} aria-label={`Duración de ${label}`}>
-        {DURATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {DURATION_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
-      {option === 'date' && <input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} aria-label="Fecha de vencimiento" />}
-      <button className="btn btn-primary" onClick={() => onGrant(option, date)} disabled={busy}>{busy ? 'Guardando…' : 'Activar'}</button>
-      <button className="btn btn-outline" onClick={onCancel} disabled={busy}>Cancelar</button>
+      {option === 'date' && (
+        <input
+          type="date"
+          min={today}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Fecha de vencimiento"
+        />
+      )}
+      <button className="btn btn-primary" onClick={() => onGrant(option, date)} disabled={busy}>
+        {busy ? 'Guardando…' : 'Activar'}
+      </button>
+      <button className="btn btn-outline" onClick={onCancel} disabled={busy}>
+        Cancelar
+      </button>
     </div>
   )
 }
@@ -224,13 +369,30 @@ function EditData({ member, onSave, onCancel }) {
   const [name, setName] = useState(member.name)
   const [phone, setPhone] = useState(member.phone || '')
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave({ name: name.trim(), phone: phone.trim() || null }) }}
-      style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-      <label style={{ display: 'grid', gap: '.25rem', fontSize: '.85rem' }}>Nombre<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>
-      <label style={{ display: 'grid', gap: '.25rem', fontSize: '.85rem' }}>Teléfono<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} /></label>
-      <button className="btn btn-primary" type="submit">Guardar</button>
-      <button className="btn btn-outline" type="button" onClick={onCancel}>Cancelar</button>
-      <small style={{ width: '100%', color: '#666' }}>El correo de ingreso no se cambia aquí: si cambió, crea una cuenta nueva y desactiva esta.</small>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSave({ name: name.trim(), phone: phone.trim() || null })
+      }}
+      style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}
+    >
+      <label style={{ display: 'grid', gap: '.25rem', fontSize: '.85rem' }}>
+        Nombre
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+      </label>
+      <label style={{ display: 'grid', gap: '.25rem', fontSize: '.85rem' }}>
+        Teléfono
+        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} />
+      </label>
+      <button className="btn btn-primary" type="submit">
+        Guardar
+      </button>
+      <button className="btn btn-outline" type="button" onClick={onCancel}>
+        Cancelar
+      </button>
+      <small style={{ width: '100%', color: '#666' }}>
+        El correo de ingreso no se cambia aquí: si cambió, crea una cuenta nueva y desactiva esta.
+      </small>
     </form>
   )
 }

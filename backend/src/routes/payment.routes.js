@@ -23,7 +23,6 @@ import { canAccessOrder, withGuestCustomer } from '../services/guest.service.js'
 
 const router = express.Router()
 
-
 const httpError = (status, message, code) => Object.assign(new Error(message), { status, code })
 
 // Tiempo que el cliente tiene para completar el pago en la pasarela.
@@ -51,7 +50,11 @@ const loadPayableOrder = async (orderId, actor) => {
   // Un pago aprobado que no pudo confirmar la orden (sin stock, monto distinto)
   // la deja PENDING + needsReview: cobrarla otra vez sería un doble cobro.
   if (order.needsReview || ['COMPLETED', 'REFUNDED'].includes(order.payment?.status)) {
-    throw httpError(409, 'Esta orden tiene un pago en revisión. Te contactaremos; no es necesario pagar de nuevo.', 'ORDER_IN_REVIEW')
+    throw httpError(
+      409,
+      'Esta orden tiene un pago en revisión. Te contactaremos; no es necesario pagar de nuevo.',
+      'ORDER_IN_REVIEW',
+    )
   }
   if (order.status !== 'PENDING') {
     throw httpError(409, 'Esta orden ya no se puede pagar. Crea un pedido nuevo desde tu carrito.', 'ORDER_NOT_PAYABLE')
@@ -78,30 +81,30 @@ const backendUrl = () => (process.env.BACKEND_URL || '').replace(/\/$/, '')
 // Devuelve la URL del Web Checkout de Wompi para una orden PENDING.
 // ─────────────────────────────────────────
 const startWompi = async (order, req) => {
-    if (!wompi.isWompiConfigured()) throw httpError(503, 'Pagos con Wompi no disponibles en este momento')
+  if (!wompi.isWompiConfigured()) throw httpError(503, 'Pagos con Wompi no disponibles en este momento')
 
-    const amountInCents = Math.round(Number(order.total) * 100)
-    const reference = wompi.buildReference(order.id)
-    const expirationTime = new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60 * 1000).toISOString()
+  const amountInCents = Math.round(Number(order.total) * 100)
+  const reference = wompi.buildReference(order.id)
+  const expirationTime = new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60 * 1000).toISOString()
 
-    const checkoutUrl = wompi.buildCheckoutUrl({
-      reference,
-      amountInCents,
-      currency: 'COP',
-      redirectUrl: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=wompi`,
-      customerEmail: order.user.email,
-      customerName: order.shippingAddress?.fullName || order.user.name,
-      customerPhone: order.shippingAddress?.phone || undefined,
-      expirationTime,
-    })
+  const checkoutUrl = wompi.buildCheckoutUrl({
+    reference,
+    amountInCents,
+    currency: 'COP',
+    redirectUrl: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=wompi`,
+    customerEmail: order.user.email,
+    customerName: order.shippingAddress?.fullName || order.user.name,
+    customerPhone: order.shippingAddress?.phone || undefined,
+    expirationTime,
+  })
 
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { paymentProvider: 'WOMPI', mpPreferenceId: reference },
-    })
+  await prisma.order.update({
+    where: { id: order.id },
+    data: { paymentProvider: 'WOMPI', mpPreferenceId: reference },
+  })
 
-    req.log?.info({ orderId: order.id, reference, amountInCents }, 'payment.wompi.checkout_created')
-    return { checkoutUrl, reference }
+  req.log?.info({ orderId: order.id, reference, amountInCents }, 'payment.wompi.checkout_created')
+  return { checkoutUrl, reference }
 }
 const wompiCheckout = async (req, res, next) => {
   try {
@@ -171,7 +174,10 @@ router.post('/wompi/webhook', async (req, res) => {
       payload: event,
       source: 'webhook',
     })
-    req.log?.info({ provider: 'wompi', orderId, transactionId: tx.id, wompiStatus: tx.status, outcome: result.outcome }, 'payment.webhook.processed')
+    req.log?.info(
+      { provider: 'wompi', orderId, transactionId: tx.id, wompiStatus: tx.status, outcome: result.outcome },
+      'payment.webhook.processed',
+    )
     return res.sendStatus(200)
   } catch (err) {
     // 500 → Wompi reintenta. Es seguro porque el procesamiento es idempotente.
@@ -185,15 +191,16 @@ router.post('/wompi/webhook', async (req, res) => {
 // POST /api/v1/payments/create-preference   (MercadoPago)
 // ─────────────────────────────────────────
 const startMercadoPago = async (order, req) => {
-    if (!isMercadoPagoConfigured()) throw httpError(503, 'Pagos con MercadoPago no disponibles en este momento')
+  if (!isMercadoPagoConfigured()) throw httpError(503, 'Pagos con MercadoPago no disponibles en este momento')
 
-    const shortId = order.id.slice(-8).toUpperCase()
+  const shortId = order.id.slice(-8).toUpperCase()
 
-    // Un solo ítem por el TOTAL de la orden: así el monto cobrado incluye
-    // exactamente descuentos, cupón y envío calculados por el servidor.
-    const preference = await new Preference(getMpClient()).create({
-      body: {
-        items: [{
+  // Un solo ítem por el TOTAL de la orden: así el monto cobrado incluye
+  // exactamente descuentos, cupón y envío calculados por el servidor.
+  const preference = await new Preference(getMpClient()).create({
+    body: {
+      items: [
+        {
           id: order.id,
           title: `Pedido KAES #${shortId}`,
           description: `${order.items.length} producto(s)`,
@@ -203,40 +210,47 @@ const startMercadoPago = async (order, req) => {
           // la tolerancia de monto de processPaymentUpdate).
           unit_price: Math.round(Number(order.total)),
           currency_id: 'COP',
-        }],
-        payer: { email: order.user.email, name: order.shippingAddress?.fullName || order.user.name },
-        back_urls: {
-          success: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
-          failure: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
-          pending: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
         },
-        auto_return: 'approved',
-        external_reference: order.id,
-        notification_url: `${backendUrl()}/api/v1/payments/webhook`,
-        statement_descriptor: 'KAES STORE',
-        expires: true,
-        expiration_date_to: new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60 * 1000).toISOString(),
+      ],
+      payer: { email: order.user.email, name: order.shippingAddress?.fullName || order.user.name },
+      back_urls: {
+        success: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
+        failure: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
+        pending: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=mercadopago`,
       },
-    })
+      auto_return: 'approved',
+      external_reference: order.id,
+      notification_url: `${backendUrl()}/api/v1/payments/webhook`,
+      statement_descriptor: 'KAES STORE',
+      expires: true,
+      expiration_date_to: new Date(Date.now() + CHECKOUT_TTL_MINUTES * 60 * 1000).toISOString(),
+    },
+  })
 
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { mpPreferenceId: preference.id, paymentProvider: 'MERCADOPAGO' },
-    })
+  await prisma.order.update({
+    where: { id: order.id },
+    data: { mpPreferenceId: preference.id, paymentProvider: 'MERCADOPAGO' },
+  })
 
-    req.log?.info({ orderId: order.id, preferenceId: preference.id }, 'payment.mp.preference_created')
-    // init_point sirve tanto para credenciales de prueba como productivas.
-    return { preferenceId: preference.id, checkoutUrl: preference.init_point, initPoint: preference.init_point }
+  req.log?.info({ orderId: order.id, preferenceId: preference.id }, 'payment.mp.preference_created')
+  // init_point sirve tanto para credenciales de prueba como productivas.
+  return { preferenceId: preference.id, checkoutUrl: preference.init_point, initPoint: preference.init_point }
 }
-router.post('/create-preference', isAuthOrGuest, requireVerifiedEmailUnlessGuest, paymentInitLimiter, async (req, res, next) => {
-  try {
-    if (!isMercadoPagoConfigured()) throw httpError(503, 'Pagos con MercadoPago no disponibles en este momento')
-    const order = await loadPayableOrder(req.body?.orderId, req)
-    return res.json(await startMercadoPago(order, req))
-  } catch (err) {
-    next(err)
-  }
-})
+router.post(
+  '/create-preference',
+  isAuthOrGuest,
+  requireVerifiedEmailUnlessGuest,
+  paymentInitLimiter,
+  async (req, res, next) => {
+    try {
+      if (!isMercadoPagoConfigured()) throw httpError(503, 'Pagos con MercadoPago no disponibles en este momento')
+      const order = await loadPayableOrder(req.body?.orderId, req)
+      return res.json(await startMercadoPago(order, req))
+    } catch (err) {
+      next(err)
+    }
+  },
+)
 
 // ─────────────────────────────────────────
 // POST /api/v1/payments/webhook   (MercadoPago)
@@ -269,11 +283,17 @@ router.post('/webhook', async (req, res) => {
       dataId,
     })
     if (!check.valid) {
-      req.log?.warn({ provider: 'mercadopago', reason: check.reason, topic, dataId }, 'payment.webhook.signature_invalid')
+      req.log?.warn(
+        { provider: 'mercadopago', reason: check.reason, topic, dataId },
+        'payment.webhook.signature_invalid',
+      )
       return res.status(401).json({ error: 'Firma inválida' })
     }
   } else {
-    req.log?.info({ provider: 'mercadopago', topic, format: isWebhookFormat ? 'webhook' : 'ipn' }, 'payment.webhook.unsigned_notification')
+    req.log?.info(
+      { provider: 'mercadopago', topic, format: isWebhookFormat ? 'webhook' : 'ipn' },
+      'payment.webhook.unsigned_notification',
+    )
   }
 
   if (topic !== 'payment' || !dataId) return res.sendStatus(200)
@@ -291,11 +311,21 @@ router.post('/webhook', async (req, res) => {
       status: mapMercadoPagoStatus(payment.status),
       amount: Number(payment.transaction_amount),
       currency: payment.currency_id,
-      payload: { id: payment.id, status: payment.status, status_detail: payment.status_detail, transaction_amount: payment.transaction_amount, external_reference: payment.external_reference, payment_method_id: payment.payment_method_id },
+      payload: {
+        id: payment.id,
+        status: payment.status,
+        status_detail: payment.status_detail,
+        transaction_amount: payment.transaction_amount,
+        external_reference: payment.external_reference,
+        payment_method_id: payment.payment_method_id,
+      },
       fees: mpFees(payment),
       source: 'webhook',
     })
-    req.log?.info({ provider: 'mercadopago', orderId, paymentId: payment.id, mpStatus: payment.status, outcome: result.outcome }, 'payment.webhook.processed')
+    req.log?.info(
+      { provider: 'mercadopago', orderId, paymentId: payment.id, mpStatus: payment.status, outcome: result.outcome },
+      'payment.webhook.processed',
+    )
     return res.sendStatus(200)
   } catch (err) {
     req.log?.error({ err, provider: 'mercadopago', dataId }, 'payment.webhook.processing_failed')
@@ -309,38 +339,44 @@ router.post('/webhook', async (req, res) => {
 // Crea la solicitud de crédito en Addi y devuelve la URL a la que se redirige.
 // ─────────────────────────────────────────
 const startAddi = async (order, req) => {
-    if (!addi.isAddiConfigured()) throw httpError(503, 'Pagos con Addi no disponibles en este momento')
+  if (!addi.isAddiConfigured()) throw httpError(503, 'Pagos con Addi no disponibles en este momento')
 
-    const limits = await addi.getAmountLimits(order.total)
-    if (limits && (Number(order.total) < limits.min || Number(order.total) > limits.max)) {
-      throw httpError(
-        409,
-        `Addi financia compras entre $${Math.round(limits.min).toLocaleString('es-CO')} y $${Math.round(limits.max).toLocaleString('es-CO')}. Elige otro medio de pago.`,
-        'ADDI_AMOUNT_OUT_OF_RANGE',
-      )
-    }
-
-    const checkoutUrl = await addi.createApplication({
-      order,
-      callbackUrl: `${backendUrl()}/api/v1/payments/addi/callback`,
-      redirectionUrl: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=addi`,
-      logoUrl: process.env.ADDI_LOGO_URL || undefined,
-    })
-
-    await prisma.order.update({ where: { id: order.id }, data: { paymentProvider: 'ADDI' } })
-
-    req.log?.info({ orderId: order.id }, 'payment.addi.application_created')
-    return { checkoutUrl }
-}
-router.post('/addi/checkout', isAuthOrGuest, requireVerifiedEmailUnlessGuest, paymentInitLimiter, async (req, res, next) => {
-  try {
-    if (!addi.isAddiConfigured()) throw httpError(503, 'Pagos con Addi no disponibles en este momento')
-    const order = await loadPayableOrder(req.body?.orderId, req)
-    return res.json(await startAddi(order, req))
-  } catch (err) {
-    next(err)
+  const limits = await addi.getAmountLimits(order.total)
+  if (limits && (Number(order.total) < limits.min || Number(order.total) > limits.max)) {
+    throw httpError(
+      409,
+      `Addi financia compras entre $${Math.round(limits.min).toLocaleString('es-CO')} y $${Math.round(limits.max).toLocaleString('es-CO')}. Elige otro medio de pago.`,
+      'ADDI_AMOUNT_OUT_OF_RANGE',
+    )
   }
-})
+
+  const checkoutUrl = await addi.createApplication({
+    order,
+    callbackUrl: `${backendUrl()}/api/v1/payments/addi/callback`,
+    redirectionUrl: `${frontendUrl()}/checkout/resultado?orderId=${order.id}&provider=addi`,
+    logoUrl: process.env.ADDI_LOGO_URL || undefined,
+  })
+
+  await prisma.order.update({ where: { id: order.id }, data: { paymentProvider: 'ADDI' } })
+
+  req.log?.info({ orderId: order.id }, 'payment.addi.application_created')
+  return { checkoutUrl }
+}
+router.post(
+  '/addi/checkout',
+  isAuthOrGuest,
+  requireVerifiedEmailUnlessGuest,
+  paymentInitLimiter,
+  async (req, res, next) => {
+    try {
+      if (!addi.isAddiConfigured()) throw httpError(503, 'Pagos con Addi no disponibles en este momento')
+      const order = await loadPayableOrder(req.body?.orderId, req)
+      return res.json(await startAddi(order, req))
+    } catch (err) {
+      next(err)
+    }
+  },
+)
 
 // ─────────────────────────────────────────
 // POST /api/v1/payments/addi/callback
@@ -388,7 +424,10 @@ router.post('/addi/callback', async (req, res) => {
       payload: body,
       source: 'webhook',
     })
-    req.log?.info({ provider: 'addi', orderId, applicationId, addiStatus: body.status, outcome: result.outcome }, 'payment.webhook.processed')
+    req.log?.info(
+      { provider: 'addi', orderId, applicationId, addiStatus: body.status, outcome: result.outcome },
+      'payment.webhook.processed',
+    )
     // Addi espera 200 con el mismo cuerpo que envió.
     return res.status(200).json(body)
   } catch (err) {
@@ -414,15 +453,21 @@ const startTransfer = async (order, req) => {
   req.log?.info({ orderId: order.id }, 'payment.transfer.started')
   return info
 }
-router.post('/transfer/start', isAuthOrGuest, requireVerifiedEmailUnlessGuest, paymentInitLimiter, async (req, res, next) => {
-  try {
-    if (!isTransferConfigured()) throw httpError(503, 'Pagos por transferencia no disponibles en este momento')
-    const order = await loadPayableOrder(req.body?.orderId, req)
-    return res.json(await startTransfer(order, req))
-  } catch (err) {
-    next(err)
-  }
-})
+router.post(
+  '/transfer/start',
+  isAuthOrGuest,
+  requireVerifiedEmailUnlessGuest,
+  paymentInitLimiter,
+  async (req, res, next) => {
+    try {
+      if (!isTransferConfigured()) throw httpError(503, 'Pagos por transferencia no disponibles en este momento')
+      const order = await loadPayableOrder(req.body?.orderId, req)
+      return res.json(await startTransfer(order, req))
+    } catch (err) {
+      next(err)
+    }
+  },
+)
 
 // GET /api/v1/payments/transfer/:orderId — datos y estado (para la página de transferencia).
 router.get('/transfer/:orderId', isAuthOrGuest, async (req, res, next) => {
@@ -469,7 +514,10 @@ router.post(
 router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, res, next) => {
   try {
     const { orderId } = req.params
-    const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, userId: true, mpPreferenceId: true, paymentProvider: true } })
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, userId: true, mpPreferenceId: true, paymentProvider: true },
+    })
     if (!canAccessOrder(order, req)) {
       throw httpError(404, 'Orden no encontrada')
     }
@@ -487,7 +535,10 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
       try {
         return await fn()
       } catch (err) {
-        req.log?.warn({ err: err.message, status: err.response?.status, orderId: order.id, provider: label }, 'payment.verify.provider_unavailable')
+        req.log?.warn(
+          { err: err.message, status: err.response?.status, orderId: order.id, provider: label },
+          'payment.verify.provider_unavailable',
+        )
         return null
       }
     }
@@ -503,8 +554,12 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
       for (const t of transactions) {
         if (wompi.orderIdFromReference(t.reference) !== order.id) continue
         updates.push({
-          provider: 'WOMPI', providerPaymentId: t.id, status: mapWompiStatus(t.status),
-          amount: Number(t.amount_in_cents) / 100, currency: t.currency, payload: { transaction: t },
+          provider: 'WOMPI',
+          providerPaymentId: t.id,
+          status: mapWompiStatus(t.status),
+          amount: Number(t.amount_in_cents) / 100,
+          currency: t.currency,
+          payload: { transaction: t },
         })
       }
     }
@@ -520,15 +575,25 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
         const p = await safely('mercadopago', () => paymentApi.get({ id: paymentId }))
         payments = p ? [p] : []
       } else {
-        const found = await safely('mercadopago', () => paymentApi.search({ options: { external_reference: order.id } }))
+        const found = await safely('mercadopago', () =>
+          paymentApi.search({ options: { external_reference: order.id } }),
+        )
         payments = found?.results || []
       }
       for (const p of payments) {
         if (p?.external_reference !== order.id) continue
         updates.push({
-          provider: 'MERCADOPAGO', providerPaymentId: String(p.id), status: mapMercadoPagoStatus(p.status),
-          amount: Number(p.transaction_amount), currency: p.currency_id,
-          payload: { id: p.id, status: p.status, status_detail: p.status_detail, transaction_amount: p.transaction_amount },
+          provider: 'MERCADOPAGO',
+          providerPaymentId: String(p.id),
+          status: mapMercadoPagoStatus(p.status),
+          amount: Number(p.transaction_amount),
+          currency: p.currency_id,
+          payload: {
+            id: p.id,
+            status: p.status,
+            status_detail: p.status_detail,
+            transaction_amount: p.transaction_amount,
+          },
           fees: mpFees(p),
         })
       }
@@ -540,7 +605,14 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
 
     const fresh = await prisma.order.findUnique({
       where: { id: order.id },
-      select: { id: true, status: true, paidAt: true, total: true, needsReview: true, payment: { select: { status: true, provider: true } } },
+      select: {
+        id: true,
+        status: true,
+        paidAt: true,
+        total: true,
+        needsReview: true,
+        payment: { select: { status: true, provider: true } },
+      },
     })
     return res.json(fresh)
   } catch (err) {
@@ -556,7 +628,12 @@ router.get('/status/:orderId', isAuthOrGuest, async (req, res, next) => {
     const order = await prisma.order.findUnique({
       where: { id: req.params.orderId },
       select: {
-        id: true, status: true, paidAt: true, total: true, userId: true, needsReview: true,
+        id: true,
+        status: true,
+        paidAt: true,
+        total: true,
+        userId: true,
+        needsReview: true,
         payment: { select: { status: true, provider: true } },
       },
     })
@@ -576,10 +653,10 @@ router.get('/status/:orderId', isAuthOrGuest, async (req, res, next) => {
 // error 5xx, no disponible) prueba automáticamente las demás activas.
 // ─────────────────────────────────────────
 const STARTERS = {
-  wompi:       { provider: 'WOMPI',    run: startWompi },
+  wompi: { provider: 'WOMPI', run: startWompi },
   mercadopago: { provider: 'MERCADOPAGO', run: startMercadoPago },
-  addi:        { provider: 'ADDI',     run: startAddi },
-  transfer:    { provider: 'BANK_TRANSFER', run: startTransfer },
+  addi: { provider: 'ADDI', run: startAddi },
+  transfer: { provider: 'BANK_TRANSFER', run: startTransfer },
 }
 // Orden de reemplazo: pasarelas con tarjeta/PSE primero, transferencia al final.
 const FALLBACK_ORDER = ['wompi', 'mercadopago', 'addi', 'transfer']
@@ -615,7 +692,9 @@ router.post('/start', isAuthOrGuest, requireVerifiedEmailUnlessGuest, paymentIni
           method,
           requestedMethod: requested,
           fallback: method !== requested,
-          ...(method === 'transfer' ? { redirectPath: `/checkout/transferencia?orderId=${encodeURIComponent(order.id)}` } : { checkoutUrl: result.checkoutUrl }),
+          ...(method === 'transfer'
+            ? { redirectPath: `/checkout/transferencia?orderId=${encodeURIComponent(order.id)}` }
+            : { checkoutUrl: result.checkoutUrl }),
         })
       } catch (err) {
         const status = err.status || 500
@@ -633,7 +712,8 @@ router.post('/start', isAuthOrGuest, requireVerifiedEmailUnlessGuest, paymentIni
     captureError(new Error('Ninguna pasarela de pago respondió'), { orderId: order.id, failures })
     // Respuesta directa: el middleware de errores enmascara el mensaje de los 5xx.
     return res.status(503).json({
-      error: 'No pudimos conectar con ninguna pasarela de pago en este momento. Tu pedido quedó creado: intenta de nuevo en unos minutos.',
+      error:
+        'No pudimos conectar con ninguna pasarela de pago en este momento. Tu pedido quedó creado: intenta de nuevo en unos minutos.',
       code: 'NO_PAYMENT_GATEWAY',
     })
   } catch (err) {

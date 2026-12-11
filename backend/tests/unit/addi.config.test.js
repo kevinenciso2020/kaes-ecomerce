@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  getToken, resetTokenCache, createApplication, buildApplicationBody, verifyCallbackAuth, isAddiConfigured,
+  getToken,
+  resetTokenCache,
+  createApplication,
+  buildApplicationBody,
+  verifyCallbackAuth,
+  isAddiConfigured,
 } from '../../src/config/addi.js'
 import { mapAddiStatus, PAY } from '../../src/services/payment.service.js'
 
@@ -11,7 +16,12 @@ const order = {
   total: '129900.00',
   shipping: '0',
   user: { email: 'ana@test.co', name: 'Ana' },
-  shippingAddress: { fullName: 'Ana María Pérez Gómez', phone: '+57 300 123 4567', street: 'Calle 1 # 2-3', municipio: 'Medellín' },
+  shippingAddress: {
+    fullName: 'Ana María Pérez Gómez',
+    phone: '+57 300 123 4567',
+    street: 'Calle 1 # 2-3',
+    municipio: 'Medellín',
+  },
 }
 
 beforeEach(() => {
@@ -38,7 +48,9 @@ describe('isAddiConfigured', () => {
 
 describe('getToken', () => {
   it('pide el token a staging por defecto y lo cachea', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ access_token: 'tok', expires_in: 3600 }) })
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ access_token: 'tok', expires_in: 3600 }) })
     vi.stubGlobal('fetch', fetchMock)
 
     expect(await getToken()).toBe('tok')
@@ -46,7 +58,11 @@ describe('getToken', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, opts] = fetchMock.mock.calls[0]
     expect(url).toBe('https://auth.addi-staging.com/oauth/token')
-    expect(JSON.parse(opts.body)).toMatchObject({ grant_type: 'client_credentials', client_id: 'cid', client_secret: 'csecret' })
+    expect(JSON.parse(opts.body)).toMatchObject({
+      grant_type: 'client_credentials',
+      client_id: 'cid',
+      client_secret: 'csecret',
+    })
   })
 
   it('usa producción con ADDI_ENV=production', async () => {
@@ -65,7 +81,8 @@ describe('getToken', () => {
 
 describe('createApplication', () => {
   it('envía el TOTAL de la orden y devuelve el header Location', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) })
       .mockResolvedValueOnce({ ok: false, status: 301, headers: new Headers({ location: 'https://addi.test/flujo' }) })
     vi.stubGlobal('fetch', fetchMock)
@@ -84,10 +101,16 @@ describe('createApplication', () => {
   })
 
   it('lanza 502 si Addi no devuelve enlace', async () => {
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) })
-      .mockResolvedValueOnce({ ok: false, status: 400, headers: new Headers() }))
-    await expect(createApplication({ order, callbackUrl: 'a', redirectionUrl: 'b' })).rejects.toMatchObject({ status: 502 })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'tok' }) })
+        .mockResolvedValueOnce({ ok: false, status: 400, headers: new Headers() }),
+    )
+    await expect(createApplication({ order, callbackUrl: 'a', redirectionUrl: 'b' })).rejects.toMatchObject({
+      status: 502,
+    })
   })
 })
 
@@ -95,7 +118,11 @@ describe('buildApplicationBody', () => {
   it('normaliza celular y separa nombres', () => {
     const body = buildApplicationBody({ order, callbackUrl: 'a', redirectionUrl: 'b' })
     expect(body.client).toMatchObject({
-      firstName: 'Ana María', lastName: 'Pérez Gómez', email: 'ana@test.co', cellphone: '3001234567', cellphoneCountryCode: '+57',
+      firstName: 'Ana María',
+      lastName: 'Pérez Gómez',
+      email: 'ana@test.co',
+      cellphone: '3001234567',
+      cellphoneCountryCode: '+57',
     })
     expect(body.items).toHaveLength(1)
     expect(body.items[0].unitPrice).toBe(129900)

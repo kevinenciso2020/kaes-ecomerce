@@ -29,9 +29,7 @@ export const isCacheableRequest = (request, url) =>
   request.method === 'GET' && !request.headers.has('range') && !isAdminPath(url.pathname) && !isTeamPath(url.pathname)
 
 export const isCacheableResponse = (response) =>
-  response.status === 200 &&
-  !response.headers.has('set-cookie') &&
-  sMaxAge(response.headers.get('cache-control')) > 0
+  response.status === 200 && !response.headers.has('set-cookie') && sMaxAge(response.headers.get('cache-control')) > 0
 
 const cacheKey = (url) => new Request(url.toString(), { method: 'GET' })
 

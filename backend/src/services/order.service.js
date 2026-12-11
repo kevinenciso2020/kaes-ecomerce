@@ -6,8 +6,7 @@ import { signGuestToken, withGuestCustomer } from './guest.service.js'
 
 export const PRIVACY_POLICY_VERSION = process.env.PRIVACY_POLICY_VERSION || '2026-09-21'
 
-const badRequest = (message, extra = {}) =>
-  Object.assign(new Error(message), { status: 400, ...extra })
+const badRequest = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra })
 
 /** Resumen del checkout calculado por el servidor (no crea nada). */
 export const quoteOrder = async ({ items, couponCode }, customer = null) =>
@@ -37,12 +36,13 @@ const orderItemsCreate = (quote) =>
     color: i.color,
     taxRate: i.taxRate,
     unitCost: i.unitCost ?? null,
-    variantSnapshot: i.variantId
-      ? { sku: i.sku, colorHex: i.colorHex, basePrice: i.basePrice }
-      : undefined,
+    variantSnapshot: i.variantId ? { sku: i.sku, colorHex: i.colorHex, basePrice: i.basePrice } : undefined,
   }))
 
-export const createOrder = async (userId, { items, couponCode, shippingAddressId, notes, address, acceptTerms, buyer }) => {
+export const createOrder = async (
+  userId,
+  { items, couponCode, shippingAddressId, notes, address, acceptTerms, buyer },
+) => {
   if (acceptTerms !== true && acceptTerms !== 'true') {
     throw badRequest('Debes aceptar los términos y la política de tratamiento de datos', { code: 'TERMS_REQUIRED' })
   }
@@ -50,7 +50,10 @@ export const createOrder = async (userId, { items, couponCode, shippingAddressId
   // Precios, descuentos, cupón, envío y stock calculados SIEMPRE desde la BD.
   // El correo se lee de la BD: el de primera compra se valida por cuenta y por correo.
   const account = couponCode ? await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }) : null
-  const quote = await buildQuote({ items, couponCode, customer: { userId, email: account?.email } }, { strictCoupon: true, includeCost: true })
+  const quote = await buildQuote(
+    { items, couponCode, customer: { userId, email: account?.email } },
+    { strictCoupon: true, includeCost: true },
+  )
 
   if (!shippingAddressId && !address) {
     throw badRequest('La dirección de envío es requerida')
@@ -129,7 +132,10 @@ export const createGuestOrder = async ({ items, couponCode, notes, contact, addr
   }
   if (!address) throw badRequest('La dirección de envío es requerida')
 
-  const quote = await buildQuote({ items, couponCode, customer: { email: contact?.email } }, { strictCoupon: true, includeCost: true })
+  const quote = await buildQuote(
+    { items, couponCode, customer: { email: contact?.email } },
+    { strictCoupon: true, includeCost: true },
+  )
   const departamento = (address.departamento || address.department || '').trim()
   const municipio = (address.municipio || address.city || '').trim()
   const fullName = String(address.fullName || contact.name || '').trim()
@@ -142,7 +148,11 @@ export const createGuestOrder = async ({ items, couponCode, notes, contact, addr
       guestName: fullName.slice(0, 200),
       guestPhone: phone.slice(0, 30),
       guestShipping: {
-        fullName, phone, street: String(address.street).trim(), departamento, municipio,
+        fullName,
+        phone,
+        street: String(address.street).trim(),
+        departamento,
+        municipio,
         zipCode: address.zipCode ? String(address.zipCode).trim() : null,
       },
       subtotal: quote.subtotal,
@@ -167,7 +177,7 @@ export const getGuestOrderById = async (orderId) => {
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: null },
     include: {
-      items:   { include: { product: { include: { images: true } } } },
+      items: { include: { product: { include: { images: true } } } },
       payment: true,
       electronicDocuments: { where: { status: 'ACCEPTED' }, select: { type: true, fullNumber: true } },
       ...CUSTOMER_TRACKING_INCLUDE,
@@ -179,9 +189,9 @@ export const getGuestOrderById = async (orderId) => {
 
 export const getOrders = async (userId) => {
   return prisma.order.findMany({
-    where:   { userId },
+    where: { userId },
     include: {
-      items:   { include: { product: { include: { images: { where: { isMain: true }, take: 1 } } } } },
+      items: { include: { product: { include: { images: { where: { isMain: true }, take: 1 } } } } },
       payment: true,
     },
     orderBy: { createdAt: 'desc' },
@@ -190,10 +200,10 @@ export const getOrders = async (userId) => {
 
 export const getOrderById = async (userId, orderId) => {
   const order = await prisma.order.findFirst({
-    where:   { id: orderId, userId },
+    where: { id: orderId, userId },
     include: {
-      items:           { include: { product: { include: { images: true } } } },
-      payment:         true,
+      items: { include: { product: { include: { images: true } } } },
+      payment: true,
       shippingAddress: true,
       // Solo documentos validados por la DIAN (para el botón "Descargar factura").
       electronicDocuments: { where: { status: 'ACCEPTED' }, select: { type: true, fullNumber: true } },

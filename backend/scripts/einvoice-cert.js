@@ -12,7 +12,7 @@ import { X509Certificate, createPrivateKey } from 'node:crypto'
 const file = process.argv.slice(2).find((a) => a !== '--')
 const password = process.env.EINVOICE_P12_PASSWORD
 if (!file || password == null) {
-  console.error('Uso: EINVOICE_P12_PASSWORD=\'clave\' pnpm run einvoice:cert ruta/certificado.p12')
+  console.error("Uso: EINVOICE_P12_PASSWORD='clave' pnpm run einvoice:cert ruta/certificado.p12")
   process.exit(1)
 }
 
@@ -22,12 +22,17 @@ const run = (args) => {
     return execFileSync('openssl', base, { env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }).toString()
   } catch {
     // Los .p12 de las entidades certificadoras suelen usar algoritmos antiguos (RC2-40).
-    return execFileSync('openssl', [...base, '-legacy'], { env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }).toString()
+    return execFileSync('openssl', [...base, '-legacy'], {
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).toString()
   }
 }
 
 const certs = run(['-nokeys']).match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? []
-const key = run(['-nocerts', '-nodes']).match(/-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]+?-----END (?:RSA )?PRIVATE KEY-----/)?.[0]
+const key = run(['-nocerts', '-nodes']).match(
+  /-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]+?-----END (?:RSA )?PRIVATE KEY-----/,
+)?.[0]
 if (!certs.length || !key) {
   console.error('No se encontró certificado o llave privada en el archivo.')
   process.exit(1)

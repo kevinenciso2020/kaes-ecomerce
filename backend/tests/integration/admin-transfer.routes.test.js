@@ -40,10 +40,16 @@ const adminToken = () => tokenFor({ id: 'a1', email: 'admin@a.com', role: 'ADMIN
 const customerToken = () => tokenFor({ id: 'u1', email: 'c@d.com', role: 'CUSTOMER', emailVerified: true })
 
 const transferOrder = (overrides = {}) => ({
-  id: 'o1', userId: 'u1', status: 'PENDING', total: '100000', stockDeducted: false,
-  paymentProvider: 'BANK_TRANSFER', paymentProofPublicId: 'ecommerce-ropa/payment-proofs/abc',
+  id: 'o1',
+  userId: 'u1',
+  status: 'PENDING',
+  total: '100000',
+  stockDeducted: false,
+  paymentProvider: 'BANK_TRANSFER',
+  paymentProofPublicId: 'ecommerce-ropa/payment-proofs/abc',
   payment: { provider: 'BANK_TRANSFER', status: 'PENDING' },
-  items: [], statusLogs: [],
+  items: [],
+  statusLogs: [],
   ...overrides,
 })
 
@@ -62,8 +68,8 @@ const review = (body, token = adminToken()) =>
 describe('POST /api/v1/admin/orders/:id/transfer/review', () => {
   it('aprobar procesa un pago APPROVED por el total y registra al admin', async () => {
     mocks.prisma.order.findUnique
-      .mockResolvedValueOnce(transferOrder())                                  // reviewTransfer
-      .mockResolvedValueOnce(transferOrder({ status: 'CONFIRMED' }))           // getOrderById
+      .mockResolvedValueOnce(transferOrder()) // reviewTransfer
+      .mockResolvedValueOnce(transferOrder({ status: 'CONFIRMED' })) // getOrderById
     mocks.processPaymentUpdate.mockResolvedValueOnce({ outcome: 'CONFIRMED', duplicate: false })
 
     const res = await review({ approve: true })
@@ -71,11 +77,19 @@ describe('POST /api/v1/admin/orders/:id/transfer/review', () => {
     expect(res.status).toBe(200)
     expect(res.body.outcome).toBe('CONFIRMED')
     expect(res.body.order.paymentProofUrl).toContain('/image/authenticated/')
-    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      provider: 'BANK_TRANSFER', orderId: 'o1', status: 'APPROVED', amount: 100000,
-      providerPaymentId: 'proof:ecommerce-ropa/payment-proofs/abc', source: 'admin',
-    }))
-    expect(mocks.prisma.orderStatusLog.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { changedById: 'a1' } }))
+    expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'BANK_TRANSFER',
+        orderId: 'o1',
+        status: 'APPROVED',
+        amount: 100000,
+        providerPaymentId: 'proof:ecommerce-ropa/payment-proofs/abc',
+        source: 'admin',
+      }),
+    )
+    expect(mocks.prisma.orderStatusLog.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { changedById: 'a1' } }),
+    )
     expect(mocks.sendTransferRejected).not.toHaveBeenCalled()
   })
 
@@ -90,9 +104,15 @@ describe('POST /api/v1/admin/orders/:id/transfer/review', () => {
 
     expect(res.status).toBe(200)
     expect(mocks.processPaymentUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'DECLINED' }))
-    expect(mocks.prisma.order.update).toHaveBeenCalledWith({ where: { id: 'o1' }, data: { transferReviewedAt: expect.any(Date) } })
+    expect(mocks.prisma.order.update).toHaveBeenCalledWith({
+      where: { id: 'o1' },
+      data: { transferReviewedAt: expect.any(Date) },
+    })
     expect(mocks.prisma.orderStatusLog.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ note: 'Comprobante de transferencia rechazado: El monto no coincide', changedById: 'a1' }),
+      data: expect.objectContaining({
+        note: 'Comprobante de transferencia rechazado: El monto no coincide',
+        changedById: 'a1',
+      }),
     })
     expect(mocks.sendTransferRejected).toHaveBeenCalledWith({ orderId: 'o1', note: 'El monto no coincide' })
   })
@@ -105,7 +125,9 @@ describe('POST /api/v1/admin/orders/:id/transfer/review', () => {
   })
 
   it('409 al rechazar un pago ya aprobado', async () => {
-    mocks.prisma.order.findUnique.mockResolvedValueOnce(transferOrder({ stockDeducted: true, payment: { status: 'COMPLETED' } }))
+    mocks.prisma.order.findUnique.mockResolvedValueOnce(
+      transferOrder({ stockDeducted: true, payment: { status: 'COMPLETED' } }),
+    )
     const res = await review({ approve: false })
     expect(res.status).toBe(409)
   })

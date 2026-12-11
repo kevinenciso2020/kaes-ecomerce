@@ -37,7 +37,8 @@ export const buildBuyer = ({ docType, docNumber, name }) => {
   if (alphanumeric ? !/^[A-Za-z0-9]{3,20}$/.test(number) : !/^[1-9]\d{4,14}$/.test(number)) {
     return { error: 'Ingresa un número de documento válido (sin puntos ni dígito de verificación).' }
   }
-  if (cleanName.length < 3) return { error: docType === '31' ? 'Ingresa la razón social.' : 'Ingresa el nombre completo para la factura.' }
+  if (cleanName.length < 3)
+    return { error: docType === '31' ? 'Ingresa la razón social.' : 'Ingresa el nombre completo para la factura.' }
   return {
     buyer: {
       docType,

@@ -5,7 +5,6 @@ import Icon from '../components/ui/Icon.astro'
 
 <ShopLayout title="Mi carrito">
   <div class="cart-page container">
-
     <h1 class="page-title">Mi carrito</h1>
 
     <div id="cart-empty" hidden class="cart-empty">
@@ -13,11 +12,12 @@ import Icon from '../components/ui/Icon.astro'
         <Icon name="cart" size={48} strokeWidth={1} />
       </div>
       <p>Tu carrito está vacío</p>
-      <a href="/productos" class="btn btn-primary">Ver productos</a>
+      <a href="/productos" class="btn btn-primary">
+        Ver productos
+      </a>
     </div>
 
     <div id="cart-content" hidden class="cart-layout">
-
       <div class="cart-items" id="cart-items-list" aria-live="polite"></div>
 
       <aside class="cart-summary" aria-label="Resumen del pedido">
@@ -35,15 +35,13 @@ import Icon from '../components/ui/Icon.astro'
         </div>
 
         <div class="coupon-group">
-          <label for="coupon-input" class="sr-only">Código de cupón</label>
-          <input
-            type="text"
-            id="coupon-input"
-            class="form-input"
-            placeholder="Código de cupón"
-            autocomplete="off"
-          />
-          <button class="btn btn-outline" id="apply-coupon-btn" type="button">Aplicar</button>
+          <label for="coupon-input" class="sr-only">
+            Código de cupón
+          </label>
+          <input type="text" id="coupon-input" class="form-input" placeholder="Código de cupón" autocomplete="off" />
+          <button class="btn btn-outline" id="apply-coupon-btn" type="button">
+            Aplicar
+          </button>
         </div>
         <div id="coupon-message" hidden class="coupon-message"></div>
 
@@ -65,9 +63,7 @@ import Icon from '../components/ui/Icon.astro'
           Continuar comprando
         </a>
       </aside>
-
     </div>
-
   </div>
 </ShopLayout>
 
@@ -80,32 +76,35 @@ import Icon from '../components/ui/Icon.astro'
 
   const renderCart = (items) => {
     const sanitized = items.map(sanitizeCartItem)
-    const total    = cartTotal.get()
-    const isEmpty  = items.length === 0
-    const emptyEl  = document.getElementById('cart-empty')
+    const total = cartTotal.get()
+    const isEmpty = items.length === 0
+    const emptyEl = document.getElementById('cart-empty')
     const contentEl = document.getElementById('cart-content')
 
     if (!emptyEl || !contentEl) return
 
-    emptyEl.hidden   = !isEmpty
+    emptyEl.hidden = !isEmpty
     contentEl.hidden = isEmpty
 
     if (isEmpty) return
 
     const listEl = document.getElementById('cart-items-list')
     if (listEl) {
-      listEl.innerHTML = sanitized.map((item) => `
+      listEl.innerHTML = sanitized
+        .map(
+          (item) => `
         <article class="cart-item" data-id="${escapeHtml(item.id)}" data-size="${escapeHtml(item.size || '')}" data-color="${escapeHtml(item.color || '')}">
           <div class="item-image">
-            ${item.image
-              ? `<img src="${escapeHtml(cloudinaryUrl(item.image, { width: ANCHO_MINIATURA }))}" alt="${escapeHtml(item.name)}" loading="lazy" />`
-              : `<div class="item-image-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>`
+            ${
+              item.image
+                ? `<img src="${escapeHtml(cloudinaryUrl(item.image, { width: ANCHO_MINIATURA }))}" alt="${escapeHtml(item.name)}" loading="lazy" />`
+                : `<div class="item-image-placeholder"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>`
             }
           </div>
           <div class="item-details">
             <h3 class="item-name">${escapeHtml(item.name)}</h3>
             <div class="item-variants">
-              ${item.size  ? `<span class="variant-tag">Talla: ${escapeHtml(item.size)}</span>`  : ''}
+              ${item.size ? `<span class="variant-tag">Talla: ${escapeHtml(item.size)}</span>` : ''}
               ${item.color ? `<span class="variant-tag">Color: ${escapeHtml(item.color)}</span>` : ''}
             </div>
             <p class="item-price">$${Number(item.price).toLocaleString('es-CO')}</p>
@@ -120,14 +119,16 @@ import Icon from '../components/ui/Icon.astro'
             <button class="remove-btn" type="button" data-action="remove" aria-label="Eliminar ${escapeHtml(item.name)}">Eliminar</button>
           </div>
         </article>
-      `).join('')
+      `,
+        )
+        .join('')
     }
 
     const formatted = '$' + Number(total).toLocaleString('es-CO')
     const subtotalEl = document.getElementById('summary-subtotal')
-    const totalEl    = document.getElementById('summary-total')
+    const totalEl = document.getElementById('summary-total')
     if (subtotalEl) subtotalEl.textContent = formatted
-    if (totalEl)    totalEl.textContent    = formatted
+    if (totalEl) totalEl.textContent = formatted
   }
 
   cartItems.subscribe(renderCart)
@@ -140,9 +141,9 @@ import Icon from '../components/ui/Icon.astro'
     const item = btn.closest('.cart-item')
     if (!item) return
 
-    const id    = item.dataset.id || ''
-    const size  = item.dataset.size  === '' ? null : (item.dataset.size  || null)
-    const color = item.dataset.color === '' ? null : (item.dataset.color || null)
+    const id = item.dataset.id || ''
+    const size = item.dataset.size === '' ? null : item.dataset.size || null
+    const color = item.dataset.color === '' ? null : item.dataset.color || null
     const items = cartItems.get()
     const found = items.find((i) => i.id === id && (i.size || null) === size && (i.color || null) === color)
 
@@ -187,11 +188,13 @@ import Icon from '../components/ui/Icon.astro'
       // Mismo store que usa el checkout (allí el servidor recalcula el total).
       applyCoupon(coupon.code, coupon)
 
-      const discountFormatted = coupon.type === 'PERCENTAGE'
-        ? `${coupon.value}%`
-        : `$${Number(coupon.discount).toLocaleString('es-CO')}`
+      const discountFormatted =
+        coupon.type === 'PERCENTAGE' ? `${coupon.value}%` : `$${Number(coupon.discount).toLocaleString('es-CO')}`
 
-      showCouponMessage(`Cupón aplicado: -${discountFormatted}${coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''}`, 'success')
+      showCouponMessage(
+        `Cupón aplicado: -${discountFormatted}${coupon.firstPurchaseOnly ? ' (válido solo en tu primera compra)' : ''}`,
+        'success',
+      )
 
       const newTotal = subtotal - coupon.discount
       const totalEl = document.getElementById('summary-total')
@@ -223,248 +226,324 @@ import Icon from '../components/ui/Icon.astro'
 </script>
 
 <style>
-  .guest-hint { margin: 0.6rem 0 0; font-size: 0.85rem; text-align: center; color: var(--color-gray-500, #6b7280); }
-  .guest-hint a { font-weight: 600; text-decoration: underline; color: inherit; }
+  .guest-hint {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    text-align: center;
+    color: var(--color-gray-500, #6b7280);
+  }
+  .guest-hint a {
+    font-weight: 600;
+    text-decoration: underline;
+    color: inherit;
+  }
 
   .sr-only {
-    position:      absolute;
-    width:         1px;
-    height:        1px;
-    padding:       0;
-    margin:        -1px;
-    overflow:      hidden;
-    clip:          rect(0, 0, 0, 0);
-    white-space:   nowrap;
-    border:        0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .cart-page {
-    padding-top:    calc(var(--header-height) + 1.5rem);
+    padding-top: calc(var(--header-height) + 1.5rem);
     padding-bottom: 3rem;
-    max-width:      var(--max-width);
-    margin:         0 auto;
+    max-width: var(--max-width);
+    margin: 0 auto;
   }
 
   .page-title {
-    font-family:   var(--font-serif);
-    font-size:     1.6rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 1.5rem;
   }
 
   .cart-empty {
-    flex-direction:  column;
-    align-items:     center;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap:             1rem;
-    padding:         4rem 1rem;
-    text-align:      center;
-    color:           var(--color-gray-500);
-    font-size:       1rem;
+    gap: 1rem;
+    padding: 4rem 1rem;
+    text-align: center;
+    color: var(--color-gray-500);
+    font-size: 1rem;
   }
   .cart-empty-icon {
-    width:          80px;
-    height:         80px;
-    border-radius:  50%;
-    background:     var(--color-gray-50);
-    color:          var(--color-gray-400);
-    display:        flex;
-    align-items:    center;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--color-gray-50);
+    color: var(--color-gray-400);
+    display: flex;
+    align-items: center;
     justify-content: center;
   }
 
   .cart-layout {
-    display:               grid;
+    display: grid;
     grid-template-columns: 1fr;
-    gap:                   2rem;
-    align-items:           start;
+    gap: 2rem;
+    align-items: start;
   }
 
   .cart-items {
-    display:        flex;
+    display: flex;
     flex-direction: column;
-    gap:            0.75rem;
+    gap: 0.75rem;
   }
 
   .cart-item {
-    display:       grid;
+    display: grid;
     grid-template-columns: 80px 1fr;
-    gap:           0.85rem;
-    padding:       0.85rem;
-    border:        1.5px solid var(--color-gray-200);
+    gap: 0.85rem;
+    padding: 0.85rem;
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    background:    var(--color-white);
+    background: var(--color-white);
   }
 
   .item-image {
-    width:         80px;
-    height:        105px;
+    width: 80px;
+    height: 105px;
     border-radius: var(--radius-md);
-    overflow:      hidden;
-    background:    var(--color-gray-100);
+    overflow: hidden;
+    background: var(--color-gray-100);
   }
-  .item-image img { width: 100%; height: 100%; object-fit: cover; }
+  .item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .item-image-placeholder {
-    width:        100%;
-    height:       100%;
-    display:      flex;
-    align-items:  center;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    color:        var(--color-gray-400);
+    color: var(--color-gray-400);
   }
 
-  .item-details { min-width: 0; }
+  .item-details {
+    min-width: 0;
+  }
   .item-name {
-    font-size:     0.9rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 0.4rem;
-    line-height:   1.3;
+    line-height: 1.3;
   }
-  .item-variants { display: flex; gap: 0.4rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
+  .item-variants {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+    flex-wrap: wrap;
+  }
   .variant-tag {
-    font-size:     0.7rem;
-    padding:       2px 8px;
-    background:    var(--color-gray-100);
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    background: var(--color-gray-100);
     border-radius: var(--radius-full);
-    color:         var(--color-gray-600);
+    color: var(--color-gray-600);
   }
-  .item-price { font-size: 0.85rem; color: var(--color-gray-500); margin: 0; }
+  .item-price {
+    font-size: 0.85rem;
+    color: var(--color-gray-500);
+    margin: 0;
+  }
 
   .item-controls {
     grid-column: 1 / -1;
-    display:        flex;
+    display: flex;
     flex-direction: row;
-    align-items:     center;
+    align-items: center;
     justify-content: space-between;
-    gap:             0.85rem;
-    padding-top:     0.5rem;
-    border-top:      1px dashed var(--color-gray-200);
+    gap: 0.85rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--color-gray-200);
   }
 
   .quantity-selector {
-    display:       flex;
-    align-items:   center;
-    gap:           0.5rem;
-    border:        1.5px solid var(--color-gray-200);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-md);
-    padding:       0.25rem 0.6rem;
+    padding: 0.25rem 0.6rem;
   }
   .qty-btn {
-    font-size:  1.1rem;
-    color:      var(--color-gray-600);
-    width:      24px;
+    font-size: 1.1rem;
+    color: var(--color-gray-600);
+    width: 24px;
     text-align: center;
     transition: color var(--transition);
     background: none;
-    border:     none;
-    cursor:     pointer;
+    border: none;
+    cursor: pointer;
   }
-  .qty-btn:hover { color: var(--color-black); }
-  .quantity-selector span { font-weight: 600; min-width: 20px; text-align: center; font-size: 0.9rem; }
+  .qty-btn:hover {
+    color: var(--color-black);
+  }
+  .quantity-selector span {
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
 
   .item-subtotal {
-    font-size:   1rem;
+    font-size: 1rem;
     font-weight: 600;
-    color:       var(--color-black);
+    color: var(--color-black);
   }
 
   .remove-btn {
-    font-size:      0.8rem;
-    color:          var(--color-gray-500);
-    transition:     color var(--transition);
-    background:     none;
-    border:         none;
-    cursor:         pointer;
+    font-size: 0.8rem;
+    color: var(--color-gray-500);
+    transition: color var(--transition);
+    background: none;
+    border: none;
+    cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .remove-btn:hover { color: var(--color-danger); }
+  .remove-btn:hover {
+    color: var(--color-danger);
+  }
 
   .cart-summary {
-    background:    var(--color-white);
-    border:        1.5px solid var(--color-gray-200);
+    background: var(--color-white);
+    border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
-    padding:       1.25rem;
+    padding: 1.25rem;
   }
 
   .summary-title {
-    font-size:     1.1rem;
-    font-weight:   600;
-    color:         var(--color-black);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-black);
     margin-bottom: 1.25rem;
     padding-bottom: 0.85rem;
     border-bottom: 1.5px solid var(--color-gray-200);
   }
 
-  .summary-rows { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.25rem; }
-  .summary-row {
-    display:         flex;
-    justify-content: space-between;
-    font-size:       0.9rem;
-    color:           var(--color-gray-600);
+  .summary-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
   }
-  .shipping-note { color: var(--color-gray-500); font-size: 0.85em; }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    color: var(--color-gray-600);
+  }
+  .shipping-note {
+    color: var(--color-gray-500);
+    font-size: 0.85em;
+  }
 
   .total-row {
-    font-size:    1.1rem;
-    font-weight:  600;
-    color:        var(--color-black);
-    padding-top:  0.85rem;
-    border-top:   1.5px solid var(--color-gray-200);
-    margin-top:   0.85rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-black);
+    padding-top: 0.85rem;
+    border-top: 1.5px solid var(--color-gray-200);
+    margin-top: 0.85rem;
     margin-bottom: 1.25rem;
   }
 
-  .coupon-group { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
-  .coupon-group .form-input { flex: 1; min-width: 0; }
+  .coupon-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .coupon-group .form-input {
+    flex: 1;
+    min-width: 0;
+  }
 
   .coupon-message {
-    padding:       0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     border-radius: var(--radius-md);
-    font-size:     0.8rem;
+    font-size: 0.8rem;
     margin-bottom: 0.85rem;
   }
-  .coupon-success { background: #dcfce7; color: #166534; }
-  .coupon-error   { background: #fee2e2; color: #991b1b; }
+  .coupon-success {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .coupon-error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
 
-  .btn-full { width: 100%; }
+  .btn-full {
+    width: 100%;
+  }
 
   .continue-shopping {
-    display:    flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap:        0.4rem;
+    gap: 0.4rem;
     margin-top: 0.85rem;
-    font-size:  0.875rem;
-    color:      var(--color-gray-500);
+    font-size: 0.875rem;
+    color: var(--color-gray-500);
     transition: color var(--transition);
   }
-  .continue-shopping:hover { color: var(--color-black); }
+  .continue-shopping:hover {
+    color: var(--color-black);
+  }
 
   @media (min-width: 768px) {
-    .cart-page { padding-top: calc(var(--header-height) + 2rem); padding-bottom: 4rem; }
-    .cart-layout { grid-template-columns: 1fr 360px; gap: 2rem; }
-    .cart-item { grid-template-columns: 100px 1fr auto; padding: 1rem; gap: 1rem; }
-    .item-image { width: 100px; height: 130px; }
+    .cart-page {
+      padding-top: calc(var(--header-height) + 2rem);
+      padding-bottom: 4rem;
+    }
+    .cart-layout {
+      grid-template-columns: 1fr 360px;
+      gap: 2rem;
+    }
+    .cart-item {
+      grid-template-columns: 100px 1fr auto;
+      padding: 1rem;
+      gap: 1rem;
+    }
+    .item-image {
+      width: 100px;
+      height: 130px;
+    }
     .item-controls {
       grid-column: auto;
       flex-direction: column;
-      align-items:    flex-end;
-      border-top:     none;
-      padding-top:    0;
+      align-items: flex-end;
+      border-top: none;
+      padding-top: 0;
     }
   }
 
   @media (min-width: 1024px) {
-    .cart-layout { grid-template-columns: 1fr 380px; gap: 2.5rem; }
+    .cart-layout {
+      grid-template-columns: 1fr 380px;
+      gap: 2.5rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .cart-item,
     .qty-btn,
     .remove-btn,
-    .continue-shopping { transition: none; }
+    .continue-shopping {
+      transition: none;
+    }
   }
 </style>

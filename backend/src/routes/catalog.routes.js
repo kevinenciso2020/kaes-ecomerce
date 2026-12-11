@@ -12,6 +12,6 @@ const router = Router()
  * admin agrega un color/talla nuevo).
  */
 router.get('/colors', CatalogController.getColors)
-router.get('/sizes',  validate(catalogSizes), CatalogController.getSizes)
+router.get('/sizes', validate(catalogSizes), CatalogController.getSizes)
 
 export default router

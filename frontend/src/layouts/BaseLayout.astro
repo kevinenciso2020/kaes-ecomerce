@@ -4,29 +4,36 @@ import { SITE_CONFIG } from '../lib/site-config.js'
 import { absoluteUrl, isNoIndexPath, resolveSiteUrl, safeJsonForScript, truncateDescription } from '../lib/seo.js'
 
 interface Props {
-  title:       string
-  description?:string | undefined
-  image?:      string | undefined   // URL absoluta para Open Graph / Twitter
-  type?:       'website' | 'product'
-  noindex?:    boolean
-  jsonLd?:     Record<string, unknown> | undefined
+  title: string
+  description?: string | undefined
+  image?: string | undefined // URL absoluta para Open Graph / Twitter
+  type?: 'website' | 'product'
+  noindex?: boolean
+  jsonLd?: Record<string, unknown> | undefined
 }
 
-const { title, description = 'Tienda de ropa online', image: imageProp, type = 'website', noindex, jsonLd } = Astro.props
+const {
+  title,
+  description = 'Tienda de ropa online',
+  image: imageProp,
+  type = 'website',
+  noindex,
+  jsonLd,
+} = Astro.props
 
 // URL canónica sin query string (filtros, utm…). Con SITE_URL configurado
 // (astro.config) apunta siempre al dominio principal aunque se visite el
 // sitio por *.workers.dev.
-const siteUrl      = resolveSiteUrl(Astro.site, Astro.url.origin)
+const siteUrl = resolveSiteUrl(Astro.site, Astro.url.origin)
 const canonicalUrl = absoluteUrl(siteUrl, Astro.url.pathname)
 // Imagen por defecto (logo de Kaes) cuando la página no define una propia
-const image        = imageProp ?? absoluteUrl(siteUrl, '/kaes.jpeg')
-const metaDescription =truncateDescription(description)
-const fullTitle    = `${title} | Kaes Store`
-const robots       = noindex ?? isNoIndexPath(Astro.url.pathname) ? 'noindex, nofollow' : 'index, follow'
+const image = imageProp ?? absoluteUrl(siteUrl, '/kaes.jpeg')
+const metaDescription = truncateDescription(description)
+const fullTitle = `${title} | Kaes Store`
+const robots = (noindex ?? isNoIndexPath(Astro.url.pathname)) ? 'noindex, nofollow' : 'index, follow'
 ---
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
@@ -56,10 +63,15 @@ const robots       = noindex ?? isNoIndexPath(Astro.url.pathname) ? 'noindex, no
     {jsonLd && <script type="application/ld+json" set:html={safeJsonForScript(jsonLd)} />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <a href="#main-content" class="skip-link">Saltar al contenido</a>
+    <a href="#main-content" class="skip-link">
+      Saltar al contenido
+    </a>
     <slot />
 
     <script>

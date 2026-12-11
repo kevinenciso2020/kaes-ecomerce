@@ -45,9 +45,9 @@ const maskId = `brand-logo-mask-${id}`
 <style>
   .brand-logo {
     display: block;
-    height:  100%;
-    width:   auto;
-    color:   #fa0101; /* rojo de kaes-rojo.png */
+    height: 100%;
+    width: auto;
+    color: #fa0101; /* rojo de kaes-rojo.png */
     animation: brand-logo-color 8s step-end infinite;
   }
 
@@ -58,20 +58,34 @@ const maskId = `brand-logo-mask-${id}`
 
   /* Mismo trazo que el símbolo del hero (index.css → hero-draw) */
   @keyframes brand-logo-draw {
-    from { stroke-dashoffset: -1; }
-    to   { stroke-dashoffset: 0; }
+    from {
+      stroke-dashoffset: -1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
   }
 
   /* Una vuelta (4 s) en rojo, la siguiente en blanco */
   @keyframes brand-logo-color {
-    0%   { color: #fa0101; }
-    50%  { color: #ffffff; }
-    100% { color: #ffffff; }
+    0% {
+      color: #fa0101;
+    }
+    50% {
+      color: #ffffff;
+    }
+    100% {
+      color: #ffffff;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .brand-logo,
-    .brand-logo-trace { animation: none; }
-    .brand-logo-trace { stroke-dasharray: none; }
+    .brand-logo-trace {
+      animation: none;
+    }
+    .brand-logo-trace {
+      stroke-dasharray: none;
+    }
   }
 </style>

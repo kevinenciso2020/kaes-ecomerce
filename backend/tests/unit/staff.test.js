@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { resolveExpiry, permissionStatus } from '../../src/services/staff.service.js'
 import { stripInternal } from '../../src/middleware/staff.middleware.js'
-import { ROLE_STAFF_PERMISSIONS, STAFF_PERMISSIONS as P, isPermissionActive } from '../../src/config/staff-permissions.js'
+import {
+  ROLE_STAFF_PERMISSIONS,
+  STAFF_PERMISSIONS as P,
+  isPermissionActive,
+} from '../../src/config/staff-permissions.js'
 
 const now = new Date('2026-12-09T12:00:00Z')
 const day = 24 * 60 * 60 * 1000
@@ -13,7 +17,12 @@ describe('resolveExpiry', () => {
     expect(resolveExpiry({ until: '2026-12-31T23:59:00Z' }, now)).toEqual(new Date('2026-12-31T23:59:00Z'))
   })
   it.each([
-    [{}], [{ days: 0 }], [{ days: 4000 }], [{ days: 1.5 }], [{ until: '2026-12-01T00:00:00Z' }], [{ until: 'no-es-fecha' }],
+    [{}],
+    [{ days: 0 }],
+    [{ days: 4000 }],
+    [{ days: 1.5 }],
+    [{ until: '2026-12-01T00:00:00Z' }],
+    [{ until: 'no-es-fecha' }],
   ])('rechaza %j', (d) => {
     expect(() => resolveExpiry(d, now)).toThrow(expect.objectContaining({ status: 400 }))
   })
@@ -42,7 +51,9 @@ describe('catálogo por rol', () => {
 describe('stripInternal', () => {
   it('quita costos, ganancias y datos de pago a cualquier profundidad', () => {
     const out = stripInternal({
-      id: 'o1', profit: { net: 5 }, paymentProofUrl: 'x',
+      id: 'o1',
+      profit: { net: 5 },
+      paymentProofUrl: 'x',
       items: [{ id: 'i1', unitCost: 10, product: { id: 'p1', costPrice: 3, name: 'Camiseta' } }],
       payment: { status: 'COMPLETED', providerFee: 1, netReceived: 2, providerPaymentId: 'mp-1' },
       createdAt: now,

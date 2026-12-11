@@ -7,8 +7,7 @@ export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 // Los refresh tokens se guardan en BD como hash SHA-256: si alguien lee la
 // tabla no obtiene tokens utilizables.
-export const hashRefreshToken = (token) =>
-  crypto.createHash('sha256').update(token).digest('hex')
+export const hashRefreshToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
 
 export const generateTokens = (user) => {
   // Token de acceso — corta duración (15 minutos por defecto)
@@ -20,16 +19,14 @@ export const generateTokens = (user) => {
       emailVerified: Boolean(user.emailVerified),
     },
     process.env.JWT_SECRET,
-    { expiresIn: ACCESS_TOKEN_TTL }
+    { expiresIn: ACCESS_TOKEN_TTL },
   )
 
   // Refresh token — larga duración (7 días). `jti` aleatorio para que dos
   // tokens emitidos en el mismo segundo nunca sean idénticos.
-  const refreshToken = jwt.sign(
-    { id: user.id, jti: crypto.randomUUID() },
-    process.env.JWT_REFRESH_SECRET,
-    { expiresIn: REFRESH_TOKEN_TTL }
-  )
+  const refreshToken = jwt.sign({ id: user.id, jti: crypto.randomUUID() }, process.env.JWT_REFRESH_SECRET, {
+    expiresIn: REFRESH_TOKEN_TTL,
+  })
 
   return { accessToken, refreshToken }
 }

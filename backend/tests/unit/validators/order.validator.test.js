@@ -5,13 +5,21 @@ import { createOrder } from '../../../src/validators/order.validator.js'
 const run = async (body) => {
   const req = { body }
   for (const v of createOrder) await v.run(req)
-  return validationResult(req).array().map((e) => ({ field: e.path, message: e.msg }))
+  return validationResult(req)
+    .array()
+    .map((e) => ({ field: e.path, message: e.msg }))
 }
 
 const base = {
   items: [{ productId: 'p1', quantity: 1 }],
   acceptTerms: true,
-  address: { street: 'Calle 1', departamento: 'Antioquia', municipio: 'Medellín', fullName: 'Ana', phone: '3001234567' },
+  address: {
+    street: 'Calle 1',
+    departamento: 'Antioquia',
+    municipio: 'Medellín',
+    fullName: 'Ana',
+    phone: '3001234567',
+  },
 }
 
 describe('createOrder — datos de facturación (buyer)', () => {
@@ -39,7 +47,9 @@ describe('createOrder — datos de facturación (buyer)', () => {
   })
 
   it('rechaza tipo de documento desconocido, número con puntos o ceros a la izquierda, y nombre vacío', async () => {
-    const fields = (await run({ ...base, buyer: { docType: '99', docNumber: '1.020.304', name: '' } })).map((e) => e.field)
+    const fields = (await run({ ...base, buyer: { docType: '99', docNumber: '1.020.304', name: '' } })).map(
+      (e) => e.field,
+    )
     expect(fields).toEqual(expect.arrayContaining(['buyer.docType', 'buyer.docNumber', 'buyer.name']))
     const leadingZero = await run({ ...base, buyer: { docType: '13', docNumber: '0102030', name: 'Ana Pérez' } })
     expect(leadingZero.map((e) => e.field)).toEqual(['buyer.docNumber'])

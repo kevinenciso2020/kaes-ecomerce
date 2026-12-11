@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
-  mapEnviaStatus, guessStatusFromText, parseCarrierDate, buildTrackingUrl, normalizeTrackingTemplate,
+  mapEnviaStatus,
+  guessStatusFromText,
+  parseCarrierDate,
+  buildTrackingUrl,
+  normalizeTrackingTemplate,
 } from '../../src/services/shipping-status.js'
 
 describe('mapEnviaStatus', () => {
