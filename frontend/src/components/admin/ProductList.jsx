@@ -284,7 +284,7 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
                           </>
                         )}
                         {p.isActive && (
-                          <a className="pl-btn ghost" href={`/productos/${p.slug}`} target="_blank" rel="noopener">Ver</a>
+                          <a className="pl-btn ghost" href={`/productos/${p.slug}`} target="_blank" rel="noopener noreferrer">Ver</a>
                         )}
                       </td>
                     </tr>

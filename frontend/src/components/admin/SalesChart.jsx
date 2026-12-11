@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Area, AreaChart,
+  ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Area, AreaChart,
 } from 'recharts'
 import { api } from '../../lib/api.js'
 

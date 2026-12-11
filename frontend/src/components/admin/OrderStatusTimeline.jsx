@@ -50,7 +50,7 @@ export default function OrderStatusTimeline({ logs = [] }) {
                   <span>· por {log.changedBy.name || log.changedBy.email}</span>
                 )}
               </div>
-              {log.note && <p className="timeline-note">"{log.note}"</p>}
+              {log.note && <p className="timeline-note">“{log.note}”</p>}
             </div>
           </li>
         )

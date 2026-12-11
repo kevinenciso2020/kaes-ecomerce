@@ -92,15 +92,12 @@ export default function OrderList() {
     }
   }
 
+  // Los errores los muestra el modal que llama a esta función.
   const handleStatusChange = async (orderId, status, note) => {
-    try {
-      const updated = await api.admin.updateOrder(orderId, status, note)
-      setActiveOrder(updated)
-      showToast?.({ type: 'success', message: `Estado actualizado a ${STATUS_LABELS[status]?.label || status}` })
-      await loadOrders()
-    } catch (err) {
-      throw err
-    }
+    const updated = await api.admin.updateOrder(orderId, status, note)
+    setActiveOrder(updated)
+    showToast?.({ type: 'success', message: `Estado actualizado a ${STATUS_LABELS[status]?.label || status}` })
+    await loadOrders()
   }
 
   const handleResolveReview = async (orderId, note) => {
