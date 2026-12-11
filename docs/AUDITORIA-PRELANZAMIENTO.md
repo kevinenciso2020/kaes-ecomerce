@@ -72,6 +72,7 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | `9205896`, `fab0afd` | ESLint y Prettier en los dos paquetes, más `astro check`. Arreglados los avisos reales: imports sin uso, un try/catch inútil y `rel="noopener noreferrer"`. |
 | `407f8fa` | **Solo formato** (Prettier). Se ignora en `git blame` gracias a `18ff449`. |
 | `3775e96` | En el CI, lint y formato bloquean; `astro check` es informativo (171 avisos de tipos del DOM, ninguno es un fallo real). |
+| `f0ca4a6` | Direcciones, **paso A**: códigos DANE (DIVIPOLA) guardados en cada dirección y pedido de invitado; la factura los usa primero; el mantenimiento completa las direcciones antiguas; `city`/`department` ya no se escriben. La migración solo agrega y copia, no borra. El **paso B** (borrar las columnas) está explicado en `docs/MIGRACION-DIRECCIONES-PASO-B.md`. |
 | (fuera de git) | Se borró `backend/.git`, un repositorio escondido con llaves (S3). |
 
 Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz del servicio, y los dos ya son iguales.
@@ -88,6 +89,8 @@ Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz de
 
 *Pendiente (fase 5).* Ya anotado:
 - [ ] Cloudinary → Settings → API Keys: **borrar la clave que se pegó en el chat** el 2026-12-10 (la que empieza por `7827…`).
+- [ ] Neon → Branches → crear una copia (`antes-auditoria-AAAA-MM-DD`) **antes** de desplegar esta rama: al arrancar, Railway aplica la migración de direcciones.
+- [ ] Una semana después: paso B de direcciones (`docs/MIGRACION-DIRECCIONES-PASO-B.md`).
 - [ ] Soporte de Wompi: avisar que la llave `prv_prod` se publicó en mayo de 2026 y pedir que la anulen.
 
 ## 8. Plan de mantenimiento
