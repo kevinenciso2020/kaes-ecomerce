@@ -3,6 +3,16 @@
 Pasos que **no se pueden hacer desde el código** y que hay que completar antes de
 vender. Marca cada casilla. Orden recomendado: de arriba hacia abajo.
 
+> **Estado al 2026-12-11** (auditoría prelanzamiento, `docs/AUDITORIA-PRELANZAMIENTO.md`):
+> - Pasarela activa: **MercadoPago** (cuenta real, probada con un pago y un reembolso el 2026-12-08).
+>   Wompi está **apagado** (la cuenta no deja entrar); el código lo ignora mientras no tenga llaves completas.
+> - Correo: **Resend** (`RESEND_API_KEY`). Railway bloquea el SMTP saliente en el plan actual.
+> - Railway **no** se despliega solo al hacer push a `main`: el backend se despliega a mano
+>   (ver `AGENTS.md`). El frontend sí se despliega solo con Workers Builds.
+> - Dominio real: `kaes-simplyeternal.co` (DNS en Cloudflare); la migración desde Vercel (sección 11) ya se hizo.
+> - Tras **rotar la clave de Neon**, confirma en Railway que `DATABASE_URL` y `DIRECT_URL` terminan en `/neondb`.
+>   El backend ya no arranca si apuntan a la base `prisma_migrate_shadow_db_*`.
+
 ## 1. Limpiar producción (hoy)
 
 - [ ] Simulación de limpieza contra producción (desde tu máquina, con `DATABASE_URL` de producción **sólo en esa terminal**):
@@ -25,22 +35,23 @@ Lista completa y comentada en `backend/.env.example` y `frontend/.env.example`.
 
 **Railway (backend):** `NODE_ENV=production`, `FRONTEND_URL`, `BACKEND_URL`, `DATABASE_URL`, `DIRECT_URL`,
 `JWT_SECRET`, `JWT_REFRESH_SECRET` (≥32 caracteres, distintos), `JWT_EXPIRES_IN=15m`, `JWT_REFRESH_EXPIRES_IN=7d`,
-`CLOUDINARY_*`, `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET`,
-`SSR_API_KEY`, `SENTRY_DSN`, `SMTP_*`, `SHIPPING_FLAT_RATE`, `FREE_SHIPPING_FROM`.
-Opcional: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `ALLOWED_ORIGINS`, `COOKIE_DOMAIN`, `TAX_SOURCE_URL` (fuente oficial del IVA que revisa el job diario), `TAX_ALERT_EMAIL` (correo que recibe el aviso si la tasa difiere).
+`CLOUDINARY_*`, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`,
+`SSR_API_KEY`, `SENTRY_DSN`, `RESEND_API_KEY`, `SMTP_FROM_EMAIL`, `SHIPPING_FLAT_RATE`, `FREE_SHIPPING_FROM`.
+Opcional: `WOMPI_*` (solo si se reactiva Wompi), `ALLOWED_ORIGINS`, `COOKIE_DOMAIN`, `TAX_SOURCE_URL` (fuente oficial del IVA que revisa el job diario), `TAX_ALERT_EMAIL` (correo que recibe el aviso si la tasa difiere).
 
 **Cloudflare Workers (frontend):** hay dos tipos de variables (ver sección 11).
 - De **build** (Settings → Build → Variables): `PUBLIC_API_URL` (termina en `/api/v1`), `SITE_URL`, `NODE_VERSION=22` y cualquier `PUBLIC_*` (p. ej. `PUBLIC_LEGAL_NIT`). Se fijan al construir: si cambian, hay que volver a desplegar.
 - De **runtime** (Settings → Variables and Secrets): `SSR_API_KEY` como **secreto** (mismo valor que en Railway, sin `PUBLIC_`) y `ADMIN_SSR_GUARD=strict`.
 `JWT_SECRET` no se usa en el frontend.
 
-> Si falta una variable requerida o un secreto JWT es débil, el backend no arranca en producción (a propósito).
+> Si falta una variable requerida, un secreto JWT es débil o tiene texto de ejemplo, una URL no es `https://`,
+> o `DATABASE_URL` apunta a una base local o a la base shadow de Prisma, el backend no arranca en producción (a propósito).
 
 ## 3. Pasarelas de pago (sandbox primero)
 
 > Cómo crear cada cuenta y dónde va cada llave: **[docs/PAGOS.md](PAGOS.md)**.
 
-### Wompi (recomendado para lanzar)
+### Wompi (apagado por ahora: la cuenta no deja entrar)
 - [ ] Panel Wompi → Desarrolladores → **URL de eventos**: `https://<api>/api/v1/payments/wompi/webhook`
 - [ ] Copia las 4 llaves de **prueba** (`pub_test`, `prv_test`, `test_integrity`, `test_events`) a Railway.
 - [ ] Checklist sandbox (usa las tarjetas/PSE de prueba de Wompi):
@@ -51,9 +62,9 @@ Opcional: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `ALLOWED_ORIGINS`, `COOKIE_DOM
   - [ ] Dos compras del último ítem → una se confirma y la otra aparece en Admin → Órdenes con "Revisar".
 - [ ] Cambia a llaves `pub_prod`/`prv_prod`/`prod_integrity`/`prod_events` y haz **una compra real pequeña** y reembólsala.
 
-### MercadoPago (opcional)
+### MercadoPago (pasarela activa — hecho el 2026-12-08)
 - [ ] Tus integraciones → Webhooks → evento **Pagos**, URL `https://<api>/api/v1/payments/webhook`; copia la clave secreta a `MP_WEBHOOK_SECRET`.
-- [ ] Mismo checklist con usuarios de prueba. Si no lo vas a usar al lanzar, deja `MP_ACCESS_TOKEN` vacío.
+- [x] Pago real pequeño aprobado y reembolsado (2026-12-08): la orden se confirmó, bajó el stock y salió el correo.
 
 ### Transferencia manual (Nequi / Bancolombia / Bre-B)
 - [ ] Llena las variables `BANK_TRANSFER_*` en Railway y pon `BANK_TRANSFER_ENABLED=true`.
@@ -142,7 +153,7 @@ Ya está desplegada pero **apagada** (`EINVOICE_ENABLED=false`). Para activarla:
 
 La guía completa está en `docs/FACTURACION_ELECTRONICA.md`.
 
-## 11. Migración del frontend de Vercel a Cloudflare Workers
+## 11. Migración del frontend de Vercel a Cloudflare Workers (ya hecha; se deja como historial)
 
 Motivo: el plan Hobby de Vercel no permite uso comercial (cobrar con pasarelas exige Vercel Pro).
 El plan gratuito de Cloudflare Workers sí lo permite. **Railway, Neon, Wompi y MercadoPago no cambian**:
