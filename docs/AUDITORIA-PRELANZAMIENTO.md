@@ -73,6 +73,7 @@ Severidad: **CRÍTICO** (alguien puede robar dinero, datos o tomar el control ho
 | `407f8fa` | **Solo formato** (Prettier). Se ignora en `git blame` gracias a `18ff449`. |
 | `3775e96` | En el CI, lint y formato bloquean; `astro check` es informativo (171 avisos de tipos del DOM, ninguno es un fallo real). |
 | `f0ca4a6` | Direcciones, **paso A**: códigos DANE (DIVIPOLA) guardados en cada dirección y pedido de invitado; la factura los usa primero; el mantenimiento completa las direcciones antiguas; `city`/`department` ya no se escriben. La migración solo agrega y copia, no borra. El **paso B** (borrar las columnas) está explicado en `docs/MIGRACION-DIRECCIONES-PASO-B.md`. |
+| `622374a` | Manejo de errores: un JSON roto o demasiado grande responde en español (antes, mensaje técnico en inglés), y un error después de empezar a responder ya no intenta responder dos veces. El resto estaba bien: todos los controladores pasan sus errores al manejador central, los 5xx van a Sentry sin mostrar detalles y los errores de Prisma y servicios externos están traducidos. |
 | (fuera de git) | Se borró `backend/.git`, un repositorio escondido con llaves (S3). |
 
 Se mantienen los dos Dockerfiles: Railway detecta solo el de la carpeta raíz del servicio, y los dos ya son iguales.
