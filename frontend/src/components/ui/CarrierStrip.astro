@@ -1,42 +1,46 @@
 ---
 /**
- * Franja con los logos de las transportadoras con las que despachamos (vía Envia.com).
+ * Franja con los logos de las transportadoras con las que despachamos (vía Envia.com):
+ * solo las activas en /admin/envios. Si no hay ninguna (o el API no responde) no se pinta.
  *  - variant="footer":   título en versalitas, centrado (pie de página).
  *  - variant="checkout": tarjeta con ícono de camión y texto de apoyo (resumen del pedido).
  */
 import Icon from './Icon.astro'
-import { ENVIA_CARRIERS } from '../../lib/carriers.js'
+import { getShopCarriers } from '../../lib/storefront.js'
 
 interface Props {
   variant?: 'footer' | 'checkout'
 }
 
 const { variant = 'footer' } = Astro.props
-const names = ENVIA_CARRIERS.map((c) => c.name).join(', ')
+const carriers = await getShopCarriers()
+const names = carriers.map((c) => c.name).join(', ')
 ---
 
-<div class={`carrier-strip carrier-strip--${variant}`}>
-  {variant === 'checkout' ? (
-    <div class="carrier-strip-head">
-      <span class="carrier-strip-icon" aria-hidden="true">
-        <Icon name="truck" size={18} />
-      </span>
-      <div>
-        <p class="carrier-strip-title">Enviamos a toda Colombia</p>
-        <p class="carrier-strip-sub">Con guía de rastreo para que sigas tu pedido.</p>
+{carriers.length > 0 && (
+  <div class={`carrier-strip carrier-strip--${variant}`}>
+    {variant === 'checkout' ? (
+      <div class="carrier-strip-head">
+        <span class="carrier-strip-icon" aria-hidden="true">
+          <Icon name="truck" size={18} />
+        </span>
+        <div>
+          <p class="carrier-strip-title">Enviamos a toda Colombia</p>
+          <p class="carrier-strip-sub">Con guía de rastreo para que sigas tu pedido.</p>
+        </div>
       </div>
-    </div>
-  ) : (
-    <span class="carrier-strip-title">Envíos con</span>
-  )}
-  <ul aria-label={`Transportadoras: ${names}`}>
-    {ENVIA_CARRIERS.map((c) => (
-      <li title={c.name}>
-        <img src={c.logo} alt={c.name} width="34" height="34" loading="lazy" decoding="async" />
-      </li>
-    ))}
-  </ul>
-</div>
+    ) : (
+      <span class="carrier-strip-title">Envíos con</span>
+    )}
+    <ul aria-label={`Transportadoras: ${names}`}>
+      {carriers.map((c) => (
+        <li title={c.name}>
+          <img src={c.logo} alt={c.name} width="34" height="34" loading="lazy" decoding="async" />
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
 
 <style>
   .carrier-strip ul {

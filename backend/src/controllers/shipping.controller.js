@@ -8,6 +8,17 @@ const notifyShipped = (req, orderId) => {
     .catch((err) => req.log?.error({ err, orderId }, 'email.order_shipped_failed'))
 }
 
+/** Público: transportadoras activas (código y nombre) para los logos del footer y el checkout. */
+export const getPublicCarriers = async (req, res, next) => {
+  try {
+    const carriers = await Shipping.listCarriers({ activeOnly: true })
+    res.set('Cache-Control', 'public, max-age=60')
+    res.json(carriers.map(({ code, name }) => ({ code, name })))
+  } catch (err) {
+    next(err)
+  }
+}
+
 export const overview = async (req, res, next) => {
   try {
     res.json(await Shipping.getShippingOverview())

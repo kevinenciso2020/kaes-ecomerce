@@ -1,6 +1,10 @@
 ---
 import Icon from './Icon.astro'
 import BrandLogo from './BrandLogo.astro'
+import { getShopCategories } from '../../lib/storefront.js'
+
+// Solo las categorías con productos: una categoría vacía hace ver la tienda abandonada.
+const categories = await getShopCategories()
 ---
 
 <header class="header">
@@ -13,15 +17,11 @@ import BrandLogo from './BrandLogo.astro'
       <a href="/productos" class="nav-link">
         Colección
       </a>
-      <a href="/productos?category=camisetas" class="nav-link">
-        Camisetas
-      </a>
-      <a href="/productos?category=pantalones" class="nav-link">
-        Pantalones
-      </a>
-      <a href="/productos?category=shorts" class="nav-link">
-        Shorts
-      </a>
+      {categories.map((cat) => (
+        <a href={`/productos?category=${cat.slug}`} class="nav-link">
+          {cat.name}
+        </a>
+      ))}
     </nav>
 
     <form class="header-search" role="search" action="/productos" method="get">
@@ -83,15 +83,11 @@ import BrandLogo from './BrandLogo.astro'
     <a href="/productos" class="drawer-link">
       Colección
     </a>
-    <a href="/productos?category=camisetas" class="drawer-link">
-      Camisetas
-    </a>
-    <a href="/productos?category=pantalones" class="drawer-link">
-      Pantalones
-    </a>
-    <a href="/productos?category=shorts" class="drawer-link">
-      Shorts
-    </a>
+    {categories.map((cat) => (
+      <a href={`/productos?category=${cat.slug}`} class="drawer-link">
+        {cat.name}
+      </a>
+    ))}
   </nav>
 
   <div class="drawer-divider"></div>

@@ -2,10 +2,13 @@
 import { SITE_CONFIG } from '../../lib/site-config.js'
 import { getSocialLinks, visibleSocials, whatsappHref } from '../../lib/social.js'
 import CarrierStrip from './CarrierStrip.astro'
+import { getShopCategories } from '../../lib/storefront.js'
 
 // Enlaces que el super admin configura en /admin/redes; una red sin enlace no se muestra.
 const links = await getSocialLinks()
 const socials = visibleSocials(links)
+// Solo las categorías con productos.
+const categories = await getShopCategories()
 const hasWhatsapp = socials.some((s) => s.key === 'whatsapp')
 
 // Contacto por WhatsApp con el número de la tienda (SITE_CONFIG.whatsapp), el mismo que se muestra.
@@ -38,9 +41,9 @@ const paymentMethods = [
       <div class="footer-col">
         <h4>Tienda</h4>
         <a href="/productos">Todos los productos</a>
-        <a href="/productos?category=camisetas">Camisetas</a>
-        <a href="/productos?category=pantalones">Pantalones</a>
-        <a href="/productos?category=shorts">Shorts</a>
+        {categories.map((cat) => (
+          <a href={`/productos?category=${cat.slug}`}>{cat.name}</a>
+        ))}
       </div>
 
       <div class="footer-col">

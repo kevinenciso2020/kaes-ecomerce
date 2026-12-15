@@ -171,7 +171,7 @@ export const api = {
     detail: (slug) => request(`/products/${encodeURIComponent(slug)}`),
   },
   categories: {
-    list: () => request('/products/categories'),
+    list: (options = {}) => request('/products/categories', options),
   },
   collections: {
     list: () => request('/products/collections'),
@@ -427,6 +427,7 @@ export const api = {
   // Ajustes públicos de la tienda (footer, contacto).
   settings: {
     social: (options = {}) => request('/settings/social', options),
+    carriers: (options = {}) => request('/settings/carriers', options),
   },
   // Catálogo canónico — público (sin auth), usado por la tienda.
   // Equivale a `api.admin.colors()` / `api.admin.sizes()` pero accesible
