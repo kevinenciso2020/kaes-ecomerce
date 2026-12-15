@@ -6,18 +6,45 @@
  *  - scope:     'nacional' | 'urbano' (mismo día, solo en ciudad) | 'internacional'.
  */
 export const ENVIA_CARRIERS = [
-  { code: 'interrapidisimo', enviaCode: 'interRapidisimo', name: 'Interrapidísimo', logo: '/envios/interrapidisimo.svg', scope: 'nacional' },
-  { code: 'servientrega', enviaCode: 'serviEntrega', name: 'Servientrega', logo: '/envios/servientrega.svg', scope: 'nacional' },
-  { code: 'coordinadora', enviaCode: 'coordinadora', name: 'Coordinadora', logo: '/envios/coordinadora.svg', scope: 'nacional' },
+  {
+    code: 'interrapidisimo',
+    enviaCode: 'interRapidisimo',
+    name: 'Interrapidísimo',
+    logo: '/envios/interrapidisimo.svg',
+    scope: 'nacional',
+  },
+  {
+    code: 'servientrega',
+    enviaCode: 'serviEntrega',
+    name: 'Servientrega',
+    logo: '/envios/servientrega.svg',
+    scope: 'nacional',
+  },
+  {
+    code: 'coordinadora',
+    enviaCode: 'coordinadora',
+    name: 'Coordinadora',
+    logo: '/envios/coordinadora.svg',
+    scope: 'nacional',
+  },
   { code: 'tcc', enviaCode: 'tcc', name: 'TCC', logo: '/envios/tcc.svg', scope: 'nacional' },
-  { code: 'mensajeros_urbanos', enviaCode: 'mensajerosUrbanos', name: 'Mensajeros Urbanos', logo: '/envios/mensajeros-urbanos.svg', scope: 'urbano' },
+  {
+    code: 'mensajeros_urbanos',
+    enviaCode: 'mensajerosUrbanos',
+    name: 'Mensajeros Urbanos',
+    logo: '/envios/mensajeros-urbanos.svg',
+    scope: 'urbano',
+  },
   { code: 'cabify', enviaCode: 'cabify', name: 'Cabify', logo: '/envios/cabify.svg', scope: 'urbano' },
   { code: 'welivery', enviaCode: 'welivery', name: 'Welivery', logo: '/envios/welivery.svg', scope: 'urbano' },
   { code: 'fedex', enviaCode: 'fedex', name: 'FedEx', logo: '/envios/fedex.svg', scope: 'internacional' },
   { code: 'dhl', enviaCode: 'dhl', name: 'DHL Express', logo: '/envios/dhl.svg', scope: 'internacional' },
 ]
 
-const norm = (v) => String(v ?? '').trim().toLowerCase()
+const norm = (v) =>
+  String(v ?? '')
+    .trim()
+    .toLowerCase()
 
 /** Logo de una transportadora por su código en la tienda o en Envia (null si no hay). */
 export const carrierLogo = (codeOrEnviaCode) => {

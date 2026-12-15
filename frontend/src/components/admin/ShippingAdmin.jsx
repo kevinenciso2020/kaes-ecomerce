@@ -574,7 +574,9 @@ function Integrations({ showToast }) {
                 {enviaCarriers.length === 0 && <li>Envia no devolvió transportadoras para Colombia.</li>}
                 {enviaCarriers.map((c) => (
                   <li key={c.code}>
-                    {carrierLogo(c.code) && <img className="carrier-logo" src={carrierLogo(c.code)} alt="" width="20" height="20" />}
+                    {carrierLogo(c.code) && (
+                      <img className="carrier-logo" src={carrierLogo(c.code)} alt="" width="20" height="20" />
+                    )}
                     <code>{c.code}</code> {c.name && c.name !== c.code ? `— ${c.name}` : ''}
                   </li>
                 ))}
