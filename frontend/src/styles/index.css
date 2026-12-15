@@ -34,8 +34,8 @@
 }
 
 .hero-symbol-wrapper {
-  width: 220px;
-  height: 220px;
+  width: 200px;
+  height: 200px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -578,8 +578,8 @@
 
 @media (min-width: 480px) {
   .hero-symbol-wrapper {
-    width: 260px;
-    height: 260px;
+    width: 235px;
+    height: 235px;
   }
 }
 
@@ -593,8 +593,8 @@
     text-align: left;
   }
   .hero-symbol-wrapper {
-    width: 340px;
-    height: 340px;
+    width: 305px;
+    height: 305px;
   }
   .hero-right {
     align-items: flex-start;
@@ -655,8 +655,8 @@
 
 @media (min-width: 1024px) {
   .hero-symbol-wrapper {
-    width: 440px;
-    height: 440px;
+    width: 395px;
+    height: 395px;
   }
   .hero-wordmark {
     width: 460px;
