@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     product: { findUnique: vi.fn() },
     productVariant: { findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
+    paymentEvent: { findFirst: vi.fn() },
   },
   processPaymentUpdate: vi.fn(),
   preferenceCreate: vi.fn(),
@@ -650,6 +651,50 @@ describe('POST /api/v1/payments/verify/:orderId', () => {
     expect(mocks.paymentGet).not.toHaveBeenCalled()
     expect(mocks.paymentSearch).toHaveBeenCalledWith({ options: { external_reference: 'ord1' } })
     expect(mocks.processPaymentUpdate).not.toHaveBeenCalled()
+  })
+
+  it('pago rechazado por MercadoPago: devuelve la razón en español', async () => {
+    mocks.prisma.order.findUnique
+      .mockResolvedValueOnce({ id: 'ord1', userId: 'u1', mpPreferenceId: 'pref-1', paymentProvider: 'MERCADOPAGO' })
+      .mockResolvedValueOnce({ id: 'ord1', status: 'PENDING', payment: { status: 'FAILED', provider: 'MERCADOPAGO' } })
+    mocks.paymentGet.mockResolvedValueOnce({
+      id: 555,
+      status: 'rejected',
+      status_detail: 'cc_rejected_insufficient_amount',
+      transaction_amount: 5000,
+      external_reference: 'ord1',
+    })
+    mocks.prisma.paymentEvent.findFirst.mockResolvedValueOnce({
+      provider: 'MERCADOPAGO',
+      payload: { status_detail: 'cc_rejected_insufficient_amount' },
+    })
+
+    const res = await request(app)
+      .post('/api/v1/payments/verify/ord1')
+      .set('Authorization', `Bearer ${customerToken()}`)
+      .send({ provider: 'mercadopago', paymentId: '555' })
+
+    expect(res.status).toBe(200)
+    expect(res.body.declineReason).toBe('Tu tarjeta no tiene fondos suficientes.')
+    expect(mocks.prisma.paymentEvent.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { orderId: 'ord1', status: 'DECLINED' } }),
+    )
+  })
+
+  it('sin pago fallido no busca razón de rechazo', async () => {
+    mocks.prisma.order.findUnique
+      .mockResolvedValueOnce({ id: 'ord1', userId: 'u1', mpPreferenceId: 'pref-1', paymentProvider: 'MERCADOPAGO' })
+      .mockResolvedValueOnce({ id: 'ord1', status: 'PENDING', payment: { status: 'PENDING', provider: 'MERCADOPAGO' } })
+    mocks.paymentSearch.mockResolvedValueOnce({ results: [] })
+
+    const res = await request(app)
+      .post('/api/v1/payments/verify/ord1')
+      .set('Authorization', `Bearer ${customerToken()}`)
+      .send({ provider: 'mercadopago' })
+
+    expect(res.status).toBe(200)
+    expect(res.body).not.toHaveProperty('declineReason')
+    expect(mocks.prisma.paymentEvent.findFirst).not.toHaveBeenCalled()
   })
 
   it('404 para órdenes ajenas', async () => {

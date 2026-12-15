@@ -21,6 +21,7 @@ import {
 } from '../services/payment.service.js'
 import * as BankTransfer from '../services/bank-transfer.service.js'
 import { canAccessOrder, withGuestCustomer } from '../services/guest.service.js'
+import { withDeclineReason } from '../services/payment-decline.service.js'
 
 const router = express.Router()
 
@@ -615,7 +616,7 @@ router.post('/verify/:orderId', isAuthOrGuest, paymentInitLimiter, async (req, r
         payment: { select: { status: true, provider: true } },
       },
     })
-    return res.json(fresh)
+    return res.json(await withDeclineReason(fresh))
   } catch (err) {
     next(err)
   }
@@ -642,7 +643,7 @@ router.get('/status/:orderId', isAuthOrGuest, async (req, res, next) => {
       return res.status(404).json({ error: 'Orden no encontrada' })
     }
     const { userId, ...rest } = order
-    return res.json(rest)
+    return res.json(await withDeclineReason(rest))
   } catch (err) {
     next(err)
   }

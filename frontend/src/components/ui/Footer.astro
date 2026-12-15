@@ -7,8 +7,11 @@ const links = await getSocialLinks()
 const socials = visibleSocials(links)
 const hasWhatsapp = socials.some((s) => s.key === 'whatsapp')
 
-// Los pagos con Nequi no pasan por la pasarela: se coordinan por WhatsApp.
-const nequiWhatsapp = whatsappHref(links, 'Hola, quiero pagar mi pedido con Nequi')
+// Contacto por WhatsApp con el número de la tienda (SITE_CONFIG.whatsapp), el mismo que se muestra.
+const contactWhatsapp = whatsappHref(null, 'Hola, quiero comunicarme con Kaes')
+const whatsappDisplay = String(SITE_CONFIG.whatsapp)
+  .replace(/^57/, '')
+  .replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
 
 // Medios de pago aceptados (logos oficiales en public/pagos/). Nequi sólo por WhatsApp.
 const paymentMethods = [
@@ -89,17 +92,16 @@ const paymentMethods = [
         ))}
       </ul>
       <p class="footer-nequi">
-        Los pagos por Nequi solo se hacen por{' '}
+        Comunícate con nosotros por{' '}
         <a
-          href={nequiWhatsapp}
+          href={contactWhatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="WhatsApp: escríbenos para pagar con Nequi (se abre en una pestaña nueva)"
+          aria-label={`WhatsApp ${whatsappDisplay}: escríbenos (se abre en una pestaña nueva)`}
         >
           <img src="/redes/whatsapp.svg" alt="" width="14" height="14" loading="lazy" decoding="async" />
-          WhatsApp
+          WhatsApp {whatsappDisplay}
         </a>
-        .
       </p>
     </div>
     <p>
