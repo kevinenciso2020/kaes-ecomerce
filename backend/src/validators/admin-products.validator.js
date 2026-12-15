@@ -63,6 +63,53 @@ const taxRateRule = () =>
     .isDecimal({ decimal_digits: '0,2' })
     .withMessage(MSG_DECIMALES)
 
+// Calidades Estándar/Premium (JSON). Ver parseQualities en admin-products.service.js.
+const qualitiesRule = () =>
+  body('qualities')
+    .optional({ nullable: true })
+    .custom((v) => {
+      let q = v
+      if (typeof v === 'string') {
+        try {
+          q = JSON.parse(v)
+        } catch {
+          throw new Error('qualities debe ser JSON válido')
+        }
+      }
+      if (!q || typeof q !== 'object' || Array.isArray(q)) throw new Error('qualities debe ser un objeto')
+      if (!q.enabled) return true
+      const pr = q.premium
+      if (!pr || typeof pr !== 'object') throw new Error('Faltan los datos de la calidad Premium')
+      try {
+        checkBasePrice(pr.basePrice)
+      } catch (err) {
+        throw new Error(`Premium: ${err.message}`)
+      }
+      if (String(q.standardSpecs || '').length > 2000 || String(pr.specs || '').length > 2000) {
+        throw new Error('Las especificaciones no pueden superar los 2000 caracteres')
+      }
+      if (pr.costPrice !== undefined && pr.costPrice !== null && String(pr.costPrice).trim() !== '') {
+        const n = Number(pr.costPrice)
+        if (!Number.isFinite(n) || n < 0 || n > MAX_BASE_PRICE) throw new Error('Premium: el costo no es válido')
+      }
+      if (pr.stock !== undefined && !(Number.isInteger(Number(pr.stock)) && Number(pr.stock) >= 0)) {
+        throw new Error('Premium: el stock debe ser entero positivo')
+      }
+      if (pr.variants !== undefined) {
+        if (!Array.isArray(pr.variants)) throw new Error('Premium: variants debe ser array')
+        assertNoObsoleteVariants(pr.variants)
+        assertVariantPrices(pr.variants)
+      }
+      return true
+    })
+
+const collectionIdRule = () =>
+  body('collectionId')
+    .optional({ nullable: true })
+    .isString()
+    .isLength({ max: 100 })
+    .withMessage('collectionId inválido')
+
 export const adminListProducts = [
   query('page').optional().isInt({ min: 1 }).withMessage('La página debe ser un entero positivo'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('El límite debe estar entre 1 y 100'),
@@ -140,6 +187,8 @@ export const adminCreateProduct = [
     .optional({ values: 'falsy' })
     .isIn(['HOMBRE', 'MUJER'])
     .withMessage('El género debe ser HOMBRE o MUJER'),
+  qualitiesRule(),
+  collectionIdRule(),
   body('categoryId').custom((value, { req }) => {
     if (!value && !req.body.categorySlug) {
       throw new Error('La categoría es requerida (categoryId o categorySlug)')
@@ -218,6 +267,8 @@ export const adminUpdateProduct = [
   body('lowStockThreshold').optional().isInt({ min: 0 }).withMessage('lowStockThreshold debe ser entero positivo'),
   body('categoryId').optional().isString(),
   body('categorySlug').optional().isString(),
+  qualitiesRule(),
+  collectionIdRule(),
   body('gender')
     .optional({ values: 'falsy' })
     .isIn(['HOMBRE', 'MUJER'])
@@ -329,6 +380,13 @@ export const adminCreateCategory = [
     .isLength({ min: 2, max: 60 })
     .withMessage('El nombre de la categoría debe tener entre 2 y 60 caracteres'),
   body('description').optional({ nullable: true }).trim().isLength({ max: 300 }).withMessage('Máximo 300 caracteres'),
+]
+
+export const adminCreateCollection = [
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 60 })
+    .withMessage('El nombre de la colección debe tener entre 2 y 60 caracteres'),
 ]
 
 export const adminUpdateCategory = [

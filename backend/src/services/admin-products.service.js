@@ -13,7 +13,8 @@ const log = logger.child({ component: 'admin-products' })
  * All params are already validated by the route validators.
  */
 const buildListWhere = ({ search, category, isActive, lowStock }) => {
-  const where = {}
+  // Los gemelos Premium se editan desde su producto Estándar: no salen en la lista.
+  const where = { qualityParentId: null }
   if (search) {
     where.OR = [
       { name: { contains: search, mode: 'insensitive' } },
@@ -54,6 +55,7 @@ export const listProducts = async ({ page = 1, limit = 20, ...filters } = {}) =>
       omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
       include: {
         category: { select: { id: true, name: true, slug: true } },
+        collection: { select: { id: true, name: true, slug: true } },
         images: { where: { isMain: true }, take: 1 },
         availableSizes: { include: { size: true } },
         _count: { select: { variants: true, images: true } },
@@ -97,10 +99,17 @@ export const getProductById = async (id) => {
     omit: { costPrice: false }, // oculto por defecto (config/prisma.js); el admin lo ve
     include: {
       category: true,
+      collection: true,
       images: { orderBy: { order: 'asc' } },
       variants: { orderBy: [{ color: 'asc' }, { size: 'asc' }] },
       availableSizes: { include: { size: true } },
       discounts: { where: { discount: { isActive: true } }, include: { discount: true } },
+      qualityOptions: {
+        where: { quality: 'PREMIUM' },
+        take: 1,
+        omit: { costPrice: false },
+        include: { variants: { orderBy: [{ color: 'asc' }, { size: 'asc' }] } },
+      },
     },
   })
   if (!product) {
@@ -108,7 +117,9 @@ export const getProductById = async (id) => {
     err.status = 404
     throw err
   }
-  return product
+  const { qualityOptions = [], ...rest } = product
+  // premium: el gemelo (activo solo si el producto tiene calidades).
+  return { ...rest, premium: product.quality === 'ESTANDAR' ? qualityOptions[0] || null : null }
 }
 
 export const listLowStock = async ({ limit = 20 } = {}) => {
@@ -212,6 +223,152 @@ const resolveCategoryId = async (data) => {
   return null
 }
 
+// collectionId: undefined → no se toca; '' o null → sin colección; id → debe existir.
+const resolveCollectionId = async (data) => {
+  if (data.collectionId === undefined) return undefined
+  if (data.collectionId === null || String(data.collectionId).trim() === '') return null
+  const col = await prisma.collection.findUnique({ where: { id: String(data.collectionId) }, select: { id: true } })
+  if (!col) throw httpError(400, 'La colección no existe')
+  return col.id
+}
+
+/**
+ * Calidades (JSON en `qualities`):
+ *   undefined                 → no se tocan
+ *   { enabled: false }        → el producto queda sin calidades (el Premium se archiva)
+ *   { enabled: true, standardSpecs, premium: { basePrice, costPrice?, specs, stock, variants } }
+ */
+const parseQualities = (value, rate) => {
+  if (value === undefined) return undefined
+  let q
+  try {
+    q = typeof value === 'string' ? JSON.parse(value) : value
+  } catch {
+    throw httpError(400, 'qualities inválido')
+  }
+  if (!q || typeof q !== 'object' || !q.enabled) return { enabled: false }
+  const pr = q.premium || {}
+  const basePrice = Math.round(parseFloat(pr.basePrice) * 100) / 100
+  if (!Number.isFinite(basePrice) || basePrice <= 0) throw httpError(400, 'Escribe el precio de la calidad Premium')
+  return {
+    enabled: true,
+    standardSpecs: String(q.standardSpecs || '').trim(),
+    premium: {
+      basePrice,
+      costPrice: parseCostPrice(pr.costPrice),
+      specs: String(pr.specs || '').trim(),
+      stock: Math.max(0, parseInt(pr.stock) || 0),
+      variants: parseJsonArray(pr.variants, 'premium.variants').map((v) => normalizeVariant(v, rate)),
+    },
+  }
+}
+
+const premiumName = (name) => `${name} (Premium)`
+
+/** El gemelo Premium de un producto (activo o archivado), o null. */
+const findPremium = (db, parentId) =>
+  db.product.findFirst({ where: { qualityParentId: parentId, quality: 'PREMIUM' }, select: { id: true } })
+
+/**
+ * Crea o actualiza el gemelo Premium con los datos compartidos del Estándar (`parent`, ya guardado)
+ * y los propios de la calidad. Va dentro de la transacción del Estándar.
+ */
+const upsertPremium = async (tx, parent, premium, sizeIds) => {
+  const shared = {
+    name: premiumName(parent.name),
+    description: parent.description,
+    categoryId: parent.categoryId,
+    collectionId: parent.collectionId,
+    gender: parent.gender,
+    taxRate: parent.taxRate,
+    lowStockThreshold: parent.lowStockThreshold,
+    isActive: parent.isActive,
+    isFeatured: false,
+    quality: 'PREMIUM',
+    qualitySpecs: premium.specs,
+    qualityParentId: parent.id,
+    basePrice: premium.basePrice,
+    price: finalPrice(premium.basePrice, Number(parent.taxRate)),
+    stock: premium.stock,
+  }
+  if (premium.costPrice !== undefined) shared.costPrice = premium.costPrice
+  const existing = await findPremium(tx, parent.id)
+  let childId
+  if (existing) {
+    childId = existing.id
+    const slug = await uniqueSlug(tx, `${parent.name} premium`, childId)
+    await tx.product.update({ where: { id: childId }, data: { ...shared, slug } })
+  } else {
+    const slug = await uniqueSlug(tx, `${parent.name} premium`)
+    const child = await tx.product.create({ data: { ...shared, slug } })
+    childId = child.id
+  }
+  await syncVariants(tx, childId, premium.variants)
+  if (sizeIds !== undefined) {
+    await tx.productAvailableSize.deleteMany({ where: { productId: childId } })
+    if (sizeIds.length) {
+      await tx.productAvailableSize.createMany({ data: sizeIds.map((sizeId) => ({ productId: childId, sizeId })) })
+    }
+  }
+  return childId
+}
+
+/**
+ * Sin cambios de calidades, el gemelo sigue al Estándar en lo compartido (nombre, descripción,
+ * categoría, colección, visibilidad, IVA). Si cambió el IVA, recalcula sus precios.
+ */
+const syncPremiumShared = async (tx, parent, rateChanged) => {
+  const existing = await findPremium(tx, parent.id)
+  if (!existing) return
+  const data = {
+    name: premiumName(parent.name),
+    description: parent.description,
+    categoryId: parent.categoryId,
+    collectionId: parent.collectionId,
+    gender: parent.gender,
+    lowStockThreshold: parent.lowStockThreshold,
+    // Un Estándar sin calidades deja su gemelo archivado.
+    isActive: parent.quality === 'ESTANDAR' ? parent.isActive : false,
+  }
+  if (rateChanged) {
+    const child = await tx.product.findUnique({ where: { id: existing.id }, select: { basePrice: true } })
+    data.taxRate = parent.taxRate
+    data.price = finalPrice(Number(child.basePrice), Number(parent.taxRate))
+    const own = await tx.productVariant.findMany({ where: { productId: existing.id, basePrice: { not: null } } })
+    for (const v of own) {
+      await tx.productVariant.update({
+        where: { id: v.id },
+        data: { price: finalPrice(Number(v.basePrice), Number(parent.taxRate)) },
+      })
+    }
+  }
+  if (parent.name) data.slug = await uniqueSlug(tx, `${parent.name} premium`, existing.id)
+  await tx.product.update({ where: { id: existing.id }, data })
+}
+
+/**
+ * El Premium usa las mismas fotos que el Estándar: se copian las filas (misma URL y publicId)
+ * para que el carrito, los pedidos y los correos lo muestren con foto.
+ */
+export const syncPremiumImages = async (db, parentId) => {
+  const existing = await findPremium(db, parentId)
+  if (!existing) return
+  const images = await db.productImage.findMany({ where: { productId: parentId }, orderBy: { order: 'asc' } })
+  await db.productImage.deleteMany({ where: { productId: existing.id } })
+  if (images.length) {
+    await db.productImage.createMany({
+      data: images.map((img) => ({
+        productId: existing.id,
+        url: img.url,
+        publicId: img.publicId,
+        alt: img.alt,
+        isMain: img.isMain,
+        order: img.order,
+      })),
+    })
+  }
+}
+
 /**
  * Crea un producto con imágenes y variantes.
  * Acepta (multipart/form-data):
@@ -237,11 +394,13 @@ export const createProduct = async (data, files = []) => {
   }
   const basePrice = Math.round(parseFloat(data.basePrice) * 100) / 100
 
-  let variants, sizeIds, urlImages
+  let variants, sizeIds, urlImages, collectionId, qualities
   try {
     variants = parseJsonArray(data.variants, 'variants').map((v) => normalizeVariant(v, taxRate))
     sizeIds = parseJsonArray(data.sizeIds, 'sizeIds')
     urlImages = parseImageUrls(data.imageUrls)
+    collectionId = await resolveCollectionId(data)
+    qualities = parseQualities(data.qualities, taxRate)
   } catch (err) {
     await cleanupTempFiles(files)
     throw err
@@ -261,7 +420,7 @@ export const createProduct = async (data, files = []) => {
   try {
     const product = await prisma.$transaction(async (tx) => {
       const slug = await uniqueSlug(tx, data.name)
-      return tx.product.create({
+      const created = await tx.product.create({
         data: {
           name: data.name,
           slug,
@@ -278,7 +437,10 @@ export const createProduct = async (data, files = []) => {
           isFeatured: toBool(data.isFeatured),
           isActive: data.isActive === undefined ? true : toBool(data.isActive),
           categoryId,
+          collectionId: collectionId ?? null,
           gender: data.gender || null,
+          quality: qualities?.enabled ? 'ESTANDAR' : null,
+          qualitySpecs: qualities?.enabled ? qualities.standardSpecs : null,
           variants: variants.length ? { create: variants } : undefined,
           availableSizes: sizeIds.length ? { create: sizeIds.map((sizeId) => ({ sizeId })) } : undefined,
           images: images.length
@@ -294,8 +456,16 @@ export const createProduct = async (data, files = []) => {
             : undefined,
         },
       })
+      if (qualities?.enabled) {
+        await upsertPremium(tx, created, qualities.premium, sizeIds)
+        await syncPremiumImages(tx, created.id)
+      }
+      return created
     })
-    log.info({ productId: product.id, images: images.length, variants: variants.length }, 'product.created')
+    log.info(
+      { productId: product.id, images: images.length, variants: variants.length, premium: Boolean(qualities?.enabled) },
+      'product.created',
+    )
     return getProductById(product.id)
   } catch (err) {
     // Si la BD falla, no dejar imágenes huérfanas en Cloudinary.
@@ -321,9 +491,11 @@ export const updateProduct = async (id, data, files = []) => {
   const taxRate = parseTaxRate(data.taxRate) ?? tasaGuardada
   const rateChanged = taxRate !== tasaGuardada
 
-  let categoryId, variants, sizeIds, urlImages
+  let categoryId, variants, sizeIds, urlImages, collectionId, qualities
   try {
     categoryId = await resolveCategoryId(data)
+    collectionId = await resolveCollectionId(data)
+    qualities = parseQualities(data.qualities, taxRate)
     variants =
       data.variants !== undefined
         ? parseJsonArray(data.variants, 'variants').map((v) => normalizeVariant(v, taxRate))
@@ -368,9 +540,14 @@ export const updateProduct = async (id, data, files = []) => {
       if (data.isFeatured !== undefined) updateData.isFeatured = toBool(data.isFeatured)
       if (data.isActive !== undefined) updateData.isActive = toBool(data.isActive)
       if (categoryId) updateData.categoryId = categoryId
+      if (collectionId !== undefined) updateData.collectionId = collectionId
       if (data.gender !== undefined) updateData.gender = data.gender || null
+      if (qualities !== undefined) {
+        updateData.quality = qualities.enabled ? 'ESTANDAR' : null
+        updateData.qualitySpecs = qualities.enabled ? qualities.standardSpecs : null
+      }
 
-      await tx.product.update({ where: { id }, data: updateData })
+      const saved = await tx.product.update({ where: { id }, data: updateData })
 
       if (rateChanged && variants === undefined) {
         const own = await tx.productVariant.findMany({ where: { productId: id, basePrice: { not: null } } })
@@ -391,6 +568,9 @@ export const updateProduct = async (id, data, files = []) => {
         }
       }
 
+      if (qualities?.enabled) await upsertPremium(tx, saved, qualities.premium, sizeIds)
+      else await syncPremiumShared(tx, saved, rateChanged)
+
       if (newImages.length) {
         const agg = await tx.productImage.aggregate({ where: { productId: id }, _max: { order: true }, _count: true })
         const start = (agg._max.order ?? -1) + 1
@@ -406,6 +586,7 @@ export const updateProduct = async (id, data, files = []) => {
           })),
         })
       }
+      await syncPremiumImages(tx, id)
     })
   } catch (err) {
     await destroyImages([...uploaded.map((u) => u.publicId), ...imported.uploadedIds])
@@ -464,21 +645,32 @@ export const deleteProduct = async (id, { hard = false } = {}) => {
   })
   if (!product) throw httpError(404, 'Producto no encontrado')
 
+  // El gemelo Premium sigue al Estándar: se archiva o se borra con él.
+  const premium = await prisma.product.findFirst({
+    where: { qualityParentId: id, quality: 'PREMIUM' },
+    select: { id: true, _count: { select: { orderItems: true } } },
+  })
+
   if (!hard) {
     await prisma.product.update({ where: { id }, data: { isActive: false } })
+    if (premium) await prisma.product.update({ where: { id: premium.id }, data: { isActive: false } })
     log.info({ productId: id }, 'product.archived')
     return { id, archived: true }
   }
 
-  if (product._count.orderItems > 0) {
+  const sold = product._count.orderItems + (premium?._count.orderItems || 0)
+  if (sold > 0) {
     throw httpError(
       409,
-      `No se puede eliminar definitivamente: tiene ${product._count.orderItems} venta(s) registradas. Archívalo en su lugar.`,
+      `No se puede eliminar definitivamente: tiene ${sold} venta(s) registradas. Archívalo en su lugar.`,
     )
   }
 
+  const ids = [id, premium?.id].filter(Boolean)
   await prisma.$transaction([
-    prisma.cartItem.deleteMany({ where: { productId: id } }),
+    prisma.cartItem.deleteMany({ where: { productId: { in: ids } } }),
+    // Primero el gemelo (sus filas de imágenes comparten el publicId; se borran en Cloudinary una sola vez).
+    ...(premium ? [prisma.product.delete({ where: { id: premium.id } })] : []),
     prisma.product.delete({ where: { id } }),
   ])
   await destroyImages(product.images.map((img) => img.publicId))
@@ -488,9 +680,12 @@ export const deleteProduct = async (id, { hard = false } = {}) => {
 
 /** Reactiva un producto archivado. */
 export const restoreProduct = async (id) => {
-  const product = await prisma.product.findUnique({ where: { id }, select: { id: true } })
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, quality: true } })
   if (!product) throw httpError(404, 'Producto no encontrado')
   await prisma.product.update({ where: { id }, data: { isActive: true } })
+  if (product.quality === 'ESTANDAR') {
+    await prisma.product.updateMany({ where: { qualityParentId: id, quality: 'PREMIUM' }, data: { isActive: true } })
+  }
   return getProductById(id)
 }
 
@@ -519,6 +714,7 @@ export const deleteProductImage = async (productId, imageId) => {
       })
     }
   }
+  await syncPremiumImages(prisma, productId)
 
   return { deleted: true, imageId }
 }
@@ -546,6 +742,7 @@ export const setMainImage = async (productId, imageId) => {
       data: { isMain: true },
     }),
   ])
+  await syncPremiumImages(prisma, productId)
 
   return getProductById(productId)
 }

@@ -110,6 +110,18 @@ model Category {
   @@map("categories")
 }
 
+// Colección: agrupador opcional, aparte de la categoría (ej. «Navidad 2026»).
+model Collection {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  products Product[]
+
+  @@map("collections")
+}
+
 model Product {
   id                String   @id @default(cuid())
   name              String
@@ -125,10 +137,19 @@ model Product {
   isFeatured        Boolean  @default(false)
   gender            Gender? // null = sin clasificar (productos anteriores)
   categoryId        String
+  collectionId      String?
+  // Calidades: null = sin calidades. 'ESTANDAR' en el producto visible y 'PREMIUM' en su
+  // gemelo oculto (qualityParentId → el Estándar), con su propio precio, stock y variantes.
+  quality           String?
+  qualitySpecs      String? // especificaciones de esa calidad (texto libre)
+  qualityParentId   String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
   category       Category               @relation(fields: [categoryId], references: [id])
+  collection     Collection?            @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  qualityParent  Product?               @relation("ProductQualities", fields: [qualityParentId], references: [id], onDelete: SetNull)
+  qualityOptions Product[]              @relation("ProductQualities")
   images         ProductImage[]
   variants       ProductVariant[]
   orderItems     OrderItem[]
@@ -139,6 +160,8 @@ model Product {
   @@index([categoryId])
   @@index([isActive, createdAt])
   @@index([gender])
+  @@index([collectionId])
+  @@index([qualityParentId])
   @@map("products")
 }
 

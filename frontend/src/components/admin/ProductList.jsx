@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { isAdminRole } from '../../lib/roles.js'
 import { api, bootstrapAuth } from '../../lib/api.js'
 import ProductFormModal from './ProductFormModal.jsx'
+import CollectionManager from './CollectionManager.jsx'
 import CatalogManager from './CatalogManager.jsx'
 import { cloudinaryUrl, ANCHO_MINIATURA } from '../../lib/images.js'
 
@@ -18,6 +19,7 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
   const [products, setProducts] = useState([])
   const [total, setTotal] = useState(0)
   const [categories, setCategories] = useState([])
+  const [collections, setCollections] = useState([])
   const [colors, setColors] = useState([])
   const [sizes, setSizes] = useState([])
   const [loading, setLoading] = useState(true)
@@ -38,8 +40,15 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
   }, [])
 
   const loadCatalog = useCallback(async () => {
-    const [cats, cols, siz] = await Promise.all([client.categories(), client.colors(), client.sizes()])
+    const [cats, cols, siz, colls] = await Promise.all([
+      client.categories(),
+      client.colors(),
+      client.sizes(),
+      // Si falla (p. ej. backend sin desplegar), el formulario sigue sin colecciones.
+      client.collections ? client.collections().catch(() => []) : [],
+    ])
     setCategories(cats || [])
+    setCollections(colls || [])
     setColors(cols || [])
     setSizes(siz || [])
   }, [])
@@ -223,6 +232,7 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
             ['products', 'Productos'],
             ['colors', `Colores (${colors.length})`],
             ['categories', `Categorías (${categories.length})`],
+            ['collections', `Colecciones (${collections.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -247,6 +257,7 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
       {tab === 'categories' && (
         <CatalogManager kind="categories" items={categories} onChanged={loadCatalog} notify={notify} />
       )}
+      {tab === 'collections' && <CollectionManager items={collections} onChanged={loadCatalog} notify={notify} />}
 
       {tab === 'products' && (
         <>
@@ -404,6 +415,7 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
         <ProductFormModal
           product={editing === 'new' ? null : editing}
           categories={categories}
+          collections={collections}
           colors={colors}
           sizes={sizes}
           onClose={() => setEditing(null)}
