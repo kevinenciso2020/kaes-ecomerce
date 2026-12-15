@@ -14,19 +14,23 @@ const MP_REASONS = {
   cc_rejected_call_for_authorize: 'Tu banco necesita que autorices este pago. Llama a tu banco y vuelve a intentarlo.',
   cc_rejected_card_disabled: 'Tu tarjeta no está activa. Llama a tu banco para activarla.',
   cc_rejected_card_error: 'No se pudo procesar la tarjeta. Intenta con otra tarjeta u otro medio de pago.',
-  cc_rejected_duplicated_payment: 'Ya hiciste un pago por este mismo valor hace poco. Si necesitas pagar de nuevo, usa otra tarjeta u otro medio de pago.',
+  cc_rejected_duplicated_payment:
+    'Ya hiciste un pago por este mismo valor hace poco. Si necesitas pagar de nuevo, usa otra tarjeta u otro medio de pago.',
   cc_rejected_high_risk: 'El pago fue rechazado por seguridad. Intenta con otro medio de pago.',
   rejected_high_risk: 'El pago fue rechazado por seguridad. Intenta con otro medio de pago.',
   cc_rejected_max_attempts: 'Llegaste al límite de intentos con esta tarjeta. Usa otra tarjeta u otro medio de pago.',
   cc_rejected_invalid_installments: 'Tu tarjeta no acepta ese número de cuotas. Elige otro número de cuotas.',
-  cc_rejected_card_type_not_allowed: 'Este tipo de tarjeta no se acepta para este pago. Usa otra tarjeta u otro medio de pago.',
-  cc_amount_rate_limit_exceeded: 'Superaste el cupo disponible de este medio de pago. Usa otra tarjeta u otro medio de pago.',
+  cc_rejected_card_type_not_allowed:
+    'Este tipo de tarjeta no se acepta para este pago. Usa otra tarjeta u otro medio de pago.',
+  cc_amount_rate_limit_exceeded:
+    'Superaste el cupo disponible de este medio de pago. Usa otra tarjeta u otro medio de pago.',
   cc_rejected_3ds_challenge: 'No se completó la verificación de seguridad de tu banco.',
   cc_rejected_3ds_mandatory: 'No se completó la verificación de seguridad de tu banco.',
   cc_rejected_blacklist: 'Tu banco no aprobó el pago. Intenta con otra tarjeta u otro medio de pago.',
   cc_rejected_other_reason: 'Tu banco no aprobó el pago. Intenta con otra tarjeta u otro medio de pago.',
   rejected_by_bank: 'Tu banco no aprobó el pago. Intenta con otra tarjeta u otro medio de pago.',
-  rejected_by_regulations: 'El pago fue rechazado por normas del banco o de la pasarela. Intenta con otro medio de pago.',
+  rejected_by_regulations:
+    'El pago fue rechazado por normas del banco o de la pasarela. Intenta con otro medio de pago.',
   rejected_insufficient_data: 'Faltaron datos para procesar el pago. Inténtalo de nuevo.',
 }
 

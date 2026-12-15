@@ -2,9 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('../../src/config/prisma.js', () => ({ prisma: {} }))
 
-const { mpDeclineMessage, getDeclineReason, withDeclineReason } = await import(
-  '../../src/services/payment-decline.service.js'
-)
+const { mpDeclineMessage, getDeclineReason, withDeclineReason } =
+  await import('../../src/services/payment-decline.service.js')
 
 const dbWith = (event) => ({ paymentEvent: { findFirst: vi.fn().mockResolvedValue(event) } })
 

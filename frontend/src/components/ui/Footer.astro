@@ -9,7 +9,9 @@ const hasWhatsapp = socials.some((s) => s.key === 'whatsapp')
 
 // Contacto por WhatsApp con el número de la tienda (SITE_CONFIG.whatsapp), el mismo que se muestra.
 const contactWhatsapp = whatsappHref(null, 'Hola, quiero comunicarme con Kaes')
-const whatsappDisplay = String(SITE_CONFIG.whatsapp).replace(/^57/, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
+const whatsappDisplay = String(SITE_CONFIG.whatsapp)
+  .replace(/^57/, '')
+  .replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
 
 // Medios de pago aceptados (logos oficiales en public/pagos/). Nequi sólo por WhatsApp.
 const paymentMethods = [
