@@ -10,7 +10,7 @@ import { finalPrice, formatCOP, MAX_BASE_PRICE, MSG_PRECIO_MAX } from '../../lib
  *
  * Props:
  *  - product?: producto completo (GET /admin/products/:id) → modo edición
- *  - categories, colors, sizes: catálogos
+ *  - categories, collections, colors, sizes: catálogos
  *  - onClose(), onSaved(product)
  *  - onCatalogChange(): recargar categorías/colores tras crear uno nuevo
  */
@@ -37,6 +37,7 @@ const initialCells = (product) => {
 export default function ProductFormModal({
   product,
   categories,
+  collections = [],
   colors,
   sizes,
   onClose,
@@ -81,6 +82,20 @@ export default function ProductFormModal({
   // en cualquier otro caso (nuevo, o existente que se quita de exento) → la vigente (null mientras no cargue)
   const rate = exempt ? 0 : isEdit && ownRate != null && ownRate !== 0 ? ownRate : generalRate
   const [categoryId, setCategoryId] = useState(product?.categoryId || product?.category?.id || '')
+  const [collectionId, setCollectionId] = useState(product?.collectionId || '')
+  const [newCollection, setNewCollection] = useState(null) // null | string
+
+  // Calidades Estándar/Premium. El Estándar es este producto; el Premium, su gemelo (product.premium).
+  const premium = product?.premium || null
+  const [qualitiesOn, setQualitiesOn] = useState(product?.quality === 'ESTANDAR' && Boolean(premium))
+  const [standardSpecs, setStandardSpecs] = useState(product?.qualitySpecs || '')
+  const [premiumPrice, setPremiumPrice] = useState(
+    premium?.basePrice != null ? String(Math.round(Number(premium.basePrice) * 100) / 100) : '',
+  )
+  const [premiumCost, setPremiumCost] = useState(premium?.costPrice != null ? String(Number(premium.costPrice)) : '')
+  const [premiumSpecs, setPremiumSpecs] = useState(premium?.qualitySpecs || '')
+  const [premiumStock, setPremiumStock] = useState(premium?.stock ?? 0)
+  const [premiumCells, setPremiumCells] = useState(() => initialCells(premium))
   const [gender, setGender] = useState(product?.gender || '')
   const [isActive, setIsActive] = useState(product?.isActive ?? true)
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false)
@@ -165,6 +180,20 @@ export default function ProductFormModal({
     }
   }
 
+  const createCollection = async () => {
+    const value = (newCollection || '').trim()
+    if (value.length < 2) return setError('El nombre de la colección debe tener al menos 2 letras')
+    try {
+      const col = await client.createCollection({ name: value })
+      await onCatalogChange?.()
+      setCollectionId(col.id)
+      setNewCollection(null)
+      setError(null)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   const createColor = async () => {
     if (!newColor?.name?.trim()) return setError('Escribe el nombre del color')
     try {
@@ -178,9 +207,9 @@ export default function ProductFormModal({
     }
   }
 
-  const buildVariants = () =>
+  const buildVariants = (from = cells) =>
     buildCombos(colorObjects, sizeObjects).map((c) => {
-      const cell = cells[variantKey(c.size, c.color)] || {}
+      const cell = from[variantKey(c.size, c.color)] || {}
       return {
         size: c.size,
         color: c.color,
@@ -198,6 +227,11 @@ export default function ProductFormModal({
     if (!price || Number.isNaN(p) || p <= 0) errs.price = 'Escribe un precio mayor que 0'
     else if (p > MAX_BASE_PRICE) errs.price = MSG_PRECIO_MAX
     if (!categoryId) errs.category = 'Elige una categoría'
+    if (qualitiesOn) {
+      const pp = Number(premiumPrice)
+      if (!premiumPrice || Number.isNaN(pp) || pp <= 0) errs.premiumPrice = 'Escribe el precio de la calidad Premium'
+      else if (pp > MAX_BASE_PRICE) errs.premiumPrice = MSG_PRECIO_MAX
+    }
     if (mode === 'variants' && selectedColors.size === 0 && selectedSizes.size === 0) {
       errs.variants = 'Elige al menos un color o una talla (o cambia a producto simple)'
     }
@@ -240,6 +274,27 @@ export default function ProductFormModal({
       if (!hideCost) form.append('costPrice', costPrice === '' ? '' : String(Math.round(Number(costPrice) * 100) / 100))
       if (sendRate != null) form.append('taxRate', sendRate)
       form.append('categoryId', categoryId)
+      form.append('collectionId', collectionId)
+      form.append(
+        'qualities',
+        JSON.stringify(
+          qualitiesOn
+            ? {
+                enabled: true,
+                standardSpecs: standardSpecs.trim(),
+                premium: {
+                  basePrice: Math.round(Number(premiumPrice) * 100) / 100,
+                  ...(hideCost
+                    ? {}
+                    : { costPrice: premiumCost === '' ? '' : Math.round(Number(premiumCost) * 100) / 100 }),
+                  specs: premiumSpecs.trim(),
+                  stock: mode === 'simple' ? Number.parseInt(premiumStock, 10) || 0 : 0,
+                  variants: mode === 'variants' ? buildVariants(premiumCells) : [],
+                },
+              }
+            : { enabled: false },
+        ),
+      )
       form.append('gender', gender)
       form.append('isActive', String(isActive))
       form.append('isFeatured', String(isFeatured))
@@ -260,6 +315,8 @@ export default function ProductFormModal({
   }
 
   const totalVariantStock = mode === 'variants' ? buildVariants().reduce((s, v) => s + v.stock, 0) : null
+  const premiumVariantStock =
+    qualitiesOn && mode === 'variants' ? buildVariants(premiumCells).reduce((s, v) => s + v.stock, 0) : null
 
   return (
     <div
@@ -420,6 +477,45 @@ export default function ProductFormModal({
                   </div>
                 )}
                 {fieldErrors.category && <em>{fieldErrors.category}</em>}
+              </label>
+              <label className="pf-field">
+                <span>Colección</span>
+                {newCollection === null ? (
+                  <div className="pf-inline">
+                    <select value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
+                      <option value="">Sin colección</option>
+                      {collections.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="pf-link" onClick={() => setNewCollection('')}>
+                      + Nueva colección
+                    </button>
+                  </div>
+                ) : (
+                  <div className="pf-inline">
+                    <input
+                      value={newCollection}
+                      onChange={(e) => setNewCollection(e.target.value)}
+                      placeholder="Nombre de la colección (ej. Navidad 2026)"
+                      maxLength={60}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          createCollection()
+                        }
+                      }}
+                    />
+                    <button type="button" className="pf-small" onClick={createCollection}>
+                      Crear
+                    </button>
+                    <button type="button" className="pf-link" onClick={() => setNewCollection(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                )}
               </label>
               <label className="pf-field">
                 <span>Género</span>
@@ -598,6 +694,112 @@ export default function ProductFormModal({
               </>
             )}
           </section>
+
+          {/* ── Calidades ─────────────────────────────────── */}
+          <section className="pf-section">
+            <h3>Calidades</h3>
+            <label className="pf-check">
+              <input type="checkbox" checked={qualitiesOn} onChange={(e) => setQualitiesOn(e.target.checked)} />
+              <span>
+                Ofrecer este diseño en dos calidades: <strong>Estándar</strong> y <strong>Premium</strong>
+              </span>
+            </label>
+            {!qualitiesOn ? (
+              <small className="pf-hint">
+                Si no lo marcas, el producto se vende normal y no se muestran botones de calidad.
+              </small>
+            ) : (
+              <div className="pf-qualities">
+                <div className="pf-quality">
+                  <h4>Estándar</h4>
+                  <small className="pf-hint">Usa el precio y el inventario de arriba.</small>
+                  <label className="pf-field">
+                    <span>Especificaciones</span>
+                    <textarea
+                      value={standardSpecs}
+                      onChange={(e) => setStandardSpecs(e.target.value)}
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Ej. Algodón 160 g, estampado en vinilo"
+                    />
+                  </label>
+                </div>
+                <div className="pf-quality">
+                  <h4>Premium</h4>
+                  <small className="pf-hint">Misma foto y mismo diseño, con su propio precio e inventario.</small>
+                  <div className="pf-row">
+                    <label className={`pf-field ${fieldErrors.premiumPrice ? 'invalid' : ''}`}>
+                      <span>Precio Premium sin IVA (COP) *</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="1"
+                        step="any"
+                        value={premiumPrice}
+                        onChange={(e) => setPremiumPrice(e.target.value)}
+                        placeholder="120000"
+                      />
+                      {Number(premiumPrice) > 0 && rate != null && (
+                        <small>
+                          Precio final:{' '}
+                          <strong>{formatCOP(finalPrice(Math.round(Number(premiumPrice) * 100) / 100, rate))}</strong>
+                        </small>
+                      )}
+                      {fieldErrors.premiumPrice && <em>{fieldErrors.premiumPrice}</em>}
+                    </label>
+                    {!hideCost && (
+                      <label className="pf-field">
+                        <span>Costo Premium (COP)</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="any"
+                          value={premiumCost}
+                          onChange={(e) => setPremiumCost(e.target.value)}
+                          placeholder="Opcional"
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <label className="pf-field">
+                    <span>Especificaciones</span>
+                    <textarea
+                      value={premiumSpecs}
+                      onChange={(e) => setPremiumSpecs(e.target.value)}
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Ej. Algodón peinado 220 g, estampado DTF, costuras reforzadas"
+                    />
+                  </label>
+                  {mode === 'simple' ? (
+                    <label className="pf-field pf-narrow">
+                      <span>Stock Premium</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="0"
+                        value={premiumStock}
+                        onChange={(e) => setPremiumStock(e.target.value)}
+                      />
+                    </label>
+                  ) : (
+                    <>
+                      <span className="pf-subhead">
+                        Stock Premium por talla y color <small>({premiumVariantStock} unidades)</small>
+                      </span>
+                      <VariantEditor
+                        colors={colorObjects}
+                        sizes={sizeObjects}
+                        cells={premiumCells}
+                        onChange={setPremiumCells}
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
         <footer className="pf-footer">
@@ -628,6 +830,10 @@ export default function ProductFormModal({
         .pf-field input, .pf-field textarea, .pf-field select { padding: 0.55rem 0.7rem; border: 1px solid #ddd; border-radius: 7px; font: inherit; font-size: 0.9rem; min-width: 0; }
         .pf-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
         .pf-check input { padding: 0; }
+        .pf-hint { color: #888; font-size: 0.75rem; }
+        .pf-qualities { display: grid; gap: 0.75rem; }
+        .pf-quality { border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
+        .pf-quality h4 { margin: 0; font-size: 0.95rem; }
         .pf-field small { color: #888; font-size: 0.72rem; }
         .pf-field em { color: #b91c1c; font-size: 0.75rem; font-style: normal; }
         .pf-field.invalid input, .pf-field.invalid select { border-color: #ef4444; }

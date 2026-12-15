@@ -225,20 +225,22 @@ import Icon from '../components/ui/Icon.astro'
   })()
 </script>
 
-<style>
-  .guest-hint {
+<style is:global>
+  /* Global y limitado a .cart-page: las filas del carrito se pintan con JS y no llevan el
+     atributo de los estilos aislados de Astro (antes quedaban sin estilo). */
+  .cart-page .guest-hint {
     margin: 0.6rem 0 0;
     font-size: 0.85rem;
     text-align: center;
     color: var(--color-gray-500, #6b7280);
   }
-  .guest-hint a {
+  .cart-page .guest-hint a {
     font-weight: 600;
     text-decoration: underline;
     color: inherit;
   }
 
-  .sr-only {
+  .cart-page .sr-only {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -257,7 +259,7 @@ import Icon from '../components/ui/Icon.astro'
     margin: 0 auto;
   }
 
-  .page-title {
+  .cart-page .page-title {
     font-family: var(--font-serif);
     font-size: 1.6rem;
     font-weight: 600;
@@ -265,7 +267,7 @@ import Icon from '../components/ui/Icon.astro'
     margin-bottom: 1.5rem;
   }
 
-  .cart-empty {
+  .cart-page .cart-empty {
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -275,7 +277,7 @@ import Icon from '../components/ui/Icon.astro'
     color: var(--color-gray-500);
     font-size: 1rem;
   }
-  .cart-empty-icon {
+  .cart-page .cart-empty-icon {
     width: 80px;
     height: 80px;
     border-radius: 50%;
@@ -286,20 +288,20 @@ import Icon from '../components/ui/Icon.astro'
     justify-content: center;
   }
 
-  .cart-layout {
+  .cart-page .cart-layout {
     display: grid;
     grid-template-columns: 1fr;
     gap: 2rem;
     align-items: start;
   }
 
-  .cart-items {
+  .cart-page .cart-items {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
   }
 
-  .cart-item {
+  .cart-page .cart-item {
     display: grid;
     grid-template-columns: 80px 1fr;
     gap: 0.85rem;
@@ -309,19 +311,19 @@ import Icon from '../components/ui/Icon.astro'
     background: var(--color-white);
   }
 
-  .item-image {
+  .cart-page .item-image {
     width: 80px;
     height: 105px;
     border-radius: var(--radius-md);
     overflow: hidden;
     background: var(--color-gray-100);
   }
-  .item-image img {
+  .cart-page .item-image img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .item-image-placeholder {
+  .cart-page .item-image-placeholder {
     width: 100%;
     height: 100%;
     display: flex;
@@ -330,36 +332,36 @@ import Icon from '../components/ui/Icon.astro'
     color: var(--color-gray-400);
   }
 
-  .item-details {
+  .cart-page .item-details {
     min-width: 0;
   }
-  .item-name {
+  .cart-page .item-name {
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--color-black);
     margin-bottom: 0.4rem;
     line-height: 1.3;
   }
-  .item-variants {
+  .cart-page .item-variants {
     display: flex;
     gap: 0.4rem;
     margin-bottom: 0.4rem;
     flex-wrap: wrap;
   }
-  .variant-tag {
+  .cart-page .variant-tag {
     font-size: 0.7rem;
     padding: 2px 8px;
     background: var(--color-gray-100);
     border-radius: var(--radius-full);
     color: var(--color-gray-600);
   }
-  .item-price {
+  .cart-page .item-price {
     font-size: 0.85rem;
     color: var(--color-gray-500);
     margin: 0;
   }
 
-  .item-controls {
+  .cart-page .item-controls {
     grid-column: 1 / -1;
     display: flex;
     flex-direction: row;
@@ -370,41 +372,55 @@ import Icon from '../components/ui/Icon.astro'
     border-top: 1px dashed var(--color-gray-200);
   }
 
-  .quantity-selector {
+  .cart-page .quantity-selector {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    border: 1.5px solid var(--color-gray-200);
-    border-radius: var(--radius-md);
-    padding: 0.25rem 0.6rem;
+    gap: 0.6rem;
   }
-  .qty-btn {
-    font-size: 1.1rem;
-    color: var(--color-gray-600);
-    width: 24px;
-    text-align: center;
-    transition: color var(--transition);
-    background: none;
+  .cart-page .qty-btn {
+    /* Caja negra con símbolo blanco; rojo al presionar */
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    background: var(--color-black);
     border: none;
+    border-radius: var(--radius-md, 8px);
     cursor: pointer;
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
   }
-  .qty-btn:hover {
-    color: var(--color-black);
+  .cart-page .qty-btn:hover {
+    background: #262626;
   }
-  .quantity-selector span {
+  .cart-page .qty-btn:active {
+    background: var(--color-danger);
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.55);
+  }
+  .cart-page .qty-btn:focus-visible {
+    outline: 2px solid var(--color-danger);
+    outline-offset: 2px;
+  }
+  .cart-page .quantity-selector span {
     font-weight: 600;
     min-width: 20px;
     text-align: center;
     font-size: 0.9rem;
   }
 
-  .item-subtotal {
+  .cart-page .item-subtotal {
     font-size: 1rem;
     font-weight: 600;
     color: var(--color-black);
   }
 
-  .remove-btn {
+  .cart-page .remove-btn {
     font-size: 0.8rem;
     color: var(--color-gray-500);
     transition: color var(--transition);
@@ -414,18 +430,18 @@ import Icon from '../components/ui/Icon.astro'
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .remove-btn:hover {
+  .cart-page .remove-btn:hover {
     color: var(--color-danger);
   }
 
-  .cart-summary {
+  .cart-page .cart-summary {
     background: var(--color-white);
     border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-lg);
     padding: 1.25rem;
   }
 
-  .summary-title {
+  .cart-page .summary-title {
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--color-black);
@@ -434,24 +450,24 @@ import Icon from '../components/ui/Icon.astro'
     border-bottom: 1.5px solid var(--color-gray-200);
   }
 
-  .summary-rows {
+  .cart-page .summary-rows {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
     margin-bottom: 1.25rem;
   }
-  .summary-row {
+  .cart-page .summary-row {
     display: flex;
     justify-content: space-between;
     font-size: 0.9rem;
     color: var(--color-gray-600);
   }
-  .shipping-note {
+  .cart-page .shipping-note {
     color: var(--color-gray-500);
     font-size: 0.85em;
   }
 
-  .total-row {
+  .cart-page .total-row {
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--color-black);
@@ -461,36 +477,36 @@ import Icon from '../components/ui/Icon.astro'
     margin-bottom: 1.25rem;
   }
 
-  .coupon-group {
+  .cart-page .coupon-group {
     display: flex;
     gap: 0.5rem;
     margin-bottom: 0.5rem;
   }
-  .coupon-group .form-input {
+  .cart-page .coupon-group .form-input {
     flex: 1;
     min-width: 0;
   }
 
-  .coupon-message {
+  .cart-page .coupon-message {
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius-md);
     font-size: 0.8rem;
     margin-bottom: 0.85rem;
   }
-  .coupon-success {
+  .cart-page .coupon-success {
     background: #dcfce7;
     color: #166534;
   }
-  .coupon-error {
+  .cart-page .coupon-error {
     background: #fee2e2;
     color: #991b1b;
   }
 
-  .btn-full {
+  .cart-page .btn-full {
     width: 100%;
   }
 
-  .continue-shopping {
+  .cart-page .continue-shopping {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -500,7 +516,7 @@ import Icon from '../components/ui/Icon.astro'
     color: var(--color-gray-500);
     transition: color var(--transition);
   }
-  .continue-shopping:hover {
+  .cart-page .continue-shopping:hover {
     color: var(--color-black);
   }
 
@@ -509,20 +525,20 @@ import Icon from '../components/ui/Icon.astro'
       padding-top: calc(var(--header-height) + 2rem);
       padding-bottom: 4rem;
     }
-    .cart-layout {
+    .cart-page .cart-layout {
       grid-template-columns: 1fr 360px;
       gap: 2rem;
     }
-    .cart-item {
+    .cart-page .cart-item {
       grid-template-columns: 100px 1fr auto;
       padding: 1rem;
       gap: 1rem;
     }
-    .item-image {
+    .cart-page .item-image {
       width: 100px;
       height: 130px;
     }
-    .item-controls {
+    .cart-page .item-controls {
       grid-column: auto;
       flex-direction: column;
       align-items: flex-end;
@@ -532,17 +548,17 @@ import Icon from '../components/ui/Icon.astro'
   }
 
   @media (min-width: 1024px) {
-    .cart-layout {
+    .cart-page .cart-layout {
       grid-template-columns: 1fr 380px;
       gap: 2.5rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .cart-item,
-    .qty-btn,
-    .remove-btn,
-    .continue-shopping {
+    .cart-page .cart-item,
+    .cart-page .qty-btn,
+    .cart-page .remove-btn,
+    .cart-page .continue-shopping {
       transition: none;
     }
   }

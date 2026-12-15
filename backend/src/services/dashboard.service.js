@@ -26,7 +26,7 @@ const computeRangeStart = (range = '30d') => {
 export const getOverview = async () => {
   const [totalUsers, totalProducts, totalOrders, revenueAgg, todayOrders, todayRevenueAgg] = await Promise.all([
     prisma.user.count({ where: { role: 'CUSTOMER' } }),
-    prisma.product.count(),
+    prisma.product.count({ where: { qualityParentId: null } }),
     prisma.order.count(),
     prisma.order.aggregate({
       _sum: { total: true },

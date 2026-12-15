@@ -281,9 +281,6 @@
   overflow: hidden;
   scroll-snap-type: none;
   touch-action: pan-y;
-  /* difumina los bordes para que las tarjetas entren y salgan suavemente */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
 /* El desplazamiento lo mueve src/scripts/carousel.js (requestAnimationFrame) */

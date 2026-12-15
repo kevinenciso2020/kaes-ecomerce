@@ -12,6 +12,7 @@ export const getProducts = async ({
   page = 1,
   limit = 12,
   category,
+  collection,
   gender,
   minPrice,
   maxPrice,
@@ -24,10 +25,12 @@ export const getProducts = async ({
   limit = Math.min(48, Math.max(1, Number.parseInt(limit, 10) || 12))
   const skip = (page - 1) * limit
 
-  // Construimos el filtro dinámicamente según los parámetros recibidos
-  const where = { isActive: true }
+  // Construimos el filtro dinámicamente según los parámetros recibidos.
+  // qualityParentId: null → los gemelos Premium no salen como productos aparte.
+  const where = { isActive: true, qualityParentId: null }
 
   if (category) where.category = { slug: category }
+  if (collection) where.collection = { slug: String(collection) }
   if (gender === 'HOMBRE' || gender === 'MUJER') where.gender = gender
   if (featured === 'true') where.isFeatured = true
   if (search) {
@@ -55,6 +58,7 @@ export const getProducts = async ({
       orderBy: { createdAt: 'desc' },
       include: {
         category: { select: { name: true, slug: true } },
+        collection: { select: { name: true, slug: true } },
         images: { where: { isMain: true }, take: 1 },
         variants: { select: { size: true, color: true, stock: true } },
         discounts: {
@@ -77,19 +81,49 @@ export const getProducts = async ({
   }
 }
 
+const activeDiscounts = { where: { discount: { isActive: true } }, include: { discount: true } }
+
+// Datos de una calidad para la página del producto: precio, stock y variantes propios.
+const qualityOption = (p, quality) => {
+  const withPrice = withFinalPrice(p)
+  return {
+    quality,
+    label: quality === 'PREMIUM' ? 'Premium' : 'Estándar',
+    productId: p.id,
+    name: p.name,
+    specs: p.qualitySpecs || '',
+    price: p.price,
+    finalPrice: withPrice.finalPrice,
+    stock: p.stock,
+    variants: p.variants,
+  }
+}
+
+const detailInclude = {
+  category: true,
+  collection: { select: { name: true, slug: true } },
+  images: { orderBy: { order: 'asc' } },
+  variants: true,
+  discounts: activeDiscounts,
+  qualityOptions: {
+    where: { isActive: true, quality: 'PREMIUM' },
+    take: 1,
+    include: { variants: true, discounts: activeDiscounts },
+  },
+}
+
 export const getProductBySlug = async (slug) => {
-  const product = await prisma.product.findUnique({
-    where: { slug, isActive: true },
-    include: {
-      category: true,
-      images: { orderBy: { order: 'asc' } },
-      variants: true,
-      discounts: {
-        where: { discount: { isActive: true } },
-        include: { discount: true },
-      },
-    },
-  })
+  let product = await prisma.product.findFirst({ where: { slug, isActive: true }, include: detailInclude })
+  let selectedQuality = null
+  // El gemelo Premium no tiene página propia: su enlace (p. ej. desde el carrito) abre la del
+  // Estándar con Premium ya elegido.
+  if (product?.qualityParentId) {
+    product = await prisma.product.findFirst({
+      where: { id: product.qualityParentId, isActive: true, quality: 'ESTANDAR' },
+      include: detailInclude,
+    })
+    selectedQuality = 'PREMIUM'
+  }
 
   if (!product) {
     const err = new Error('Producto no encontrado')
@@ -97,7 +131,12 @@ export const getProductBySlug = async (slug) => {
     throw err
   }
 
-  return withFinalPrice(product)
+  const { qualityOptions = [], ...rest } = product
+  const premium = product.quality === 'ESTANDAR' ? qualityOptions[0] : null
+  // Sin Premium activo no hay botones de calidad.
+  const qualities = premium ? [qualityOption(rest, 'ESTANDAR'), qualityOption(premium, 'PREMIUM')] : []
+
+  return { ...withFinalPrice(rest), qualities, selectedQuality: qualities.length ? selectedQuality : null }
 }
 
 export const getCategories = async () => {

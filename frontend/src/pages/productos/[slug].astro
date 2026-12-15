@@ -27,16 +27,40 @@ if (!product || error) {
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
 
 const mainImage = product.images?.find((i) => i.isMain) || product.images?.[0]
-const variants = product.variants || []
+
+// Calidades Estándar/Premium (vacío = producto sin calidades: no hay botones).
+// Cada calidad es un producto propio (Premium = gemelo oculto) con su precio, stock y variantes.
+const qualities = (product.qualities || []).map((q) => ({
+  quality: q.quality,
+  label: q.label,
+  productId: q.productId,
+  name: q.name,
+  specs: q.specs || '',
+  basePrice: Number(q.price),
+  price: Number(q.finalPrice ?? q.price),
+  stock: q.stock,
+  variants: q.variants || [],
+}))
+const initialQuality =
+  qualities.find((q) => q.quality === product.selectedQuality) ||
+  qualities.find((q) => q.quality === 'ESTANDAR') ||
+  null
+const stockOf = (vs, simpleStock) => (vs.length > 0 ? vs.reduce((s, v) => s + v.stock, 0) : simpleStock)
+
+const variants = initialQuality ? initialQuality.variants : product.variants || []
 const hasVariants = variants.length > 0
-const sizes = sortSizes(variants.map((v) => v.size).filter(Boolean))
+// Las tallas y colores salen de todas las calidades (las agotadas se tachan según la calidad elegida).
+const allVariants = qualities.length ? qualities.flatMap((q) => q.variants) : variants
+const sizes = sortSizes([...new Set(allVariants.map((v) => v.size).filter(Boolean))])
 // Talla disponible = alguna variante (de cualquier color) con stock
 const sizeInStock = (size) => variants.some((v) => v.size === size && v.stock > 0)
-const colorList = [...new Map(variants.filter((v) => v.color).map((v) => [v.color, v.colorHex])).entries()]
-const totalStock = hasVariants ? variants.reduce((s, v) => s + v.stock, 0) : product.stock
+const colorList = [...new Map(allVariants.filter((v) => v.color).map((v) => [v.color, v.colorHex])).entries()]
+const totalStock = initialQuality
+  ? stockOf(initialQuality.variants, initialQuality.stock)
+  : stockOf(variants, product.stock)
 const soldOut = totalStock <= 0
-const basePrice = Number(product.price)
-const finalPrice = Number(product.finalPrice ?? product.price)
+const basePrice = initialQuality ? initialQuality.basePrice : Number(product.price)
+const finalPrice = initialQuality ? initialQuality.price : Number(product.finalPrice ?? product.price)
 const hasDiscount = finalPrice < basePrice
 const fmt = (n) => Number(n).toLocaleString('es-CO')
 const taxRate = Number(product.taxRate) || 0
@@ -52,21 +76,39 @@ const jsonLd = productJsonLd({ product, url: productUrl, image: seoImage, price:
 
 // JSON embebido: se escapa "<" para que un nombre con "</script>" no rompa la página.
 const productJson = JSON.stringify({
-  id: product.id,
+  id: initialQuality ? initialQuality.productId : product.id,
   slug: product.slug,
-  name: product.name,
+  name: initialQuality ? initialQuality.name : product.name,
   price: finalPrice,
   basePrice,
   taxRate,
   discountRatio: basePrice > 0 ? finalPrice / basePrice : 1,
   images: (product.images || []).map((i) => ({ url: i.url, isMain: i.isMain })),
   hasVariants,
-  stock: product.stock,
+  stock: initialQuality ? initialQuality.stock : product.stock,
   variants: variants.map((v) => ({
     size: v.size,
     color: v.color,
     stock: v.stock,
     price: v.price != null ? Number(v.price) : null,
+  })),
+  initialQuality: initialQuality?.quality || null,
+  qualities: qualities.map((q) => ({
+    quality: q.quality,
+    productId: q.productId,
+    name: q.name,
+    specs: q.specs,
+    price: q.price,
+    basePrice: q.basePrice,
+    discountRatio: q.basePrice > 0 ? q.price / q.basePrice : 1,
+    stock: q.stock,
+    hasVariants: q.variants.length > 0,
+    variants: q.variants.map((v) => ({
+      size: v.size,
+      color: v.color,
+      stock: v.stock,
+      price: v.price != null ? Number(v.price) : null,
+    })),
   })),
 }).replace(/</g, '\\u003c')
 ---
@@ -125,7 +167,9 @@ const productJson = JSON.stringify({
         <h1 class="product-title">{product.name}</h1>
 
         <p class="product-price">
-          {hasDiscount && <del class="price-before">${fmt(basePrice)}</del>}
+          <del class="price-before" id="price-before" hidden={!hasDiscount}>
+            ${fmt(basePrice)}
+          </del>
           <span class="currency-symbol">$</span>
           <span id="price-value">{fmt(finalPrice)}</span> <span class="currency">COP</span>
         </p>
@@ -146,10 +190,32 @@ const productJson = JSON.stringify({
             </div>
           </dl>
         )}
-        {soldOut && (
-          <p class="sold-out-badge" role="status">
-            Agotado
-          </p>
+        <p class="sold-out-badge" id="sold-out-badge" role="status" hidden={!soldOut}>
+          Agotado
+        </p>
+
+        {qualities.length > 0 && (
+          <div class="option-group quality-group">
+            <span class="option-label" id="quality-label">
+              Elegir calidad
+            </span>
+            <div class="quality-buttons" role="radiogroup" aria-labelledby="quality-label">
+              {qualities.map((q) => (
+                <button
+                  type="button"
+                  class:list={['quality-btn', { active: q === initialQuality }]}
+                  data-quality={q.quality}
+                  role="radio"
+                  aria-checked={q === initialQuality ? 'true' : 'false'}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+            <p id="quality-specs" class="quality-specs" hidden={!initialQuality?.specs}>
+              {initialQuality?.specs}
+            </p>
+          </div>
         )}
 
         {product.description && <p class="product-description">{product.description}</p>}
@@ -403,7 +469,54 @@ const productJson = JSON.stringify({
   }
   sizeButtons.forEach((b) => b.addEventListener('click', refreshSelection))
   colorButtons.forEach((b) => b.addEventListener('click', refreshSelection))
-  refreshSelection()
+
+  // Calidades: cada botón cambia el producto que va al carrito (Premium = su gemelo),
+  // el precio, las especificaciones y el stock.
+  const qualityButtons = document.querySelectorAll('.quality-btn')
+  const specsEl = document.getElementById('quality-specs')
+  const priceBeforeEl = document.getElementById('price-before')
+  const soldOutEl = document.getElementById('sold-out-badge')
+  const addBtn = document.getElementById('add-to-cart-btn')
+  const buyBtn = document.getElementById('buy-now-btn')
+  const selectQuality = (key) => {
+    const q = (product.qualities || []).find((x) => x.quality === key)
+    if (!q) return
+    Object.assign(product, {
+      id: q.productId,
+      name: q.name,
+      price: q.price,
+      basePrice: q.basePrice,
+      discountRatio: q.discountRatio,
+      stock: q.stock,
+      hasVariants: q.hasVariants,
+      variants: q.variants,
+    })
+    qualityButtons.forEach((b) => {
+      const on = b.dataset.quality === key
+      b.classList.toggle('active', on)
+      b.setAttribute('aria-checked', on ? 'true' : 'false')
+    })
+    if (specsEl) {
+      specsEl.textContent = q.specs || ''
+      specsEl.hidden = !q.specs
+    }
+    if (priceBeforeEl) {
+      priceBeforeEl.textContent = '$' + Math.round(q.basePrice).toLocaleString('es-CO')
+      priceBeforeEl.hidden = !(q.price < q.basePrice)
+    }
+    const total = q.hasVariants ? q.variants.reduce((s, v) => s + v.stock, 0) : q.stock
+    const out = total <= 0
+    if (soldOutEl) soldOutEl.hidden = !out
+    if (addBtn) {
+      addBtn.disabled = out
+      addBtn.textContent = out ? 'Agotado' : 'Agregar al carrito'
+    }
+    if (buyBtn) buyBtn.disabled = out
+    refreshSelection()
+  }
+  qualityButtons.forEach((b) => b.addEventListener('click', () => selectQuality(b.dataset.quality)))
+  if (product.initialQuality) selectQuality(product.initialQuality)
+  else refreshSelection()
 
   const validateSelection = () => {
     if (hasSizes && !selectedSize) return 'Selecciona una talla'
@@ -640,7 +753,14 @@ const productJson = JSON.stringify({
     color: var(--color-gray-500);
   }
 
+  .sold-out-badge[hidden],
+  .price-before[hidden],
+  .quality-specs[hidden] {
+    display: none;
+  }
   .product-description {
+    /* Respeta los saltos de línea que escribe el admin */
+    white-space: pre-line;
     font-size: 0.95rem;
     color: var(--color-gray-600);
     line-height: 1.7;
@@ -670,6 +790,53 @@ const productJson = JSON.stringify({
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  /* Calidades: negro con letras blancas; rojo al presionar y el elegido */
+  .quality-buttons {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .quality-btn {
+    min-width: 120px;
+    height: 46px;
+    padding: 0 1.25rem;
+    background: var(--color-black);
+    color: #fff;
+    border: 2px solid var(--color-black);
+    border-radius: var(--radius-md, 8px);
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .quality-btn:hover {
+    border-color: var(--color-danger);
+  }
+  .quality-btn:active,
+  .quality-btn.active {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.55);
+  }
+  .quality-btn:focus-visible {
+    outline: 2px solid var(--color-danger);
+    outline-offset: 2px;
+  }
+  .quality-specs {
+    white-space: pre-line;
+    margin: 0.75rem 0 0;
+    padding: 0.75rem 0.9rem;
+    border-left: 3px solid var(--color-danger);
+    background: var(--color-gray-50, #f9fafb);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-gray-700, #374151);
   }
 
   .size-btn {
@@ -710,24 +877,38 @@ const productJson = JSON.stringify({
   .quantity-selector {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.9rem;
     width: fit-content;
-    border: 1.5px solid var(--color-gray-200);
-    border-radius: var(--radius-md);
-    padding: 0.4rem 0.85rem;
   }
   .qty-btn {
-    font-size: 1.2rem;
-    color: var(--color-gray-600);
-    width: 24px;
-    text-align: center;
-    transition: color var(--transition);
-    background: none;
+    /* Caja negra con símbolo blanco; rojo al presionar */
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    background: var(--color-black);
     border: none;
+    border-radius: var(--radius-md, 8px);
     cursor: pointer;
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
   }
   .qty-btn:hover {
-    color: var(--color-black);
+    background: #262626;
+  }
+  .qty-btn:active {
+    background: var(--color-danger);
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.55);
+  }
+  .qty-btn:focus-visible {
+    outline: 2px solid var(--color-danger);
+    outline-offset: 2px;
   }
   #qty-display {
     font-size: 1rem;

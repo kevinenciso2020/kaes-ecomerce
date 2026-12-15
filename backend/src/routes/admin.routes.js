@@ -57,6 +57,7 @@ import {
   adminUpdateColor,
   adminIdParam,
   adminCreateCategory,
+  adminCreateCollection,
   adminUpdateCategory,
 } from '../validators/admin-products.validator.js'
 
@@ -126,6 +127,9 @@ router.get('/categories', Catalog.listCategories)
 router.post('/categories', validate(adminCreateCategory), Catalog.createCategory)
 router.put('/categories/:id', validate(adminUpdateCategory), Catalog.updateCategory)
 router.delete('/categories/:id', validate(adminIdParam), Catalog.deleteCategory)
+router.get('/collections', Catalog.listCollections)
+router.post('/collections', validate(adminCreateCollection), Catalog.createCollection)
+router.delete('/collections/:id', validate(adminIdParam), Catalog.deleteCollection)
 
 // ─────────────────────────────────────────
 // IVA — la tasa la gestiona sólo el SUPER_ADMIN

@@ -24,6 +24,7 @@ import {
   adminAddImages,
   adminCreateColor,
   adminCreateCategory,
+  adminCreateCollection,
 } from '../validators/admin-products.validator.js'
 import { createCoupon as createCouponValidator } from '../validators/admin.validator.js'
 import { catalogSizes } from '../validators/dashboard.validator.js'
@@ -93,6 +94,8 @@ router.get('/categories', can(...VIEW_PRODUCTS), CatalogController.listCategorie
 router.get('/colors', can(...VIEW_PRODUCTS), CatalogController.getColors)
 router.get('/sizes', can(...VIEW_PRODUCTS), validate(catalogSizes), CatalogController.getSizes)
 router.post('/categories', MANAGE, validate(adminCreateCategory), CatalogController.createCategory)
+router.get('/collections', can(...VIEW_PRODUCTS), CatalogController.listCollections)
+router.post('/collections', MANAGE, validate(adminCreateCollection), CatalogController.createCollection)
 router.post('/colors', MANAGE, validate(adminCreateColor), CatalogController.createColor)
 router.get('/tax', MANAGE, Staff.taxRate)
 

@@ -173,6 +173,9 @@ export const api = {
   categories: {
     list: () => request('/products/categories'),
   },
+  collections: {
+    list: () => request('/products/collections'),
+  },
   cart: {
     get: () => request('/cart'),
     add: (data) => request('/cart', { method: 'POST', body: JSON.stringify(data) }),
@@ -283,6 +286,9 @@ export const api = {
     createCategory: (data) => request('/admin/categories', { method: 'POST', body: JSON.stringify(data) }),
     updateCategory: (id, data) => request(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     deleteCategory: (id) => request(`/admin/categories/${id}`, { method: 'DELETE' }),
+    collections: () => request('/admin/collections'),
+    createCollection: (data) => request('/admin/collections', { method: 'POST', body: JSON.stringify(data) }),
+    deleteCollection: (id) => request(`/admin/collections/${id}`, { method: 'DELETE' }),
 
     discounts: () => request('/admin/discounts'),
     createDiscount: (data) => request('/admin/discounts', { method: 'POST', body: JSON.stringify(data) }),
@@ -405,6 +411,8 @@ export const api = {
     colors: () => request('/staff/colors'),
     sizes: (scale) => request(`/staff/sizes${scale ? `?scale=${scale}` : ''}`),
     createCategory: (data) => request('/staff/categories', { method: 'POST', body: JSON.stringify(data) }),
+    collections: () => request('/staff/collections'),
+    createCollection: (data) => request('/staff/collections', { method: 'POST', body: JSON.stringify(data) }),
     createColor: (data) => request('/staff/colors', { method: 'POST', body: JSON.stringify(data) }),
     tax: () => request('/staff/tax'),
     messages: (params = {}) => request(`/staff/messages?${new URLSearchParams(params)}`),

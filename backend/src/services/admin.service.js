@@ -366,7 +366,7 @@ export const getDiscounts = async () => {
 export const getDashboardStats = async () => {
   const [totalUsers, totalProducts, totalOrders, revenue] = await Promise.all([
     prisma.user.count({ where: { role: 'CUSTOMER' } }),
-    prisma.product.count({ where: { isActive: true } }),
+    prisma.product.count({ where: { isActive: true, qualityParentId: null } }),
     prisma.order.count(),
     prisma.order.aggregate({
       _sum: { total: true },
