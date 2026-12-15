@@ -1,6 +1,7 @@
 ---
 import { SITE_CONFIG } from '../../lib/site-config.js'
 import { getSocialLinks, visibleSocials, whatsappHref } from '../../lib/social.js'
+import CarrierStrip from './CarrierStrip.astro'
 
 // Enlaces que el super admin configura en /admin/redes; una red sin enlace no se muestra.
 const links = await getSocialLinks()
@@ -91,6 +92,7 @@ const paymentMethods = [
           </li>
         ))}
       </ul>
+      <CarrierStrip variant="footer" />
       <p class="footer-nequi">
         Comunícate con nosotros{' '}
         <a

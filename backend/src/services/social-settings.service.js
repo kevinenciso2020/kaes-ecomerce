@@ -16,7 +16,7 @@ export const MAX_URL_LENGTH = 300
 const emptyLinks = () => Object.fromEntries(Object.keys(SOCIAL_NETWORKS).map((k) => [k, null]))
 
 /**
- * WhatsApp admite el número a secas: «317 777 5704» o «+57 317 777 5704» → https://wa.me/573177775704.
+ * WhatsApp admite el número a secas: «313 771 6756» o «+57 313 771 6756» → https://wa.me/573137716756.
  * Un celular colombiano de 10 dígitos (empieza por 3) recibe el indicativo 57.
  */
 const whatsappFromNumber = (raw) => {
@@ -25,7 +25,7 @@ const whatsappFromNumber = (raw) => {
   if (digits.length < 11 || digits.length > 15) {
     throw httpError(
       400,
-      'El número de WhatsApp no es válido: escribe el celular con indicativo, p. ej. 57 317 777 5704',
+      'El número de WhatsApp no es válido: escribe el celular con indicativo, p. ej. 57 313 771 6756',
     )
   }
   return `https://wa.me/${digits}`

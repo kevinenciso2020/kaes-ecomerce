@@ -42,11 +42,11 @@ describe('visibleSocials', () => {
 
 describe('WhatsApp', () => {
   it('se muestra con enlaces de wa.me o whatsapp.com', () => {
-    expect(social.visibleSocials({ whatsapp: 'https://wa.me/573177775704' })).toEqual([
-      { key: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/573177775704' },
+    expect(social.visibleSocials({ whatsapp: 'https://wa.me/573137716756' })).toEqual([
+      { key: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/573137716756' },
     ])
-    expect(social.isSafeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573177775704')).toBe(true)
-    expect(social.isSafeSocialUrl('whatsapp', 'https://wa.me.evil.com/573177775704')).toBe(false)
+    expect(social.isSafeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573137716756')).toBe(true)
+    expect(social.isSafeSocialUrl('whatsapp', 'https://wa.me.evil.com/573137716756')).toBe(false)
   })
 
   it('whatsappHref usa el número configurado y agrega el mensaje', () => {
@@ -59,8 +59,8 @@ describe('WhatsApp', () => {
   })
 
   it('whatsappHref cae al número del sitio si no hay uno válido', () => {
-    expect(social.whatsappHref({}, 'x')).toBe('https://wa.me/573177775704?text=x')
-    expect(social.whatsappHref({ whatsapp: 'https://evil.com/573001112233' })).toBe('https://wa.me/573177775704')
+    expect(social.whatsappHref({}, 'x')).toBe('https://wa.me/573137716756?text=x')
+    expect(social.whatsappHref({ whatsapp: 'https://evil.com/573001112233' })).toBe('https://wa.me/573137716756')
   })
 })
 

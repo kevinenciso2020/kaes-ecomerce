@@ -33,19 +33,19 @@ describe('normalizeSocialUrl', () => {
   })
 
   it('WhatsApp: acepta el número y lo convierte en enlace wa.me', () => {
-    expect(normalizeSocialUrl('whatsapp', '317 777 5704')).toBe('https://wa.me/573177775704')
-    expect(normalizeSocialUrl('whatsapp', '+57 317-777-5704')).toBe('https://wa.me/573177775704')
-    expect(normalizeSocialUrl('whatsapp', '(57) 3177775704')).toBe('https://wa.me/573177775704')
+    expect(normalizeSocialUrl('whatsapp', '313 771 6756')).toBe('https://wa.me/573137716756')
+    expect(normalizeSocialUrl('whatsapp', '+57 313-771-6756')).toBe('https://wa.me/573137716756')
+    expect(normalizeSocialUrl('whatsapp', '(57) 3137716756')).toBe('https://wa.me/573137716756')
   })
 
   it('WhatsApp: acepta enlaces de wa.me y whatsapp.com', () => {
-    expect(normalizeSocialUrl('whatsapp', 'wa.me/573177775704')).toBe('https://wa.me/573177775704')
-    expect(normalizeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573177775704')).toBe(
-      'https://api.whatsapp.com/send?phone=573177775704',
+    expect(normalizeSocialUrl('whatsapp', 'wa.me/573137716756')).toBe('https://wa.me/573137716756')
+    expect(normalizeSocialUrl('whatsapp', 'https://api.whatsapp.com/send?phone=573137716756')).toBe(
+      'https://api.whatsapp.com/send?phone=573137716756',
     )
   })
 
-  it.each(['12345', '3177775', '1234567890123456', 'https://wa.me.evil.com/573177775704', 'https://evil.com/wa.me'])(
+  it.each(['12345', '3137716', '1234567890123456', 'https://wa.me.evil.com/573137716756', 'https://evil.com/wa.me'])(
     'WhatsApp: rechaza %s',
     (value) => {
       expect(() => normalizeSocialUrl('whatsapp', value)).toThrow(expect.objectContaining({ status: 400 }))
