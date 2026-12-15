@@ -23,6 +23,7 @@ TEST_DATABASE_URL=postgresql://... pnpm run test:db  # real-Postgres tests (test
 pnpm run db:migrate           # prisma migrate dev (create a migration after editing schema.prisma)
 pnpm run db:seed              # colors/sizes/categories; admin only if SEED_ADMIN_EMAIL/PASSWORD are set
 pnpm run cleanup:test-data    # dry run; add `--confirm` to apply
+pnpm run lint && pnpm run format:check  # same in frontend; CI fails on either
 
 # frontend
 pnpm run dev                  # localhost:4321
@@ -31,7 +32,7 @@ pnpm run build                # needs PUBLIC_API_URL set
 pnpm exec wrangler dev        # after build: run the Worker locally in workerd
 ```
 
-There is no lint, formatter or typecheck step. CI (`.github/workflows/ci.yml`) runs: `prisma validate`, `pnpm test`, `pnpm run test:db` against Postgres 16, a **migration drift check** (`prisma migrate diff ... --exit-code` — every `schema.prisma` change needs a matching migration), frontend build + `wrangler deploy --dry-run` (Worker size check), and `pnpm audit --audit-level high --prod`. pnpm 10 only runs install scripts for packages listed in `pnpm.onlyBuiltDependencies` (Prisma in backend; esbuild/workerd in frontend) — add new ones there if a dependency needs its postinstall.
+Both packages have `pnpm run lint` (ESLint) and `pnpm run format:check` / `pnpm run format` (Prettier: no semicolons, single quotes, `printWidth` 120, trailing commas); CI **fails** on either, so run `pnpm run lint && pnpm run format:check` in each touched package before pushing. The frontend also runs `pnpm run check` (astro check), informational only. CI (`.github/workflows/ci.yml`) also runs: `prisma validate`, `pnpm test`, `pnpm run test:db` against Postgres 16, a **migration drift check** (`prisma migrate diff ... --exit-code` — every `schema.prisma` change needs a matching migration), frontend build + `wrangler deploy --dry-run` (Worker size check), and `pnpm audit --audit-level high --prod`. pnpm 10 only runs install scripts for packages listed in `pnpm.onlyBuiltDependencies` (Prisma in backend; esbuild/workerd in frontend) — add new ones there if a dependency needs its postinstall.
 
 ## Backend architecture
 
