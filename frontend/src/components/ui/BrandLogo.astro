@@ -1,6 +1,6 @@
 ---
 // Logo de la marca (símbolo de la trinidad + "KAES simply eternal").
-// La forma exacta sale de public/brand/kaes-logo-mascara.png (derivada de
+// La forma sale de public/brand/kaes-logo-mascara.svg (vectorizada a partir de
 // kaes-negro.png) usada como máscara; el color lo pone CSS (currentColor).
 // El símbolo se dibuja en bucle con el mismo trazo que el hero (.hero-path,
 // 4 s) y cambia entre rojo y blanco cada vez que completa una vuelta (8 s).
@@ -22,7 +22,7 @@ const maskId = `brand-logo-mask-${id}`
 >
   <defs>
     <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="2084" height="540">
-      <image href="/brand/kaes-logo-mascara.png" x="0" y="0" width="2084" height="540" />
+      <image href="/brand/kaes-logo-mascara.svg" x="0" y="0" width="2084" height="540" />
     </mask>
   </defs>
   <g mask={`url(#${maskId})`} fill="currentColor">
