@@ -2,6 +2,7 @@
 import ShopLayout from '../../layouts/ShopLayout.astro'
 import Icon from '../../components/ui/Icon.astro'
 import { api } from '../../lib/api.js'
+import { withProducts } from '../../lib/storefront.js'
 import { ANCHOS_TARJETA, cloudinarySrcset, cloudinaryUrl } from '../../lib/images.js'
 
 let products = []
@@ -38,7 +39,11 @@ try {
   ])
   products = Array.isArray(productsData.products) ? productsData.products : []
   pagination = productsData.pagination || {}
-  categories = Array.isArray(categoriesData) ? categoriesData : []
+  // Filtros: solo categorías con productos (y la elegida, aunque esté vacía, para
+  // que se vea marcada y con su nombre).
+  const all = Array.isArray(categoriesData) ? categoriesData : []
+  const visible = new Set(withProducts(all).map((c) => c.slug))
+  categories = all.filter((c) => visible.has(c.slug) || c.slug === category)
   sizes = Array.isArray(sizesData) ? sizesData : []
   collections = Array.isArray(collectionsData) ? collectionsData : []
 } catch (e) {

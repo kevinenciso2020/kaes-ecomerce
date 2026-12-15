@@ -139,6 +139,14 @@ export const getProductBySlug = async (slug) => {
   return { ...withFinalPrice(rest), qualities, selectedQuality: qualities.length ? selectedQuality : null }
 }
 
+/**
+ * Categorías con `productCount`: productos activos que se ven en la tienda (sin
+ * contar los gemelos Premium ocultos). La tienda oculta las que tienen 0.
+ */
 export const getCategories = async () => {
-  return prisma.category.findMany({ orderBy: { name: 'asc' } })
+  const categories = await prisma.category.findMany({
+    orderBy: { name: 'asc' },
+    include: { _count: { select: { products: { where: { isActive: true, qualityParentId: null } } } } },
+  })
+  return categories.map(({ _count, ...category }) => ({ ...category, productCount: _count?.products ?? 0 }))
 }

@@ -1,24 +1,24 @@
 ---
-// Categorías de la home. HTML estático; la entrada escalonada la hace
-// src/scripts/reveal.js (antes StaggerGrid de framer-motion).
-const categories = [
+// Categorías de la home: solo las que tienen productos (src/lib/storefront.js).
+// La entrada escalonada la hace src/scripts/reveal.js. Con menos de dos categorías
+// la sección no se muestra: una sola tarjeta suelta se ve incompleta.
+import { getShopCategories } from '../../lib/storefront.js'
+
+// Ícono por categoría; una categoría nueva sin ícono propio usa la etiqueta.
+const ICONS = [
   {
-    name: 'Camisetas',
     slug: 'camisetas',
     paths: ['<path d="M16 4l-4 4-4-4H4l4 6v10h8V10l4-6h-4z" />', '<path d="M10 4.2c0 1.4.9 2.3 2 2.3s2-.9 2-2.3" />'],
   },
   {
-    name: 'Pantalones',
     slug: 'pantalones',
     paths: ['<path d="M4 4h16v2l-2 14h-4l-1-7h-2l-1 7H6L4 6V4z" />', '<line x1="4" y1="6" x2="20" y2="6" />'],
   },
   {
-    name: 'Shorts',
     slug: 'shorts',
     paths: ['<path d="M4 4h16v2l-2 8h-4l-1-3h-2l-1 3H6L4 6V4z" />', '<line x1="4" y1="6" x2="20" y2="6" />'],
   },
   {
-    name: 'Accesorios',
     slug: 'accesorios',
     paths: [
       '<path d="M5 9h14l-1 11H6L5 9z" />',
@@ -27,8 +27,18 @@ const categories = [
     ],
   },
 ]
+const DEFAULT_ICON = [
+  '<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z" />',
+  '<circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" />',
+]
+
+const categories = (await getShopCategories()).map((cat) => ({
+  ...cat,
+  paths: ICONS.find((i) => i.slug === cat.slug)?.paths ?? DEFAULT_ICON,
+}))
 ---
 
+{categories.length >= 2 && (
 <section class="section categories-section" aria-label="Categorías">
   <div class="container">
     <div class="categories-grid">
@@ -56,6 +66,7 @@ const categories = [
     </div>
   </div>
 </section>
+)}
 
 <script>
   import '../../scripts/reveal.js'
