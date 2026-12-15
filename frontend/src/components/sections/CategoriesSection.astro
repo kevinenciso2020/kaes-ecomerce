@@ -39,33 +39,33 @@ const categories = (await getShopCategories()).map((cat) => ({
 ---
 
 {categories.length >= 2 && (
-<section class="section categories-section" aria-label="Categorías">
-  <div class="container">
-    <div class="categories-grid">
-      {categories.map((cat, i) => (
-        <div data-reveal style={`--reveal-i: ${i}; --reveal-y: 24px`}>
-          <a href={`/productos?category=${cat.slug}`} class="category-card" aria-label={`Ver categoría ${cat.name}`}>
-            <div class="category-icon">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                set:html={cat.paths.join('')}
-              />
-            </div>
-            <span class="category-name">{cat.name}</span>
-          </a>
-        </div>
-      ))}
+  <section class="section categories-section" aria-label="Categorías">
+    <div class="container">
+      <div class="categories-grid">
+        {categories.map((cat, i) => (
+          <div data-reveal style={`--reveal-i: ${i}; --reveal-y: 24px`}>
+            <a href={`/productos?category=${cat.slug}`} class="category-card" aria-label={`Ver categoría ${cat.name}`}>
+              <div class="category-icon">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  set:html={cat.paths.join('')}
+                />
+              </div>
+              <span class="category-name">{cat.name}</span>
+            </a>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 )}
 
 <script>

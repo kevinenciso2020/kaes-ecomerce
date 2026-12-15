@@ -18,28 +18,28 @@ const names = carriers.map((c) => c.name).join(', ')
 ---
 
 {carriers.length > 0 && (
-<div class={`carrier-strip carrier-strip--${variant}`}>
-  {variant === 'checkout' ? (
-    <div class="carrier-strip-head">
-      <span class="carrier-strip-icon" aria-hidden="true">
-        <Icon name="truck" size={18} />
-      </span>
-      <div>
-        <p class="carrier-strip-title">Enviamos a toda Colombia</p>
-        <p class="carrier-strip-sub">Con guía de rastreo para que sigas tu pedido.</p>
+  <div class={`carrier-strip carrier-strip--${variant}`}>
+    {variant === 'checkout' ? (
+      <div class="carrier-strip-head">
+        <span class="carrier-strip-icon" aria-hidden="true">
+          <Icon name="truck" size={18} />
+        </span>
+        <div>
+          <p class="carrier-strip-title">Enviamos a toda Colombia</p>
+          <p class="carrier-strip-sub">Con guía de rastreo para que sigas tu pedido.</p>
+        </div>
       </div>
-    </div>
-  ) : (
-    <span class="carrier-strip-title">Envíos con</span>
-  )}
-  <ul aria-label={`Transportadoras: ${names}`}>
-    {carriers.map((c) => (
-      <li title={c.name}>
-        <img src={c.logo} alt={c.name} width="34" height="34" loading="lazy" decoding="async" />
-      </li>
-    ))}
-  </ul>
-</div>
+    ) : (
+      <span class="carrier-strip-title">Envíos con</span>
+    )}
+    <ul aria-label={`Transportadoras: ${names}`}>
+      {carriers.map((c) => (
+        <li title={c.name}>
+          <img src={c.logo} alt={c.name} width="34" height="34" loading="lazy" decoding="async" />
+        </li>
+      ))}
+    </ul>
+  </div>
 )}
 
 <style>

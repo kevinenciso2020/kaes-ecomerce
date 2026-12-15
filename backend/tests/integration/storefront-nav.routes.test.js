@@ -36,7 +36,14 @@ describe('GET /products/categories (público)', () => {
 describe('GET /settings/carriers (público)', () => {
   it('devuelve solo código y nombre de las transportadoras activas', async () => {
     prisma.shippingCarrier.findMany.mockResolvedValue([
-      { code: 'servientrega', name: 'Servientrega', isActive: true, enviaCode: 'serviEntrega', trackingUrl: 'x', sortOrder: 1 },
+      {
+        code: 'servientrega',
+        name: 'Servientrega',
+        isActive: true,
+        enviaCode: 'serviEntrega',
+        trackingUrl: 'x',
+        sortOrder: 1,
+      },
     ])
     const res = await request(app).get('/api/v1/settings/carriers')
     expect(res.status).toBe(200)
