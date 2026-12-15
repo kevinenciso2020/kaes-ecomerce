@@ -2,6 +2,7 @@
 import ShopLayout from '../layouts/ShopLayout.astro'
 import UbicacionSelect from '../components/UbicacionSelect.jsx'
 import Icon from '../components/ui/Icon.astro'
+import CarrierStrip from '../components/ui/CarrierStrip.astro'
 import { BUYER_DOC_TYPES } from '../lib/nit.js'
 ---
 
@@ -294,6 +295,7 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
           IVA incluido
         </p>
         <div id="quote-error" class="checkout-error" role="alert" hidden></div>
+        <CarrierStrip variant="checkout" />
       </aside>
     </div>
   </div>

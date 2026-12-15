@@ -66,14 +66,14 @@ describe('PATCH /admin/social', () => {
   })
 
   it('WhatsApp: guarda el número como enlace wa.me', async () => {
-    prisma.socialSetting.findUnique.mockResolvedValue({ ...empty, whatsapp: 'https://wa.me/573177775704' })
-    const res = await patch('SUPER_ADMIN', { whatsapp: '317 777 5704' })
+    prisma.socialSetting.findUnique.mockResolvedValue({ ...empty, whatsapp: 'https://wa.me/573137716756' })
+    const res = await patch('SUPER_ADMIN', { whatsapp: '313 771 6756' })
     expect(res.status).toBe(200)
     expect(prisma.socialSetting.upsert.mock.calls[0][0].update).toEqual({
-      whatsapp: 'https://wa.me/573177775704',
+      whatsapp: 'https://wa.me/573137716756',
       updatedById: 'u1',
     })
-    expect(res.body.whatsapp).toBe('https://wa.me/573177775704')
+    expect(res.body.whatsapp).toBe('https://wa.me/573137716756')
   })
 
   it('vacío quita la red', async () => {

@@ -21,7 +21,7 @@ export const SOCIAL_NETWORKS = [
     key: 'whatsapp',
     label: 'WhatsApp',
     domains: ['wa.me', 'whatsapp.com'],
-    placeholder: '317 777 5704 o https://wa.me/573177775704',
+    placeholder: '313 771 6756 o https://wa.me/573137716756',
   },
 ]
 

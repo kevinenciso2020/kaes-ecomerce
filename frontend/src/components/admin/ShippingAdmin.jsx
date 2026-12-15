@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { api, bootstrapAuth } from '../../lib/api.js'
 import { isAdminRole } from '../../lib/roles.js'
 import ShipmentPanel, { SHIPMENT_STATUS, loadShippingOverview } from './ShipmentPanel.jsx'
+import { carrierLogo } from '../../lib/carriers.js'
 
 /**
  * /admin/envios — despachos y rastreo:
@@ -415,7 +416,16 @@ function Carriers({ showToast }) {
               }}
             >
               <div className="carrier-head">
-                <strong>{c.name}</strong>
+                <span className="carrier-name">
+                  {carrierLogo(c.code) ? (
+                    <img className="carrier-logo" src={carrierLogo(c.code)} alt="" width="28" height="28" />
+                  ) : (
+                    <span className="carrier-logo carrier-logo--none" aria-hidden="true">
+                      {c.name.charAt(0)}
+                    </span>
+                  )}
+                  <strong>{c.name}</strong>
+                </span>
                 <label className="switch">
                   <input
                     type="checkbox"
@@ -440,7 +450,7 @@ function Carriers({ showToast }) {
                   Código en Envia.com (opcional)
                   <input
                     value={d.enviaCode}
-                    placeholder="ej. interrapidisimo"
+                    placeholder="ej. interRapidisimo"
                     maxLength={40}
                     onChange={(e) => setDrafts({ ...drafts, [c.code]: { ...d, enviaCode: e.target.value } })}
                   />
@@ -564,6 +574,7 @@ function Integrations({ showToast }) {
                 {enviaCarriers.length === 0 && <li>Envia no devolvió transportadoras para Colombia.</li>}
                 {enviaCarriers.map((c) => (
                   <li key={c.code}>
+                    {carrierLogo(c.code) && <img className="carrier-logo" src={carrierLogo(c.code)} alt="" width="20" height="20" />}
                     <code>{c.code}</code> {c.name && c.name !== c.code ? `— ${c.name}` : ''}
                   </li>
                 ))}
@@ -643,6 +654,12 @@ export const SHIPPING_STYLES = `
   .shipping-admin .carrier { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border: 1px solid var(--color-gray-200); border-radius: 8px; background: #fff; }
   .shipping-admin .carrier.off { opacity: .65; }
   .shipping-admin .carrier-head { display: flex; justify-content: space-between; align-items: center; }
+  .shipping-admin .carrier-name { display: inline-flex; align-items: center; gap: .55rem; }
+  .shipping-admin .carrier-logo { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .06); }
+  .shipping-admin .carrier-logo--none { display: inline-flex; align-items: center; justify-content: center; background: var(--color-gray-100); color: var(--color-gray-600); font-size: .8rem; font-weight: 600; }
+  .shipping-admin .carrier.off .carrier-logo { filter: grayscale(1); opacity: .55; }
+  .shipping-admin .envia-carriers li { display: flex; align-items: center; gap: .45rem; }
+  .shipping-admin .envia-carriers .carrier-logo { width: 20px; height: 20px; border-radius: 5px; }
   .shipping-admin .carrier label { display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; color: var(--color-gray-600); }
   .shipping-admin .carrier label.switch { flex-direction: row; align-items: center; gap: .4rem; font-size: .8rem; }
   .shipping-admin .carrier input:not([type=checkbox]) { padding: .45rem .6rem; border: 1px solid var(--color-gray-300); border-radius: 6px; font-size: .85rem; }
@@ -656,7 +673,7 @@ export const SHIPPING_STYLES = `
   .shipping-admin .steps li.done::marker { color: #16a34a; }
   .shipping-admin .steps li.done { color: var(--color-gray-500); }
   .shipping-admin .copy-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .35rem 0; }
-  .shipping-admin .envia-carriers { margin: .75rem 0 0; padding-left: 1.1rem; font-size: .85rem; }
+  .shipping-admin .envia-carriers { display: grid; gap: .35rem; margin: .75rem 0 0; padding-left: 0; list-style: none; font-size: .85rem; }
   .shipping-admin .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 2000; }
   .shipping-admin .toast { padding: .7rem 1rem; border-radius: 6px; background: #111; color: #fff; font-size: .875rem; box-shadow: var(--shadow-md); }
   .shipping-admin .toast.error { background: #991b1b; }

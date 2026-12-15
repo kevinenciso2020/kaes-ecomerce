@@ -24,8 +24,8 @@ export const SITE_CONFIG = {
   department: 'Valle del Cauca',
   country: 'Colombia',
   email: 'kenciso687@gmail.com',
-  phone: '317 777 5704',
-  whatsapp: '573177775704',
+  phone: '313 771 6756',
+  whatsapp: '573137716756',
 
   // Horarios de atención
   schedule: {
