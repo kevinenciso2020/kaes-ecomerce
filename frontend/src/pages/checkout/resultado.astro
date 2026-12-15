@@ -88,7 +88,11 @@ import ShopLayout from '../../layouts/ShopLayout.astro'
     $('result-card').dataset.state = state
     $('result-icon').textContent = cfg.icon
     $('result-title').textContent = cfg.title
-    $('result-message').textContent = cfg.message
+    // Si la pasarela dijo por qué se rechazó (p. ej. fondos insuficientes), se muestra.
+    $('result-message').textContent =
+      state === 'declined' && order?.declineReason
+        ? `${order.declineReason} No se hizo ningún cobro. Puedes intentarlo de nuevo con el mismo pedido.`
+        : cfg.message
 
     if (order) {
       $('order-info').innerHTML = `
