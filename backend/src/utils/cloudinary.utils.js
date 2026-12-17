@@ -8,6 +8,12 @@ export const PRODUCT_FOLDER = 'ecommerce-ropa/products'
 
 const badRequest = (message) => Object.assign(new Error(message), { status: 400 })
 
+// La URL en los mensajes de error, recortada, para que el admin sepa cuál falló.
+const shortUrl = (raw) => {
+  const s = String(raw).trim()
+  return s.length > 80 ? `${s.slice(0, 77)}…` : s
+}
+
 // Parámetros de transformación de Cloudinary (prefijo antes de "_").
 const TRANSFORM_KEYS = new Set([
   'a',
@@ -70,16 +76,16 @@ export const parseCloudinaryUrl = (rawUrl) => {
   try {
     url = new URL(String(rawUrl).trim())
   } catch {
-    throw badRequest(`URL de imagen inválida: ${rawUrl}`)
+    throw badRequest(`URL de imagen inválida: ${shortUrl(rawUrl)}`)
   }
   if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com') {
-    throw badRequest('Solo se aceptan URLs https://res.cloudinary.com/…')
+    throw badRequest(`Solo se aceptan URLs https://res.cloudinary.com/…: ${shortUrl(rawUrl)}`)
   }
 
   const parts = url.pathname.split('/').filter(Boolean)
   // [cloud, 'image', 'upload', ...rest]
   if (parts.length < 4 || parts[1] !== 'image' || parts[2] !== 'upload') {
-    throw badRequest('La URL debe ser de una imagen de Cloudinary (…/image/upload/…)')
+    throw badRequest(`La URL debe ser de una imagen de Cloudinary (…/image/upload/…): ${shortUrl(rawUrl)}`)
   }
   const cloud = parts[0]
   let rest = parts.slice(3)
@@ -87,14 +93,16 @@ export const parseCloudinaryUrl = (rawUrl) => {
   while (rest.length > 1 && isTransformationSegment(rest[0])) rest = rest.slice(1)
   if (rest.length > 1 && /^v\d+$/.test(rest[0])) rest = rest.slice(1)
 
-  const last = rest[rest.length - 1] || ''
-  if (!/\.(jpe?g|png|webp|avif|gif)$/i.test(last) && !/^[\w-]+$/.test(last)) {
-    throw badRequest('La URL no parece ser una imagen')
-  }
+  // No se exige extensión: en /image/upload/ Cloudinary solo entrega imágenes (HEIC, TIFF, JFIF…
+  // incluidas; la tienda pide f_auto y las convierte).
   const publicId = rest.join('/').replace(/\.[a-z0-9]+$/i, '')
   const isOwn = cloud === process.env.CLOUDINARY_CLOUD_NAME
-
-  return { url: url.toString(), publicId: isOwn ? decodeURIComponent(publicId) : '' }
+  if (!isOwn) return { url: url.toString(), publicId: '' }
+  try {
+    return { url: url.toString(), publicId: decodeURIComponent(publicId) }
+  } catch {
+    throw badRequest(`URL de imagen inválida: ${shortUrl(rawUrl)}`)
+  }
 }
 
 export const parseImageUrls = (value) => {
@@ -127,12 +135,12 @@ const parseImageUrl = (rawUrl) => {
   try {
     url = new URL(String(rawUrl).trim())
   } catch {
-    throw badRequest(`URL de imagen inválida: ${rawUrl}`)
+    throw badRequest(`URL de imagen inválida: ${shortUrl(rawUrl)}`)
   }
-  if (url.protocol !== 'https:') throw badRequest('Las URLs de imágenes deben usar https')
+  if (url.protocol !== 'https:') throw badRequest(`Las URLs de imágenes deben usar https: ${shortUrl(rawUrl)}`)
   if (url.hostname === 'res.cloudinary.com') return parseCloudinaryUrl(rawUrl)
   if (url.username || url.password || PRIVATE_HOST.test(url.hostname) || !url.hostname.includes('.')) {
-    throw badRequest('URL de imagen no permitida')
+    throw badRequest(`URL de imagen no permitida: ${shortUrl(rawUrl)}`)
   }
   return { url: url.toString(), publicId: '', remote: true }
 }
