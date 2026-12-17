@@ -108,7 +108,11 @@ export const getProductById = async (id) => {
         where: { quality: 'PREMIUM' },
         take: 1,
         omit: { costPrice: false },
-        include: { variants: { orderBy: [{ color: 'asc' }, { size: 'asc' }] } },
+        include: {
+          images: { orderBy: { order: 'asc' } },
+          variants: { orderBy: [{ color: 'asc' }, { size: 'asc' }] },
+          availableSizes: { include: { size: true } },
+        },
       },
     },
   })
@@ -236,7 +240,9 @@ const resolveCollectionId = async (data) => {
  * Calidades (JSON en `qualities`):
  *   undefined                 → no se tocan
  *   { enabled: false }        → el producto queda sin calidades (el Premium se archiva)
- *   { enabled: true, standardSpecs, premium: { basePrice, costPrice?, specs, stock, variants } }
+ *   { enabled: true, standardSpecs, premium: { basePrice, costPrice?, specs, description, stock,
+ *     lowStockThreshold?, sizeIds?, variants } }
+ * Cada calidad es independiente salvo nombre, categoría, colección, género, IVA y visibilidad.
  */
 const parseQualities = (value, rate) => {
   if (value === undefined) return undefined
@@ -257,7 +263,13 @@ const parseQualities = (value, rate) => {
       basePrice,
       costPrice: parseCostPrice(pr.costPrice),
       specs: String(pr.specs || '').trim(),
+      description: String(pr.description || '').trim(),
       stock: Math.max(0, parseInt(pr.stock) || 0),
+      lowStockThreshold:
+        pr.lowStockThreshold !== undefined && pr.lowStockThreshold !== null && pr.lowStockThreshold !== ''
+          ? Math.max(0, parseInt(pr.lowStockThreshold) || 0)
+          : undefined,
+      sizeIds: pr.sizeIds !== undefined ? parseJsonArray(pr.sizeIds, 'premium.sizeIds').map(String) : undefined,
       variants: parseJsonArray(pr.variants, 'premium.variants').map((v) => normalizeVariant(v, rate)),
     },
   }
@@ -270,18 +282,19 @@ const findPremium = (db, parentId) =>
   db.product.findFirst({ where: { qualityParentId: parentId, quality: 'PREMIUM' }, select: { id: true } })
 
 /**
- * Crea o actualiza el gemelo Premium con los datos compartidos del Estándar (`parent`, ya guardado)
- * y los propios de la calidad. Va dentro de la transacción del Estándar.
+ * Crea o actualiza el gemelo Premium con los datos compartidos del Estándar (`parent`, ya guardado:
+ * nombre, categoría, colección, género, IVA, visibilidad) y los propios de la calidad (descripción,
+ * precio, costo, stock, tallas, colores). Sus fotos son propias y se gestionan con su id.
+ * Va dentro de la transacción del Estándar.
  */
-const upsertPremium = async (tx, parent, premium, sizeIds) => {
+const upsertPremium = async (tx, parent, premium) => {
   const shared = {
     name: premiumName(parent.name),
-    description: parent.description,
+    description: premium.description,
     categoryId: parent.categoryId,
     collectionId: parent.collectionId,
     gender: parent.gender,
     taxRate: parent.taxRate,
-    lowStockThreshold: parent.lowStockThreshold,
     isActive: parent.isActive,
     isFeatured: false,
     quality: 'PREMIUM',
@@ -292,6 +305,7 @@ const upsertPremium = async (tx, parent, premium, sizeIds) => {
     stock: premium.stock,
   }
   if (premium.costPrice !== undefined) shared.costPrice = premium.costPrice
+  if (premium.lowStockThreshold !== undefined) shared.lowStockThreshold = premium.lowStockThreshold
   const existing = await findPremium(tx, parent.id)
   let childId
   if (existing) {
@@ -304,29 +318,29 @@ const upsertPremium = async (tx, parent, premium, sizeIds) => {
     childId = child.id
   }
   await syncVariants(tx, childId, premium.variants)
-  if (sizeIds !== undefined) {
+  if (premium.sizeIds !== undefined) {
     await tx.productAvailableSize.deleteMany({ where: { productId: childId } })
-    if (sizeIds.length) {
-      await tx.productAvailableSize.createMany({ data: sizeIds.map((sizeId) => ({ productId: childId, sizeId })) })
+    if (premium.sizeIds.length) {
+      await tx.productAvailableSize.createMany({
+        data: premium.sizeIds.map((sizeId) => ({ productId: childId, sizeId })),
+      })
     }
   }
   return childId
 }
 
 /**
- * Sin cambios de calidades, el gemelo sigue al Estándar en lo compartido (nombre, descripción,
- * categoría, colección, visibilidad, IVA). Si cambió el IVA, recalcula sus precios.
+ * Sin cambios de calidades, el gemelo sigue al Estándar en lo compartido (nombre, categoría,
+ * colección, género, visibilidad, IVA). Si cambió el IVA, recalcula sus precios.
  */
 const syncPremiumShared = async (tx, parent, rateChanged) => {
   const existing = await findPremium(tx, parent.id)
   if (!existing) return
   const data = {
     name: premiumName(parent.name),
-    description: parent.description,
     categoryId: parent.categoryId,
     collectionId: parent.collectionId,
     gender: parent.gender,
-    lowStockThreshold: parent.lowStockThreshold,
     // Un Estándar sin calidades deja su gemelo archivado.
     isActive: parent.quality === 'ESTANDAR' ? parent.isActive : false,
   }
@@ -347,26 +361,15 @@ const syncPremiumShared = async (tx, parent, rateChanged) => {
 }
 
 /**
- * El Premium usa las mismas fotos que el Estándar: se copian las filas (misma URL y publicId)
- * para que el carrito, los pedidos y los correos lo muestren con foto.
+ * Borra de Cloudinary solo las fotos que ya ninguna fila usa: los Premium creados antes de que
+ * cada calidad tuviera sus fotos comparten publicId con su Estándar.
  */
-export const syncPremiumImages = async (db, parentId) => {
-  const existing = await findPremium(db, parentId)
-  if (!existing) return
-  const images = await db.productImage.findMany({ where: { productId: parentId }, orderBy: { order: 'asc' } })
-  await db.productImage.deleteMany({ where: { productId: existing.id } })
-  if (images.length) {
-    await db.productImage.createMany({
-      data: images.map((img) => ({
-        productId: existing.id,
-        url: img.url,
-        publicId: img.publicId,
-        alt: img.alt,
-        isMain: img.isMain,
-        order: img.order,
-      })),
-    })
-  }
+const destroyUnreferencedImages = async (publicIds) => {
+  const ids = [...new Set(publicIds.filter(Boolean))]
+  if (!ids.length) return
+  const still = await prisma.productImage.findMany({ where: { publicId: { in: ids } }, select: { publicId: true } })
+  const used = new Set(still.map((r) => r.publicId))
+  await destroyImages(ids.filter((id) => !used.has(id)))
 }
 
 /**
@@ -457,8 +460,7 @@ export const createProduct = async (data, files = []) => {
         },
       })
       if (qualities?.enabled) {
-        await upsertPremium(tx, created, qualities.premium, sizeIds)
-        await syncPremiumImages(tx, created.id)
+        await upsertPremium(tx, created, qualities.premium)
       }
       return created
     })
@@ -568,7 +570,7 @@ export const updateProduct = async (id, data, files = []) => {
         }
       }
 
-      if (qualities?.enabled) await upsertPremium(tx, saved, qualities.premium, sizeIds)
+      if (qualities?.enabled) await upsertPremium(tx, saved, qualities.premium)
       else await syncPremiumShared(tx, saved, rateChanged)
 
       if (newImages.length) {
@@ -586,7 +588,6 @@ export const updateProduct = async (id, data, files = []) => {
           })),
         })
       }
-      await syncPremiumImages(tx, id)
     })
   } catch (err) {
     await destroyImages([...uploaded.map((u) => u.publicId), ...imported.uploadedIds])
@@ -648,7 +649,7 @@ export const deleteProduct = async (id, { hard = false } = {}) => {
   // El gemelo Premium sigue al Estándar: se archiva o se borra con él.
   const premium = await prisma.product.findFirst({
     where: { qualityParentId: id, quality: 'PREMIUM' },
-    select: { id: true, _count: { select: { orderItems: true } } },
+    select: { id: true, images: { select: { publicId: true } }, _count: { select: { orderItems: true } } },
   })
 
   if (!hard) {
@@ -669,11 +670,10 @@ export const deleteProduct = async (id, { hard = false } = {}) => {
   const ids = [id, premium?.id].filter(Boolean)
   await prisma.$transaction([
     prisma.cartItem.deleteMany({ where: { productId: { in: ids } } }),
-    // Primero el gemelo (sus filas de imágenes comparten el publicId; se borran en Cloudinary una sola vez).
     ...(premium ? [prisma.product.delete({ where: { id: premium.id } })] : []),
     prisma.product.delete({ where: { id } }),
   ])
-  await destroyImages(product.images.map((img) => img.publicId))
+  await destroyUnreferencedImages([...product.images, ...(premium?.images || [])].map((img) => img.publicId))
   log.info({ productId: id }, 'product.deleted')
   return { id, deleted: true }
 }
@@ -699,7 +699,7 @@ export const deleteProductImage = async (productId, imageId) => {
   if (!image) throw httpError(404, 'Imagen no encontrada')
 
   await prisma.productImage.delete({ where: { id: imageId } })
-  await destroyImages([image.publicId])
+  await destroyUnreferencedImages([image.publicId])
 
   // Si era la imagen principal, marcar la siguiente como principal
   if (image.isMain) {
@@ -714,7 +714,6 @@ export const deleteProductImage = async (productId, imageId) => {
       })
     }
   }
-  await syncPremiumImages(prisma, productId)
 
   return { deleted: true, imageId }
 }
@@ -742,7 +741,6 @@ export const setMainImage = async (productId, imageId) => {
       data: { isMain: true },
     }),
   ])
-  await syncPremiumImages(prisma, productId)
 
   return getProductById(productId)
 }

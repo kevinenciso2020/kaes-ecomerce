@@ -403,6 +403,8 @@ export const api = {
     createProduct: (formData) => request('/staff/products', { method: 'POST', body: formData, headers: {} }),
     updateProduct: (id, formData) =>
       request(`/staff/products/${encodeURIComponent(id)}`, { method: 'PUT', body: formData, headers: {} }),
+    addProductImages: (id, formData) =>
+      request(`/staff/products/${encodeURIComponent(id)}/images`, { method: 'POST', body: formData, headers: {} }),
     deleteProductImage: (productId, imageId) =>
       request(`/staff/products/${productId}/images/${imageId}`, { method: 'DELETE' }),
     setMainImage: (productId, imageId) =>

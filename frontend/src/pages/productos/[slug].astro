@@ -26,16 +26,17 @@ if (!product || error) {
 // Catálogo cacheable en el borde de Cloudflare (60 s, sirve versión vieja mientras revalida).
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
 
-const mainImage = product.images?.find((i) => i.isMain) || product.images?.[0]
-
 // Calidades Estándar/Premium (vacío = producto sin calidades: no hay botones).
-// Cada calidad es un producto propio (Premium = gemelo oculto) con su precio, stock y variantes.
+// Cada calidad es un producto propio (Premium = gemelo oculto) con su descripción, fotos, precio,
+// tallas, colores y stock; al elegirla la página cambia todo eso.
 const qualities = (product.qualities || []).map((q) => ({
   quality: q.quality,
   label: q.label,
   productId: q.productId,
   name: q.name,
   specs: q.specs || '',
+  description: q.description || '',
+  images: q.images?.length ? q.images : product.images || [],
   basePrice: Number(q.price),
   price: Number(q.finalPrice ?? q.price),
   stock: q.stock,
@@ -45,12 +46,20 @@ const initialQuality =
   qualities.find((q) => q.quality === product.selectedQuality) ||
   qualities.find((q) => q.quality === 'ESTANDAR') ||
   null
+const images = initialQuality ? initialQuality.images : product.images || []
+const mainImage = images.find((i) => i.isMain) || images[0]
+const description = initialQuality ? initialQuality.description : product.description
 const stockOf = (vs, simpleStock) => (vs.length > 0 ? vs.reduce((s, v) => s + v.stock, 0) : simpleStock)
 
 const variants = initialQuality ? initialQuality.variants : product.variants || []
 const hasVariants = variants.length > 0
-// Las tallas y colores salen de todas las calidades (las agotadas se tachan según la calidad elegida).
+// Se pintan las tallas y colores de todas las calidades; los que no tiene la calidad elegida se ocultan
+// y los agotados se tachan.
 const allVariants = qualities.length ? qualities.flatMap((q) => q.variants) : variants
+const sizeInQuality = (size) => !hasVariants || variants.some((v) => v.size === size)
+const colorInQuality = (color) => !hasVariants || variants.some((v) => v.color === color)
+const qualityHasSizes = variants.some((v) => v.size)
+const qualityHasColors = variants.some((v) => v.color)
 const sizes = sortSizes([...new Set(allVariants.map((v) => v.size).filter(Boolean))])
 // Talla disponible = alguna variante (de cualquier color) con stock
 const sizeInStock = (size) => variants.some((v) => v.size === size && v.stock > 0)
@@ -71,7 +80,8 @@ const productUrl = absoluteUrl(
   resolveSiteUrl(Astro.site, Astro.url.origin),
   `/productos/${encodeURIComponent(product.slug)}`,
 )
-const seoImage = mainImage?.url
+const seoMain = product.images?.find((i) => i.isMain) || product.images?.[0]
+const seoImage = seoMain?.url
 const jsonLd = productJsonLd({ product, url: productUrl, image: seoImage, price: finalPrice, inStock: !soldOut })
 
 // JSON embebido: se escapa "<" para que un nombre con "</script>" no rompa la página.
@@ -83,7 +93,7 @@ const productJson = JSON.stringify({
   basePrice,
   taxRate,
   discountRatio: basePrice > 0 ? finalPrice / basePrice : 1,
-  images: (product.images || []).map((i) => ({ url: i.url, isMain: i.isMain })),
+  images: images.map((i) => ({ url: i.url, isMain: i.isMain })),
   hasVariants,
   stock: initialQuality ? initialQuality.stock : product.stock,
   variants: variants.map((v) => ({
@@ -98,6 +108,13 @@ const productJson = JSON.stringify({
     productId: q.productId,
     name: q.name,
     specs: q.specs,
+    description: q.description,
+    images: q.images.map((i) => ({
+      src: cloudinaryUrl(i.url, { width: 800 }),
+      srcset: cloudinarySrcset(i.url, ANCHOS_PRODUCTO),
+      thumb: cloudinaryUrl(i.url, { width: ANCHO_MINIATURA }),
+      isMain: i.isMain,
+    })),
     price: q.price,
     basePrice: q.basePrice,
     discountRatio: q.basePrice > 0 ? q.price / q.basePrice : 1,
@@ -113,7 +130,7 @@ const productJson = JSON.stringify({
 }).replace(/</g, '\\u003c')
 ---
 
-<ShopLayout title={product.name} description={product.description} image={seoImage} type="product" jsonLd={jsonLd}>
+<ShopLayout title={product.name} description={description} image={seoImage} type="product" jsonLd={jsonLd}>
   <div class="product-page container">
     <nav class="breadcrumb" aria-label="Migas de pan">
       <a href="/">Inicio</a>
@@ -137,16 +154,22 @@ const productJson = JSON.stringify({
             fetchpriority="high"
           />
         </div>
-        {product.images && product.images.length > 1 && (
-          <div class="thumbnails" role="tablist" aria-label="Imágenes del producto">
-            {product.images.map((img, i) => (
+        {(images.length > 1 || qualities.length > 0) && (
+          <div
+            class="thumbnails"
+            id="thumbnails"
+            role="tablist"
+            aria-label="Imágenes del producto"
+            hidden={images.length <= 1}
+          >
+            {images.map((img, i) => (
               <button
                 type="button"
                 role="tab"
                 class={`thumbnail ${i === 0 ? 'active' : ''}`}
                 data-src={cloudinaryUrl(img.url, { width: 800 })}
                 data-srcset={cloudinarySrcset(img.url, ANCHOS_PRODUCTO)}
-                aria-label={`Imagen ${i + 1} de ${product.images.length}`}
+                aria-label={`Imagen ${i + 1} de ${images.length}`}
                 aria-selected={i === 0 ? 'true' : 'false'}
               >
                 <img src={cloudinaryUrl(img.url, { width: ANCHO_MINIATURA })} alt="" loading="lazy" decoding="async" />
@@ -218,10 +241,12 @@ const productJson = JSON.stringify({
           </div>
         )}
 
-        {product.description && <p class="product-description">{product.description}</p>}
+        <p id="product-description" class="product-description" hidden={!description}>
+          {description}
+        </p>
 
         {sizes.length > 0 && (
-          <div class="option-group">
+          <div class="option-group" id="size-group" hidden={!qualityHasSizes && hasVariants}>
             <label class="option-label">
               Talla:{' '}
               <span id="selected-size" class="selected-value">
@@ -234,6 +259,7 @@ const productJson = JSON.stringify({
                   type="button"
                   class:list={['size-btn', { unavailable: !sizeInStock(size) }]}
                   data-size={size}
+                  hidden={!sizeInQuality(size)}
                   role="radio"
                   aria-checked="false"
                   disabled={!sizeInStock(size)}
@@ -248,7 +274,7 @@ const productJson = JSON.stringify({
         )}
 
         {colorList.length > 0 && (
-          <div class="option-group">
+          <div class="option-group" id="color-group" hidden={!qualityHasColors && hasVariants}>
             <label class="option-label">
               Color:{' '}
               <span id="selected-color" class="selected-value">
@@ -257,7 +283,14 @@ const productJson = JSON.stringify({
             </label>
             <div class="color-grid" role="radiogroup" aria-label="Seleccionar color">
               {colorList.map(([color, hex]) => (
-                <button type="button" class="color-btn" data-color={color} role="radio" aria-checked="false">
+                <button
+                  type="button"
+                  class="color-btn"
+                  data-color={color}
+                  role="radio"
+                  aria-checked="false"
+                  hidden={!colorInQuality(color)}
+                >
                   {hex && (
                     <span
                       class="color-dot"
@@ -329,24 +362,61 @@ const productJson = JSON.stringify({
   let quantity = 1
 
   const mainImg = document.getElementById('main-img')
-  const thumbnails = document.querySelectorAll('.thumbnail')
+  const thumbsEl = document.getElementById('thumbnails')
 
-  thumbnails.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const src = btn.dataset.src
-      if (!src || !mainImg) return
-      // srcset tiene prioridad sobre src: hay que cambiar los dos
-      if (btn.dataset.srcset) mainImg.srcset = btn.dataset.srcset
-      else mainImg.removeAttribute('srcset')
-      mainImg.src = src
-      thumbnails.forEach((b) => {
-        b.classList.remove('active')
-        b.setAttribute('aria-selected', 'false')
-      })
-      btn.classList.add('active')
-      btn.setAttribute('aria-selected', 'true')
+  const showImage = (src, srcset) => {
+    if (!src || !mainImg) return
+    // srcset tiene prioridad sobre src: hay que cambiar los dos
+    if (srcset) mainImg.srcset = srcset
+    else mainImg.removeAttribute('srcset')
+    mainImg.src = src
+  }
+  // Delegado: las miniaturas se vuelven a pintar al cambiar de calidad.
+  thumbsEl?.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('.thumbnail') : null
+    if (!btn) return
+    showImage(btn.dataset.src, btn.dataset.srcset)
+    thumbsEl.querySelectorAll('.thumbnail').forEach((b) => {
+      b.classList.remove('active')
+      b.setAttribute('aria-selected', 'false')
     })
+    btn.classList.add('active')
+    btn.setAttribute('aria-selected', 'true')
   })
+
+  // Los estilos de la página son scoped: las miniaturas nuevas llevan el mismo atributo data-astro-cid-*.
+  const scopeAttrs = thumbsEl ? [...thumbsEl.attributes].filter((a) => a.name.startsWith('data-astro-cid')) : []
+  const scoped = (el) => {
+    scopeAttrs.forEach((a) => el.setAttribute(a.name, a.value))
+    return el
+  }
+  // Galería de una calidad: foto principal primero, miniaturas solo si hay más de una.
+  const renderGallery = (images) => {
+    if (!images?.length) return
+    const ordered = [...images].sort((a, b) => Number(b.isMain) - Number(a.isMain))
+    showImage(ordered[0].src, ordered[0].srcset)
+    if (!thumbsEl) return
+    thumbsEl.replaceChildren(
+      ...ordered.map((img, i) => {
+        const btn = scoped(document.createElement('button'))
+        btn.type = 'button'
+        btn.setAttribute('role', 'tab')
+        btn.className = `thumbnail${i === 0 ? ' active' : ''}`
+        btn.dataset.src = img.src
+        btn.dataset.srcset = img.srcset
+        btn.setAttribute('aria-label', `Imagen ${i + 1} de ${ordered.length}`)
+        btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false')
+        const thumb = scoped(document.createElement('img'))
+        thumb.src = img.thumb
+        thumb.alt = ''
+        thumb.loading = 'lazy'
+        thumb.decoding = 'async'
+        btn.append(thumb)
+        return btn
+      }),
+    )
+    thumbsEl.hidden = ordered.length <= 1
+  }
 
   const sizeButtons = document.querySelectorAll('.size-btn')
   const sizeDisplay = document.getElementById('selected-size')
@@ -401,8 +471,9 @@ const productJson = JSON.stringify({
   }
 
   const product = JSON.parse(document.getElementById('product-data')?.textContent || '{}')
-  const hasSizes = sizeButtons.length > 0
-  const hasColors = colorButtons.length > 0
+  // Con variantes, la calidad elegida dice si se pide talla y/o color; sin variantes, los botones.
+  let hasSizes = sizeButtons.length > 0
+  let hasColors = colorButtons.length > 0
 
   const findVariant = () =>
     (product.variants || []).find(
@@ -447,6 +518,7 @@ const productJson = JSON.stringify({
     // (y deseleccionar la opción elegida si con la nueva combinación ya no hay stock)
     const variants = product.variants || []
     sizeButtons.forEach((b) => {
+      if (b.hidden) return
       const ok = variants.some(
         (x) => x.size === b.dataset.size && x.stock > 0 && (!hasColors || !selectedColor || x.color === selectedColor),
       )
@@ -457,6 +529,7 @@ const productJson = JSON.stringify({
       }
     })
     colorButtons.forEach((b) => {
+      if (b.hidden) return
       const ok = variants.some(
         (x) => x.color === b.dataset.color && x.stock > 0 && (!hasSizes || !selectedSize || x.size === selectedSize),
       )
@@ -474,6 +547,21 @@ const productJson = JSON.stringify({
   // el precio, las especificaciones y el stock.
   const qualityButtons = document.querySelectorAll('.quality-btn')
   const specsEl = document.getElementById('quality-specs')
+  const descriptionEl = document.getElementById('product-description')
+  const sizeGroup = document.getElementById('size-group')
+  const colorGroup = document.getElementById('color-group')
+  // Muestra solo las opciones que tiene la calidad; si la elegida no está, se borra la elección.
+  const showOptions = (buttons, group, key, values, selected, display) => {
+    let keep = selected
+    buttons.forEach((b) => {
+      const on = values.has(b.dataset[key])
+      b.hidden = !on
+      if (!on && b.dataset[key] === selected) keep = null
+    })
+    if (group) group.hidden = values.size === 0
+    if (keep === null && selected !== null) clearChoice(buttons, display)
+    return keep
+  }
   const priceBeforeEl = document.getElementById('price-before')
   const soldOutEl = document.getElementById('sold-out-badge')
   const addBtn = document.getElementById('add-to-cart-btn')
@@ -499,6 +587,25 @@ const productJson = JSON.stringify({
     if (specsEl) {
       specsEl.textContent = q.specs || ''
       specsEl.hidden = !q.specs
+    }
+    if (descriptionEl) {
+      descriptionEl.textContent = q.description || ''
+      descriptionEl.hidden = !q.description
+    }
+    renderGallery(q.images)
+    if (q.hasVariants) {
+      const qSizes = new Set(q.variants.map((v) => v.size).filter(Boolean))
+      const qColors = new Set(q.variants.map((v) => v.color).filter(Boolean))
+      selectedSize = showOptions(sizeButtons, sizeGroup, 'size', qSizes, selectedSize, sizeDisplay)
+      selectedColor = showOptions(colorButtons, colorGroup, 'color', qColors, selectedColor, colorDisplay)
+      hasSizes = qSizes.size > 0
+      hasColors = qColors.size > 0
+    } else {
+      // Calidad sin variantes: no se pide talla ni color.
+      selectedSize = showOptions(sizeButtons, sizeGroup, 'size', new Set(), selectedSize, sizeDisplay)
+      selectedColor = showOptions(colorButtons, colorGroup, 'color', new Set(), selectedColor, colorDisplay)
+      hasSizes = false
+      hasColors = false
     }
     if (priceBeforeEl) {
       priceBeforeEl.textContent = '$' + Math.round(q.basePrice).toLocaleString('es-CO')
@@ -755,6 +862,14 @@ const productJson = JSON.stringify({
 
   .sold-out-badge[hidden],
   .price-before[hidden],
+  /* Lo que no tiene la calidad elegida se oculta (las reglas display de abajo ganarían a [hidden]). */
+  .thumbnails[hidden],
+  .option-group[hidden],
+  .size-btn[hidden],
+  .color-btn[hidden],
+  .product-description[hidden] {
+    display: none;
+  }
   .quality-specs[hidden] {
     display: none;
   }
