@@ -95,6 +95,23 @@ const qualitiesRule = () =>
       if (pr.stock !== undefined && !(Number.isInteger(Number(pr.stock)) && Number(pr.stock) >= 0)) {
         throw new Error('Premium: el stock debe ser entero positivo')
       }
+      if (pr.description !== undefined && pr.description !== null) {
+        if (typeof pr.description !== 'string') throw new Error('Premium: la descripción debe ser texto')
+        if (pr.description.length > 5000) throw new Error('Premium: la descripción no puede superar 5000 caracteres')
+      }
+      if (
+        pr.lowStockThreshold !== undefined &&
+        pr.lowStockThreshold !== null &&
+        pr.lowStockThreshold !== '' &&
+        !(Number.isInteger(Number(pr.lowStockThreshold)) && Number(pr.lowStockThreshold) >= 0)
+      ) {
+        throw new Error('Premium: la alerta de stock debe ser entero positivo')
+      }
+      if (pr.sizeIds !== undefined) {
+        if (!Array.isArray(pr.sizeIds) || pr.sizeIds.some((s) => typeof s !== 'string' || s.length > 100)) {
+          throw new Error('Premium: sizeIds debe ser un array de ids')
+        }
+      }
       if (pr.variants !== undefined) {
         if (!Array.isArray(pr.variants)) throw new Error('Premium: variants debe ser array')
         assertNoObsoleteVariants(pr.variants)

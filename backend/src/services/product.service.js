@@ -83,8 +83,9 @@ export const getProducts = async ({
 
 const activeDiscounts = { where: { discount: { isActive: true } }, include: { discount: true } }
 
-// Datos de una calidad para la página del producto: precio, stock y variantes propios.
-const qualityOption = (p, quality) => {
+// Datos de una calidad para la página del producto: descripción, fotos, precio, stock y variantes
+// propios. Un Premium sin fotos usa las del Estándar (`fallbackImages`).
+const qualityOption = (p, quality, fallbackImages = []) => {
   const withPrice = withFinalPrice(p)
   return {
     quality,
@@ -92,6 +93,8 @@ const qualityOption = (p, quality) => {
     productId: p.id,
     name: p.name,
     specs: p.qualitySpecs || '',
+    description: p.description || '',
+    images: p.images?.length ? p.images : fallbackImages,
     price: p.price,
     finalPrice: withPrice.finalPrice,
     stock: p.stock,
@@ -108,7 +111,7 @@ const detailInclude = {
   qualityOptions: {
     where: { isActive: true, quality: 'PREMIUM' },
     take: 1,
-    include: { variants: true, discounts: activeDiscounts },
+    include: { images: { orderBy: { order: 'asc' } }, variants: true, discounts: activeDiscounts },
   },
 }
 
@@ -134,7 +137,7 @@ export const getProductBySlug = async (slug) => {
   const { qualityOptions = [], ...rest } = product
   const premium = product.quality === 'ESTANDAR' ? qualityOptions[0] : null
   // Sin Premium activo no hay botones de calidad.
-  const qualities = premium ? [qualityOption(rest, 'ESTANDAR'), qualityOption(premium, 'PREMIUM')] : []
+  const qualities = premium ? [qualityOption(rest, 'ESTANDAR'), qualityOption(premium, 'PREMIUM', rest.images)] : []
 
   return { ...withFinalPrice(rest), qualities, selectedQuality: qualities.length ? selectedQuality : null }
 }

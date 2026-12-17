@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 
-// Calidades Estándar/Premium: el Premium es un producto gemelo oculto con su
-// propio precio y stock, que sigue al Estándar (nombre, fotos, visibilidad).
+// Calidades Estándar/Premium: el Premium es un producto gemelo oculto con su propia
+// descripción, fotos, precio, tallas, colores y stock; sigue al Estándar solo en nombre,
+// categoría, colección, género, IVA y visibilidad.
 
 vi.mock('../../src/services/email.service.js', () => ({
   sendOrderConfirmation: vi.fn().mockResolvedValue(true),
   sendOrderCancelled: vi.fn().mockResolvedValue(true),
+}))
+
+const destroyImages = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../src/utils/cloudinary.utils.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  destroyImages: (...args) => destroyImages(...args),
 }))
 
 const { prisma } = await import('../../src/config/prisma.js')
@@ -46,6 +53,8 @@ const qualities = (over = {}) =>
     premium: {
       basePrice: 120000,
       specs: 'Algodón peinado 220 g\nEstampado DTF',
+      description: 'Descripción Premium',
+      lowStockThreshold: 2,
       stock: 0,
       variants: [
         { size: 'L', color: 'Negro', colorHex: '#000000', stock: 3, basePrice: '' },
@@ -106,26 +115,67 @@ describe('Calidades Estándar / Premium', () => {
     expect((await getProductBySlug(p.slug)).qualities).toEqual([])
   })
 
-  it('el Premium usa las mismas fotos y sigue los cambios del Estándar', async () => {
-    const std = await Admin.createProduct(baseData({ qualities: qualities() }))
-    await prisma.productImage.createMany({
-      data: [
-        { productId: std.id, url: 'https://res.cloudinary.com/x/a.jpg', publicId: 'a', isMain: true, order: 0 },
-        { productId: std.id, url: 'https://res.cloudinary.com/x/b.jpg', publicId: 'b', isMain: false, order: 1 },
-      ],
+  it('el Premium tiene su descripción, tallas, colores, alerta y fotos propios', async () => {
+    const size = await prisma.size.upsert({
+      where: { value: 'XXL' },
+      update: {},
+      create: { value: 'XXL', scale: 'LETTER', order: 99 },
     })
-    await Admin.updateProduct(std.id, { name: 'Sueños', isActive: 'false' })
-
-    const premium = await prisma.product.findFirst({
+    const std = await Admin.createProduct(
+      baseData({
+        qualities: qualities({
+          sizeIds: [size.id],
+          variants: [{ size: 'XXL', color: 'Blanco', colorHex: '#ffffff', stock: 4, basePrice: '' }],
+        }),
+      }),
+    )
+    let premium = await prisma.product.findFirst({
       where: { qualityParentId: std.id },
-      include: { images: { orderBy: { order: 'asc' } } },
+      include: { variants: true, availableSizes: true },
     })
+    expect(premium.description).toBe('Descripción Premium')
+    expect(premium.lowStockThreshold).toBe(2)
+    expect(premium.availableSizes.map((a) => a.sizeId)).toEqual([size.id])
+    expect(premium.variants.map((v) => [v.size, v.color])).toEqual([['XXL', 'Blanco']])
+
+    // Fotos: cada calidad las suyas (el Premium sin fotos usa las del Estándar en la tienda).
+    await prisma.productImage.create({
+      data: { productId: std.id, url: 'https://res.cloudinary.com/x/a.jpg', publicId: 'a', isMain: true, order: 0 },
+    })
+    let page = await getProductBySlug(std.slug)
+    expect(page.qualities[1].images.map((i) => i.publicId)).toEqual(['a'])
+    await prisma.productImage.create({
+      data: { productId: premium.id, url: 'https://res.cloudinary.com/x/p.jpg', publicId: 'p', isMain: true, order: 0 },
+    })
+    page = await getProductBySlug(std.slug)
+    expect(page.qualities.map((q) => [q.description, q.images.map((i) => i.publicId)])).toEqual([
+      ['Línea 1\nLínea 2', ['a']],
+      ['Descripción Premium', ['p']],
+    ])
+
+    // Editar el Estándar sin tocar calidades: el nombre y la visibilidad se heredan, lo demás no.
+    await Admin.updateProduct(std.id, { name: 'Sueños', description: 'Otra', isActive: 'false' })
+    premium = await prisma.product.findFirst({ where: { qualityParentId: std.id }, include: { images: true } })
     expect(premium.name).toBe('Sueños (Premium)')
     expect(premium.isActive).toBe(false)
-    expect(premium.images.map((i) => [i.publicId, i.isMain])).toEqual([
-      ['a', true],
-      ['b', false],
-    ])
+    expect(premium.description).toBe('Descripción Premium')
+    expect(premium.images.map((i) => i.publicId)).toEqual(['p'])
+  })
+
+  it('una foto compartida (Premium antiguo) no se borra de Cloudinary mientras otra fila la use', async () => {
+    const std = await Admin.createProduct(baseData({ qualities: qualities() }))
+    const premium = await premiumOf(std.id)
+    const img = await prisma.productImage.create({
+      data: { productId: std.id, url: 'https://res.cloudinary.com/x/a.jpg', publicId: 'a', isMain: true, order: 0 },
+    })
+    const copy = await prisma.productImage.create({
+      data: { productId: premium.id, url: 'https://res.cloudinary.com/x/a.jpg', publicId: 'a', isMain: true, order: 0 },
+    })
+    destroyImages.mockClear()
+    await Admin.deleteProductImage(std.id, img.id)
+    expect(destroyImages).toHaveBeenCalledWith([])
+    await Admin.deleteProductImage(premium.id, copy.id)
+    expect(destroyImages).toHaveBeenLastCalledWith(['a'])
   })
 
   it('quitar las calidades archiva el Premium y lo reactiva al volver a ponerlas', async () => {

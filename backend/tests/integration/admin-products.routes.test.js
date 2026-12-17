@@ -82,6 +82,8 @@ beforeEach(() => {
   cloudinary.uploader.upload.mockResolvedValue({ secure_url: 'https://x/y.jpg', public_id: 'pid' })
   cloudinary.uploader.destroy.mockResolvedValue({ result: 'ok' })
   prisma.taxSetting.findUnique.mockResolvedValue({ id: 1, rate: 19 })
+  // Ninguna otra fila usa la foto borrada: se borra en Cloudinary.
+  prisma.productImage.findMany.mockResolvedValue([])
 })
 
 describe('GET /api/v1/admin/colors', () => {

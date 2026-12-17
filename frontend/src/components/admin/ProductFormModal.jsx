@@ -8,10 +8,15 @@ import { finalPrice, formatCOP, MAX_BASE_PRICE, MSG_PRECIO_MAX } from '../../lib
 /**
  * Crear / editar un producto.
  *
+ * Con calidades, el Estándar (este producto) y el Premium (su gemelo oculto, product.premium)
+ * son independientes en todo salvo nombre, categoría, colección, género, IVA y visibilidad:
+ * cada uno tiene su descripción, especificaciones, precio, costo, fotos, colores, tallas y stock.
+ * El formulario los muestra en dos pestañas con los mismos campos.
+ *
  * Props:
  *  - product?: producto completo (GET /admin/products/:id) → modo edición
  *  - categories, collections, colors, sizes: catálogos
- *  - onClose(), onSaved(product)
+ *  - onClose(), onSaved(product, { warning? })
  *  - onCatalogChange(): recargar categorías/colores tras crear uno nuevo
  */
 const SCALE_LABELS = {
@@ -19,6 +24,10 @@ const SCALE_LABELS = {
   NUMERIC: 'Numéricas (pantalones, jeans)',
   SHOE: 'Calzado',
 }
+
+const QUALITY_LABEL = { ESTANDAR: 'Estándar', PREMIUM: 'Premium' }
+const NO_IMAGES = []
+const round2 = (n) => Math.round(Number(n) * 100) / 100
 
 const initialCells = (product) => {
   const cells = {}
@@ -31,6 +40,388 @@ const initialCells = (product) => {
   }
   return cells
 }
+
+/** Datos propios de una calidad (o del producto, si no tiene calidades). */
+const editionFrom = (p, sizes) => {
+  const sizeIds = new Set()
+  const fromVariants = new Set((p?.variants || []).map((v) => v.size).filter(Boolean))
+  for (const s of sizes) if (fromVariants.has(s.value)) sizeIds.add(s.id)
+  for (const as of p?.availableSizes || []) sizeIds.add(as.sizeId)
+  return {
+    description: p?.description || '',
+    specs: p?.qualitySpecs || '',
+    price: p?.basePrice != null ? String(round2(p.basePrice)) : '',
+    costPrice: p?.costPrice != null ? String(Number(p.costPrice)) : '',
+    mode: (p?.variants || []).length > 0 ? 'variants' : 'simple',
+    stock: p?.stock ?? 0,
+    lowStockThreshold: p?.lowStockThreshold ?? 5,
+    selectedColors: new Set((p?.variants || []).map((v) => v.color).filter(Boolean)),
+    selectedSizes: sizeIds,
+    cells: initialCells(p),
+    // colorHex de colores que ya no están en el catálogo (p. ej. renombrados)
+    knownHex: Object.fromEntries((p?.variants || []).filter((v) => v.color).map((v) => [v.color, v.colorHex])),
+  }
+}
+
+const colorObjectsOf = (ed, colors) => {
+  const known = colors.filter((c) => ed.selectedColors.has(c.name))
+  const unknown = [...ed.selectedColors]
+    .filter((n) => !colors.some((c) => c.name === n))
+    .map((n) => ({ name: n, hex: ed.knownHex[n] || '#cccccc' }))
+  return [...known, ...unknown]
+}
+
+const sizeObjectsOf = (ed, sizes) => sizes.filter((s) => ed.selectedSizes.has(s.id))
+
+const buildVariantsOf = (ed, colors, sizes) =>
+  buildCombos(colorObjectsOf(ed, colors), sizeObjectsOf(ed, sizes)).map((c) => {
+    const cell = ed.cells[variantKey(c.size, c.color)] || {}
+    return {
+      size: c.size,
+      color: c.color,
+      colorHex: c.colorHex,
+      stock: Number.parseInt(cell.stock, 10) || 0,
+      sku: cell.sku?.trim() || null,
+      basePrice: cell.basePrice !== '' && cell.basePrice != null ? Number(cell.basePrice) : null,
+    }
+  })
+
+/** Errores de una calidad: { price?, variants? }. */
+const validateEdition = (ed, colors, sizes, label) => {
+  const errs = {}
+  const p = Number(ed.price)
+  if (!ed.price || Number.isNaN(p) || p <= 0) {
+    errs.price = label ? `Escribe el precio de la calidad ${label}` : 'Escribe un precio mayor que 0'
+  } else if (p > MAX_BASE_PRICE) errs.price = MSG_PRECIO_MAX
+  if (ed.mode === 'variants' && ed.selectedColors.size === 0 && ed.selectedSizes.size === 0) {
+    errs.variants = 'Elige al menos un color o una talla (o cambia a producto simple)'
+  }
+  const skus =
+    ed.mode === 'variants'
+      ? buildVariantsOf(ed, colors, sizes)
+          .map((v) => v.sku)
+          .filter(Boolean)
+      : []
+  if (new Set(skus).size !== skus.length) errs.variants = 'Hay SKUs repetidos'
+  return errs
+}
+
+/**
+ * Campos propios de una calidad: descripción, especificaciones, precio, costo, fotos e inventario.
+ * Las dos pestañas se quedan montadas (la inactiva oculta) para no perder las fotos pendientes.
+ */
+function EditionPanel({
+  ed,
+  patch,
+  errors = {},
+  idPrefix,
+  hidden,
+  showSpecs,
+  specsPlaceholder,
+  rate,
+  rateFailed,
+  isEdit,
+  exempt,
+  hideCost,
+  colors,
+  sizes,
+  sizesByScale,
+  client,
+  onCatalogChange,
+  onError,
+  productId,
+  images,
+  onImagesChange,
+}) {
+  const [newColor, setNewColor] = useState(null) // null | { name, hex }
+  const [colorFilter, setColorFilter] = useState('')
+
+  const colorObjects = useMemo(() => colorObjectsOf(ed, colors), [ed, colors])
+  const sizeObjects = useMemo(() => sizeObjectsOf(ed, sizes), [ed, sizes])
+  const visibleColors = colors.filter((c) => c.name.toLowerCase().includes(colorFilter.trim().toLowerCase()))
+  const variantStock =
+    ed.mode === 'variants' ? buildVariantsOf(ed, colors, sizes).reduce((s, v) => s + v.stock, 0) : null
+
+  const toggleColor = (name) => {
+    const next = new Set(ed.selectedColors)
+    next.has(name) ? next.delete(name) : next.add(name)
+    patch({ selectedColors: next })
+  }
+  const toggleSize = (id) => {
+    const next = new Set(ed.selectedSizes)
+    next.has(id) ? next.delete(id) : next.add(id)
+    patch({ selectedSizes: next })
+  }
+
+  const createColor = async () => {
+    if (!newColor?.name?.trim()) return onError('Escribe el nombre del color')
+    try {
+      const color = await client.createColor({ name: newColor.name.trim(), hex: newColor.hex })
+      await onCatalogChange?.()
+      patch((prev) => ({ selectedColors: new Set([...prev.selectedColors, color.name]) }))
+      setNewColor(null)
+      onError(null)
+    } catch (err) {
+      onError(err.message)
+    }
+  }
+
+  const base = round2(ed.price)
+
+  return (
+    <div className="pf-edition" hidden={hidden}>
+      {/* ── Descripción y precio ──────────────────────── */}
+      <section className="pf-section">
+        <h3>Descripción y precio</h3>
+        <label className="pf-field">
+          <span>Descripción</span>
+          <textarea
+            value={ed.description}
+            onChange={(e) => patch({ description: e.target.value })}
+            rows={4}
+            maxLength={5000}
+            placeholder="Material, horma, cuidados, medidas…"
+          />
+        </label>
+        {showSpecs && (
+          <label className="pf-field">
+            <span>Especificaciones de la calidad</span>
+            <textarea
+              value={ed.specs}
+              onChange={(e) => patch({ specs: e.target.value })}
+              rows={3}
+              maxLength={2000}
+              placeholder={specsPlaceholder}
+            />
+          </label>
+        )}
+        <div className="pf-row">
+          <div className="pf-field">
+            <label className={`pf-field ${errors.price ? 'invalid' : ''}`}>
+              <span>Precio sin IVA (COP) *</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="1"
+                step="any"
+                value={ed.price}
+                onChange={(e) => patch({ price: e.target.value })}
+                placeholder={idPrefix === 'std' ? '50000' : '120000'}
+              />
+            </label>
+            {Number(ed.price) > 0 &&
+              (rate == null ? (
+                <small>Calculando IVA…</small>
+              ) : (
+                <small>
+                  IVA ({rate} %): {formatCOP(finalPrice(base, rate) - base)} ·{' '}
+                  <strong>Precio final: {formatCOP(finalPrice(base, rate))}</strong>
+                </small>
+              ))}
+            {rateFailed && !isEdit && !exempt && (
+              <small>No se pudo leer la tasa de IVA; se usará la vigente al guardar.</small>
+            )}
+            {errors.price && <em>{errors.price}</em>}
+          </div>
+          {!hideCost && (
+            <div className="pf-field">
+              <label className="pf-field">
+                <span>Costo de la prenda (COP)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={ed.costPrice}
+                  onChange={(e) => patch({ costPrice: e.target.value })}
+                  placeholder="Opcional — lo que te cuesta"
+                />
+              </label>
+              {ed.costPrice !== '' && Number(ed.price) > 0 && rate != null && (
+                <small>
+                  Margen por prenda: <strong>{formatCOP(finalPrice(base, rate) - Number(ed.costPrice))}</strong> (antes
+                  de la comisión de la pasarela y el envío). Solo lo ves tú.
+                </small>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── Imágenes ──────────────────────────────────── */}
+      <section className="pf-section">
+        <h3>Fotos</h3>
+        <ImageUploader client={client} productId={productId} images={images} onChange={onImagesChange} />
+      </section>
+
+      {/* ── Inventario ────────────────────────────────── */}
+      <section className="pf-section">
+        <h3>Inventario</h3>
+        <div className="pf-mode" role="radiogroup" aria-label="Tipo de inventario">
+          <label className={ed.mode === 'simple' ? 'on' : ''}>
+            <input
+              type="radio"
+              name={`${idPrefix}-mode`}
+              checked={ed.mode === 'simple'}
+              onChange={() => patch({ mode: 'simple' })}
+            />
+            <strong>Producto simple</strong>
+            <small>Sin tallas ni colores (ej. accesorio de talla única)</small>
+          </label>
+          <label className={ed.mode === 'variants' ? 'on' : ''}>
+            <input
+              type="radio"
+              name={`${idPrefix}-mode`}
+              checked={ed.mode === 'variants'}
+              onChange={() => patch({ mode: 'variants' })}
+            />
+            <strong>Con tallas y/o colores</strong>
+            <small>Stock independiente por cada combinación</small>
+          </label>
+        </div>
+
+        {ed.mode === 'simple' ? (
+          <div className="pf-row">
+            <label className="pf-field">
+              <span>Stock disponible</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                value={ed.stock}
+                onChange={(e) => patch({ stock: e.target.value })}
+              />
+            </label>
+            <label className="pf-field">
+              <span>Alerta de stock bajo</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                value={ed.lowStockThreshold}
+                onChange={(e) => patch({ lowStockThreshold: e.target.value })}
+              />
+            </label>
+          </div>
+        ) : (
+          <>
+            <div className="pf-subsection">
+              <div className="pf-subhead">
+                <span>
+                  Colores <small>({ed.selectedColors.size} elegidos)</small>
+                </span>
+                <input
+                  className="pf-filter"
+                  placeholder="Buscar color…"
+                  value={colorFilter}
+                  onChange={(e) => setColorFilter(e.target.value)}
+                />
+              </div>
+              <div className="pf-colors">
+                {visibleColors.map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className={`pf-color ${ed.selectedColors.has(c.name) ? 'on' : ''}`}
+                    onClick={() => toggleColor(c.name)}
+                    aria-pressed={ed.selectedColors.has(c.name)}
+                  >
+                    <ColorSwatch hex={c.hex} name={c.name} size={14} />
+                  </button>
+                ))}
+                {newColor === null ? (
+                  <button
+                    type="button"
+                    className="pf-color add"
+                    onClick={() => setNewColor({ name: '', hex: '#888888' })}
+                  >
+                    + Color personalizado
+                  </button>
+                ) : (
+                  <span className="pf-newcolor">
+                    <input
+                      type="color"
+                      value={newColor.hex}
+                      onChange={(e) => setNewColor({ ...newColor, hex: e.target.value.toUpperCase() })}
+                      aria-label="Tono"
+                    />
+                    <input
+                      value={newColor.name}
+                      onChange={(e) => setNewColor({ ...newColor, name: e.target.value })}
+                      placeholder="Nombre (ej. Terracota)"
+                      maxLength={40}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          createColor()
+                        }
+                      }}
+                    />
+                    <button type="button" className="pf-small" onClick={createColor}>
+                      Crear
+                    </button>
+                    <button type="button" className="pf-link" onClick={() => setNewColor(null)}>
+                      Cancelar
+                    </button>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="pf-subsection">
+              <div className="pf-subhead">
+                <span>
+                  Tallas <small>({ed.selectedSizes.size} elegidas)</small>
+                </span>
+              </div>
+              {Object.entries(sizesByScale).map(([scale, list]) => (
+                <div key={scale} className="pf-scale">
+                  <span className="pf-scale-label">{SCALE_LABELS[scale] || scale}</span>
+                  <div className="pf-sizes">
+                    {list.map((s) => (
+                      <button
+                        type="button"
+                        key={s.id}
+                        className={`pf-size ${ed.selectedSizes.has(s.id) ? 'on' : ''}`}
+                        onClick={() => toggleSize(s.id)}
+                        aria-pressed={ed.selectedSizes.has(s.id)}
+                      >
+                        {s.value}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {errors.variants && <p className="pf-inline-error">{errors.variants}</p>}
+            <VariantEditor
+              colors={colorObjects}
+              sizes={sizeObjects}
+              cells={ed.cells}
+              onChange={(cells) => patch({ cells })}
+            />
+            <div className="pf-row">
+              <label className="pf-field pf-narrow">
+                <span>Alerta de stock bajo (por variante)</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={ed.lowStockThreshold}
+                  onChange={(e) => patch({ lowStockThreshold: e.target.value })}
+                />
+              </label>
+              <span className="pf-summary">{variantStock} unidades en total</span>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+
+const emptyUploads = () => ({ files: [], urls: [] })
 
 // `client`: api.admin (panel) o api.staff (portal del equipo, mismos nombres de métodos).
 // `hideCost`: el equipo no ve ni fija el costo de la prenda.
@@ -47,15 +438,8 @@ export default function ProductFormModal({
   hideCost = false,
 }) {
   const isEdit = Boolean(product)
-  const hasVariants = (product?.variants || []).length > 0
 
   const [name, setName] = useState(product?.name || '')
-  const [description, setDescription] = useState(product?.description || '')
-  const [price, setPrice] = useState(
-    product?.basePrice != null ? String(Math.round(Number(product.basePrice) * 100) / 100) : '',
-  )
-  // Lo que te cuesta la prenda (opcional): para calcular la ganancia de cada venta.
-  const [costPrice, setCostPrice] = useState(product?.costPrice != null ? String(Number(product.costPrice)) : '')
   // Tasa propia del producto existente (null si no es numérica → se trata como "sin taxRate")
   const ownRate =
     product && product.taxRate != null && Number.isFinite(Number(product.taxRate)) ? Number(product.taxRate) : null
@@ -84,41 +468,44 @@ export default function ProductFormModal({
   const [categoryId, setCategoryId] = useState(product?.categoryId || product?.category?.id || '')
   const [collectionId, setCollectionId] = useState(product?.collectionId || '')
   const [newCollection, setNewCollection] = useState(null) // null | string
-
-  // Calidades Estándar/Premium. El Estándar es este producto; el Premium, su gemelo (product.premium).
-  const premium = product?.premium || null
-  const [qualitiesOn, setQualitiesOn] = useState(product?.quality === 'ESTANDAR' && Boolean(premium))
-  const [standardSpecs, setStandardSpecs] = useState(product?.qualitySpecs || '')
-  const [premiumPrice, setPremiumPrice] = useState(
-    premium?.basePrice != null ? String(Math.round(Number(premium.basePrice) * 100) / 100) : '',
-  )
-  const [premiumCost, setPremiumCost] = useState(premium?.costPrice != null ? String(Number(premium.costPrice)) : '')
-  const [premiumSpecs, setPremiumSpecs] = useState(premium?.qualitySpecs || '')
-  const [premiumStock, setPremiumStock] = useState(premium?.stock ?? 0)
-  const [premiumCells, setPremiumCells] = useState(() => initialCells(premium))
   const [gender, setGender] = useState(product?.gender || '')
   const [isActive, setIsActive] = useState(product?.isActive ?? true)
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false)
-  const [lowStockThreshold, setLowStockThreshold] = useState(product?.lowStockThreshold ?? 5)
 
-  const [mode, setMode] = useState(hasVariants ? 'variants' : 'simple')
-  const [stock, setStock] = useState(product?.stock ?? 0)
+  // Calidades: el Estándar es este producto; el Premium, su gemelo (product.premium).
+  const premium = product?.premium || null
+  const [qualitiesOn, setQualitiesOn] = useState(product?.quality === 'ESTANDAR' && Boolean(premium))
+  const [tab, setTab] = useState('ESTANDAR')
+  const [editions, setEditions] = useState(() => ({
+    ESTANDAR: editionFrom(product, sizes),
+    PREMIUM: editionFrom(premium, sizes),
+  }))
+  // Fotos nuevas por calidad (las existentes se gestionan directo en el API desde ImageUploader).
+  const [uploads, setUploads] = useState(() => ({ ESTANDAR: emptyUploads(), PREMIUM: emptyUploads() }))
 
-  const [selectedColors, setSelectedColors] = useState(
-    () => new Set((product?.variants || []).map((v) => v.color).filter(Boolean)),
-  )
-  const [selectedSizes, setSelectedSizes] = useState(() => {
-    const fromVariants = new Set((product?.variants || []).map((v) => v.size).filter(Boolean))
-    const ids = sizes.filter((s) => fromVariants.has(s.value)).map((s) => s.id)
-    for (const as of product?.availableSizes || []) ids.push(as.sizeId)
-    return new Set(ids)
-  })
-  const [cells, setCells] = useState(() => initialCells(product))
-  const [imagesPayload, setImagesPayload] = useState({ files: [], urls: [] })
+  const patchEdition = (key) => (changes) =>
+    setEditions((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], ...(typeof changes === 'function' ? changes(prev[key]) : changes) },
+    }))
+  const setUploadsOf = (key) => (payload) => setUploads((prev) => ({ ...prev, [key]: payload }))
+
+  // Copia al Premium todo lo del Estándar menos las fotos, para no empezar de cero.
+  const copyStandardToPremium = () => {
+    const std = editions.ESTANDAR
+    setEditions((prev) => ({
+      ...prev,
+      PREMIUM: {
+        ...std,
+        specs: prev.PREMIUM.specs,
+        selectedColors: new Set(std.selectedColors),
+        selectedSizes: new Set(std.selectedSizes),
+        cells: { ...std.cells },
+      },
+    }))
+  }
 
   const [newCategory, setNewCategory] = useState(null) // null | string
-  const [newColor, setNewColor] = useState(null) // null | { name, hex }
-  const [colorFilter, setColorFilter] = useState('')
 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -133,17 +520,6 @@ export default function ProductFormModal({
     return () => window.removeEventListener('keydown', onKey)
   }, [busy, onClose])
 
-  // Colores del producto que ya no están en el catálogo (p. ej. renombrados)
-  const colorObjects = useMemo(() => {
-    const known = colors.filter((c) => selectedColors.has(c.name))
-    const unknown = [...selectedColors]
-      .filter((n) => !colors.some((c) => c.name === n))
-      .map((n) => ({ name: n, hex: product?.variants?.find((v) => v.color === n)?.colorHex || '#cccccc' }))
-    return [...known, ...unknown]
-  }, [colors, selectedColors, product])
-
-  const sizeObjects = useMemo(() => sizes.filter((s) => selectedSizes.has(s.id)), [sizes, selectedSizes])
-
   const sizesByScale = useMemo(
     () =>
       sizes.reduce((acc, s) => {
@@ -152,19 +528,6 @@ export default function ProductFormModal({
       }, {}),
     [sizes],
   )
-
-  const visibleColors = colors.filter((c) => c.name.toLowerCase().includes(colorFilter.trim().toLowerCase()))
-
-  const toggleColor = (name) => {
-    const next = new Set(selectedColors)
-    next.has(name) ? next.delete(name) : next.add(name)
-    setSelectedColors(next)
-  }
-  const toggleSize = (id) => {
-    const next = new Set(selectedSizes)
-    next.has(id) ? next.delete(id) : next.add(id)
-    setSelectedSizes(next)
-  }
 
   const createCategory = async () => {
     const value = (newCategory || '').trim()
@@ -194,56 +557,27 @@ export default function ProductFormModal({
     }
   }
 
-  const createColor = async () => {
-    if (!newColor?.name?.trim()) return setError('Escribe el nombre del color')
-    try {
-      const color = await client.createColor({ name: newColor.name.trim(), hex: newColor.hex })
-      await onCatalogChange?.()
-      setSelectedColors((prev) => new Set([...prev, color.name]))
-      setNewColor(null)
-      setError(null)
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
-  const buildVariants = (from = cells) =>
-    buildCombos(colorObjects, sizeObjects).map((c) => {
-      const cell = from[variantKey(c.size, c.color)] || {}
-      return {
-        size: c.size,
-        color: c.color,
-        colorHex: c.colorHex,
-        stock: Number.parseInt(cell.stock, 10) || 0,
-        sku: cell.sku?.trim() || null,
-        basePrice: cell.basePrice !== '' && cell.basePrice != null ? Number(cell.basePrice) : null,
-      }
-    })
-
   const validate = () => {
     const errs = {}
     if (name.trim().length < 2) errs.name = 'Mínimo 2 caracteres'
-    const p = Number(price)
-    if (!price || Number.isNaN(p) || p <= 0) errs.price = 'Escribe un precio mayor que 0'
-    else if (p > MAX_BASE_PRICE) errs.price = MSG_PRECIO_MAX
     if (!categoryId) errs.category = 'Elige una categoría'
-    if (qualitiesOn) {
-      const pp = Number(premiumPrice)
-      if (!premiumPrice || Number.isNaN(pp) || pp <= 0) errs.premiumPrice = 'Escribe el precio de la calidad Premium'
-      else if (pp > MAX_BASE_PRICE) errs.premiumPrice = MSG_PRECIO_MAX
-    }
-    if (mode === 'variants' && selectedColors.size === 0 && selectedSizes.size === 0) {
-      errs.variants = 'Elige al menos un color o una talla (o cambia a producto simple)'
-    }
-    const skus =
-      mode === 'variants'
-        ? buildVariants()
-            .map((v) => v.sku)
-            .filter(Boolean)
-        : []
-    if (new Set(skus).size !== skus.length) errs.variants = 'Hay SKUs repetidos'
+    const std = validateEdition(editions.ESTANDAR, colors, sizes)
+    const prem = qualitiesOn ? validateEdition(editions.PREMIUM, colors, sizes, 'Premium') : {}
+    if (Object.keys(std).length) errs.ESTANDAR = std
+    if (Object.keys(prem).length) errs.PREMIUM = prem
     setFieldErrors(errs)
+    // Llevar a la pestaña que tiene el error.
+    if (qualitiesOn && errs[tab] === undefined && (errs.ESTANDAR || errs.PREMIUM)) {
+      setTab(errs.ESTANDAR ? 'ESTANDAR' : 'PREMIUM')
+    }
     return Object.keys(errs).length === 0
+  }
+
+  const imagesForm = ({ files, urls }) => {
+    const form = new FormData()
+    if (urls.length) form.append('imageUrls', JSON.stringify(urls))
+    for (const f of files) form.append('images', f, f.name)
+    return form
   }
 
   const submit = async (e) => {
@@ -266,12 +600,13 @@ export default function ProductFormModal({
     }
     setBusy(true)
     try {
-      const variants = mode === 'variants' ? buildVariants() : []
+      const std = editions.ESTANDAR
+      const prem = editions.PREMIUM
       const form = new FormData()
       form.append('name', name.trim())
-      form.append('description', description.trim())
-      form.append('basePrice', String(Math.round(Number(price) * 100) / 100))
-      if (!hideCost) form.append('costPrice', costPrice === '' ? '' : String(Math.round(Number(costPrice) * 100) / 100))
+      form.append('description', std.description.trim())
+      form.append('basePrice', String(round2(std.price)))
+      if (!hideCost) form.append('costPrice', std.costPrice === '' ? '' : String(round2(std.costPrice)))
       if (sendRate != null) form.append('taxRate', sendRate)
       form.append('categoryId', categoryId)
       form.append('collectionId', collectionId)
@@ -281,15 +616,16 @@ export default function ProductFormModal({
           qualitiesOn
             ? {
                 enabled: true,
-                standardSpecs: standardSpecs.trim(),
+                standardSpecs: std.specs.trim(),
                 premium: {
-                  basePrice: Math.round(Number(premiumPrice) * 100) / 100,
-                  ...(hideCost
-                    ? {}
-                    : { costPrice: premiumCost === '' ? '' : Math.round(Number(premiumCost) * 100) / 100 }),
-                  specs: premiumSpecs.trim(),
-                  stock: mode === 'simple' ? Number.parseInt(premiumStock, 10) || 0 : 0,
-                  variants: mode === 'variants' ? buildVariants(premiumCells) : [],
+                  basePrice: round2(prem.price),
+                  ...(hideCost ? {} : { costPrice: prem.costPrice === '' ? '' : round2(prem.costPrice) }),
+                  specs: prem.specs.trim(),
+                  description: prem.description.trim(),
+                  stock: prem.mode === 'simple' ? Number.parseInt(prem.stock, 10) || 0 : 0,
+                  lowStockThreshold: Number.parseInt(prem.lowStockThreshold, 10) || 0,
+                  sizeIds: prem.mode === 'variants' ? [...prem.selectedSizes] : [],
+                  variants: prem.mode === 'variants' ? buildVariantsOf(prem, colors, sizes) : [],
                 },
               }
             : { enabled: false },
@@ -298,15 +634,29 @@ export default function ProductFormModal({
       form.append('gender', gender)
       form.append('isActive', String(isActive))
       form.append('isFeatured', String(isFeatured))
-      form.append('lowStockThreshold', String(Number.parseInt(lowStockThreshold, 10) || 0))
-      form.append('stock', String(mode === 'simple' ? Number.parseInt(stock, 10) || 0 : 0))
-      form.append('variants', JSON.stringify(variants))
-      form.append('sizeIds', JSON.stringify(mode === 'variants' ? [...selectedSizes] : []))
-      if (imagesPayload.urls.length) form.append('imageUrls', JSON.stringify(imagesPayload.urls))
-      for (const f of imagesPayload.files) form.append('images', f, f.name)
+      form.append('lowStockThreshold', String(Number.parseInt(std.lowStockThreshold, 10) || 0))
+      form.append('stock', String(std.mode === 'simple' ? Number.parseInt(std.stock, 10) || 0 : 0))
+      form.append('variants', JSON.stringify(std.mode === 'variants' ? buildVariantsOf(std, colors, sizes) : []))
+      form.append('sizeIds', JSON.stringify(std.mode === 'variants' ? [...std.selectedSizes] : []))
+      const stdUploads = uploads.ESTANDAR
+      if (stdUploads.urls.length) form.append('imageUrls', JSON.stringify(stdUploads.urls))
+      for (const f of stdUploads.files) form.append('images', f, f.name)
 
       const saved = isEdit ? await client.updateProduct(product.id, form) : await client.createProduct(form)
-      onSaved?.(saved)
+
+      // Las fotos nuevas del Premium van a su propio producto, ya creado.
+      let warning
+      const premUploads = uploads.PREMIUM
+      if (qualitiesOn && (premUploads.files.length || premUploads.urls.length)) {
+        const premiumId = saved?.premium?.id || premium?.id
+        try {
+          if (!premiumId) throw new Error('no se encontró el Premium')
+          await client.addProductImages(premiumId, imagesForm(premUploads))
+        } catch (err) {
+          warning = `Producto guardado, pero no se pudieron subir las fotos del Premium: ${err.message}`
+        }
+      }
+      onSaved?.(saved, { warning })
     } catch (err) {
       setError(err.message || 'No se pudo guardar el producto')
     } finally {
@@ -314,9 +664,19 @@ export default function ProductFormModal({
     }
   }
 
-  const totalVariantStock = mode === 'variants' ? buildVariants().reduce((s, v) => s + v.stock, 0) : null
-  const premiumVariantStock =
-    qualitiesOn && mode === 'variants' ? buildVariants(premiumCells).reduce((s, v) => s + v.stock, 0) : null
+  const panelProps = {
+    rate,
+    rateFailed,
+    isEdit,
+    exempt,
+    hideCost,
+    colors,
+    sizes,
+    sizesByScale,
+    client,
+    onCatalogChange,
+    onError: setError,
+  }
 
   return (
     <div
@@ -343,7 +703,7 @@ export default function ProductFormModal({
             </div>
           )}
 
-          {/* ── Información básica ─────────────────────────── */}
+          {/* ── Información básica (común a las dos calidades) ─ */}
           <section className="pf-section">
             <h3>Información básica</h3>
             <label className={`pf-field ${fieldErrors.name ? 'invalid' : ''}`}>
@@ -357,87 +717,7 @@ export default function ProductFormModal({
               />
               {fieldErrors.name && <em>{fieldErrors.name}</em>}
             </label>
-            <label className="pf-field">
-              <span>Descripción</span>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={4}
-                maxLength={5000}
-                placeholder="Material, horma, cuidados, medidas…"
-              />
-            </label>
             <div className="pf-row">
-              <div className="pf-field">
-                <label className={`pf-field ${fieldErrors.price ? 'invalid' : ''}`}>
-                  <span>Precio sin IVA (COP) *</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="1"
-                    step="any"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="50000"
-                  />
-                </label>
-                {Number(price) > 0 &&
-                  (rate == null ? (
-                    <small>Calculando IVA…</small>
-                  ) : (
-                    (() => {
-                      const base = Math.round(Number(price) * 100) / 100
-                      return (
-                        <small>
-                          IVA ({rate} %): {formatCOP(finalPrice(base, rate) - base)} ·{' '}
-                          <strong>Precio final: {formatCOP(finalPrice(base, rate))}</strong>
-                        </small>
-                      )
-                    })()
-                  ))}
-                {rateFailed && !isEdit && !exempt && (
-                  <small>No se pudo leer la tasa de IVA; se usará la vigente al guardar.</small>
-                )}
-                <div className="pf-check">
-                  <input
-                    id="pf-exempt"
-                    type="checkbox"
-                    checked={exempt}
-                    onChange={(e) => setExempt(e.target.checked)}
-                  />
-                  <label htmlFor="pf-exempt">Producto exento de IVA</label>
-                </div>
-                {fieldErrors.price && <em>{fieldErrors.price}</em>}
-                {!hideCost && (
-                  <>
-                    <label className="pf-field">
-                      <span>Costo de la prenda (COP)</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="any"
-                        value={costPrice}
-                        onChange={(e) => setCostPrice(e.target.value)}
-                        placeholder="Opcional — lo que te cuesta"
-                      />
-                    </label>
-                    {costPrice !== '' &&
-                      Number(price) > 0 &&
-                      rate != null &&
-                      (() => {
-                        const sale = finalPrice(Math.round(Number(price) * 100) / 100, rate)
-                        const margin = sale - Number(costPrice)
-                        return (
-                          <small>
-                            Margen por prenda: <strong>{formatCOP(margin)}</strong> (antes de la comisión de la pasarela
-                            y el envío). Solo lo ves tú.
-                          </small>
-                        )
-                      })()}
-                  </>
-                )}
-              </div>
               <label className={`pf-field ${fieldErrors.category ? 'invalid' : ''}`}>
                 <span>Categoría *</span>
                 {newCategory === null ? (
@@ -535,275 +815,90 @@ export default function ProductFormModal({
                 <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />{' '}
                 Destacado en el inicio
               </label>
-            </div>
-          </section>
-
-          {/* ── Imágenes ──────────────────────────────────── */}
-          <section className="pf-section">
-            <h3>Fotos</h3>
-            <ImageUploader
-              client={client}
-              productId={isEdit ? product.id : undefined}
-              images={product?.images}
-              onChange={setImagesPayload}
-            />
-          </section>
-
-          {/* ── Inventario ────────────────────────────────── */}
-          <section className="pf-section">
-            <h3>Inventario</h3>
-            <div className="pf-mode" role="radiogroup" aria-label="Tipo de inventario">
-              <label className={mode === 'simple' ? 'on' : ''}>
-                <input type="radio" name="mode" checked={mode === 'simple'} onChange={() => setMode('simple')} />
-                <strong>Producto simple</strong>
-                <small>Sin tallas ni colores (ej. accesorio de talla única)</small>
-              </label>
-              <label className={mode === 'variants' ? 'on' : ''}>
-                <input type="radio" name="mode" checked={mode === 'variants'} onChange={() => setMode('variants')} />
-                <strong>Con tallas y/o colores</strong>
-                <small>Stock independiente por cada combinación</small>
+              <label>
+                <input type="checkbox" checked={exempt} onChange={(e) => setExempt(e.target.checked)} />
+                {'Producto exento de IVA'}
               </label>
             </div>
-
-            {mode === 'simple' ? (
-              <div className="pf-row">
-                <label className="pf-field">
-                  <span>Stock disponible</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                  />
-                </label>
-                <label className="pf-field">
-                  <span>Alerta de stock bajo</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    value={lowStockThreshold}
-                    onChange={(e) => setLowStockThreshold(e.target.value)}
-                  />
-                </label>
-              </div>
-            ) : (
-              <>
-                <div className="pf-subsection">
-                  <div className="pf-subhead">
-                    <span>
-                      Colores <small>({selectedColors.size} elegidos)</small>
-                    </span>
-                    <input
-                      className="pf-filter"
-                      placeholder="Buscar color…"
-                      value={colorFilter}
-                      onChange={(e) => setColorFilter(e.target.value)}
-                    />
-                  </div>
-                  <div className="pf-colors">
-                    {visibleColors.map((c) => (
-                      <button
-                        type="button"
-                        key={c.id}
-                        className={`pf-color ${selectedColors.has(c.name) ? 'on' : ''}`}
-                        onClick={() => toggleColor(c.name)}
-                        aria-pressed={selectedColors.has(c.name)}
-                      >
-                        <ColorSwatch hex={c.hex} name={c.name} size={14} />
-                      </button>
-                    ))}
-                    {newColor === null ? (
-                      <button
-                        type="button"
-                        className="pf-color add"
-                        onClick={() => setNewColor({ name: '', hex: '#888888' })}
-                      >
-                        + Color personalizado
-                      </button>
-                    ) : (
-                      <span className="pf-newcolor">
-                        <input
-                          type="color"
-                          value={newColor.hex}
-                          onChange={(e) => setNewColor({ ...newColor, hex: e.target.value.toUpperCase() })}
-                          aria-label="Tono"
-                        />
-                        <input
-                          value={newColor.name}
-                          onChange={(e) => setNewColor({ ...newColor, name: e.target.value })}
-                          placeholder="Nombre (ej. Terracota)"
-                          maxLength={40}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault()
-                              createColor()
-                            }
-                          }}
-                        />
-                        <button type="button" className="pf-small" onClick={createColor}>
-                          Crear
-                        </button>
-                        <button type="button" className="pf-link" onClick={() => setNewColor(null)}>
-                          Cancelar
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="pf-subsection">
-                  <div className="pf-subhead">
-                    <span>
-                      Tallas <small>({selectedSizes.size} elegidas)</small>
-                    </span>
-                  </div>
-                  {Object.entries(sizesByScale).map(([scale, list]) => (
-                    <div key={scale} className="pf-scale">
-                      <span className="pf-scale-label">{SCALE_LABELS[scale] || scale}</span>
-                      <div className="pf-sizes">
-                        {list.map((s) => (
-                          <button
-                            type="button"
-                            key={s.id}
-                            className={`pf-size ${selectedSizes.has(s.id) ? 'on' : ''}`}
-                            onClick={() => toggleSize(s.id)}
-                            aria-pressed={selectedSizes.has(s.id)}
-                          >
-                            {s.value}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {fieldErrors.variants && <p className="pf-inline-error">{fieldErrors.variants}</p>}
-                <VariantEditor colors={colorObjects} sizes={sizeObjects} cells={cells} onChange={setCells} />
-                <label className="pf-field pf-narrow">
-                  <span>Alerta de stock bajo (por variante)</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    value={lowStockThreshold}
-                    onChange={(e) => setLowStockThreshold(e.target.value)}
-                  />
-                </label>
-              </>
-            )}
           </section>
 
           {/* ── Calidades ─────────────────────────────────── */}
           <section className="pf-section">
             <h3>Calidades</h3>
             <label className="pf-check">
-              <input type="checkbox" checked={qualitiesOn} onChange={(e) => setQualitiesOn(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={qualitiesOn}
+                onChange={(e) => {
+                  setQualitiesOn(e.target.checked)
+                  if (!e.target.checked) setTab('ESTANDAR')
+                }}
+              />
               <span>
                 Ofrecer este diseño en dos calidades: <strong>Estándar</strong> y <strong>Premium</strong>
               </span>
             </label>
-            {!qualitiesOn ? (
-              <small className="pf-hint">
-                Si no lo marcas, el producto se vende normal y no se muestran botones de calidad.
-              </small>
-            ) : (
-              <div className="pf-qualities">
-                <div className="pf-quality">
-                  <h4>Estándar</h4>
-                  <small className="pf-hint">Usa el precio y el inventario de arriba.</small>
-                  <label className="pf-field">
-                    <span>Especificaciones</span>
-                    <textarea
-                      value={standardSpecs}
-                      onChange={(e) => setStandardSpecs(e.target.value)}
-                      rows={3}
-                      maxLength={2000}
-                      placeholder="Ej. Algodón 160 g, estampado en vinilo"
-                    />
-                  </label>
-                </div>
-                <div className="pf-quality">
-                  <h4>Premium</h4>
-                  <small className="pf-hint">Misma foto y mismo diseño, con su propio precio e inventario.</small>
-                  <div className="pf-row">
-                    <label className={`pf-field ${fieldErrors.premiumPrice ? 'invalid' : ''}`}>
-                      <span>Precio Premium sin IVA (COP) *</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="1"
-                        step="any"
-                        value={premiumPrice}
-                        onChange={(e) => setPremiumPrice(e.target.value)}
-                        placeholder="120000"
-                      />
-                      {Number(premiumPrice) > 0 && rate != null && (
-                        <small>
-                          Precio final:{' '}
-                          <strong>{formatCOP(finalPrice(Math.round(Number(premiumPrice) * 100) / 100, rate))}</strong>
-                        </small>
-                      )}
-                      {fieldErrors.premiumPrice && <em>{fieldErrors.premiumPrice}</em>}
-                    </label>
-                    {!hideCost && (
-                      <label className="pf-field">
-                        <span>Costo Premium (COP)</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          step="any"
-                          value={premiumCost}
-                          onChange={(e) => setPremiumCost(e.target.value)}
-                          placeholder="Opcional"
-                        />
-                      </label>
-                    )}
-                  </div>
-                  <label className="pf-field">
-                    <span>Especificaciones</span>
-                    <textarea
-                      value={premiumSpecs}
-                      onChange={(e) => setPremiumSpecs(e.target.value)}
-                      rows={3}
-                      maxLength={2000}
-                      placeholder="Ej. Algodón peinado 220 g, estampado DTF, costuras reforzadas"
-                    />
-                  </label>
-                  {mode === 'simple' ? (
-                    <label className="pf-field pf-narrow">
-                      <span>Stock Premium</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min="0"
-                        value={premiumStock}
-                        onChange={(e) => setPremiumStock(e.target.value)}
-                      />
-                    </label>
-                  ) : (
-                    <>
-                      <span className="pf-subhead">
-                        Stock Premium por talla y color <small>({premiumVariantStock} unidades)</small>
-                      </span>
-                      <VariantEditor
-                        colors={colorObjects}
-                        sizes={sizeObjects}
-                        cells={premiumCells}
-                        onChange={setPremiumCells}
-                      />
-                    </>
-                  )}
-                </div>
+            <small className="pf-hint">
+              {qualitiesOn
+                ? 'Cada calidad tiene su propia descripción, precio, fotos, colores, tallas y stock. El cliente las ve en una sola página y elige con un botón.'
+                : 'Si no lo marcas, el producto se vende normal y no se muestran botones de calidad.'}
+            </small>
+            {qualitiesOn && (
+              <div className="pf-tabs" role="tablist" aria-label="Calidad que estás editando">
+                {['ESTANDAR', 'PREMIUM'].map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    role="tab"
+                    aria-selected={tab === key}
+                    className={`pf-tab ${tab === key ? 'on' : ''} ${fieldErrors[key] ? 'has-error' : ''}`}
+                    onClick={() => setTab(key)}
+                  >
+                    {QUALITY_LABEL[key]}
+                    {fieldErrors[key] && <span aria-label="tiene errores"> •</span>}
+                  </button>
+                ))}
+                {tab === 'PREMIUM' && (
+                  <button type="button" className="pf-link pf-copy" onClick={copyStandardToPremium}>
+                    Copiar datos del Estándar
+                  </button>
+                )}
               </div>
             )}
           </section>
+
+          <EditionPanel
+            {...panelProps}
+            idPrefix="std"
+            hidden={qualitiesOn && tab !== 'ESTANDAR'}
+            ed={editions.ESTANDAR}
+            patch={patchEdition('ESTANDAR')}
+            errors={fieldErrors.ESTANDAR}
+            showSpecs={qualitiesOn}
+            specsPlaceholder="Ej. Algodón 160 g, estampado en vinilo"
+            productId={isEdit ? product.id : undefined}
+            images={product?.images || NO_IMAGES}
+            onImagesChange={setUploadsOf('ESTANDAR')}
+          />
+          {qualitiesOn && (
+            <EditionPanel
+              {...panelProps}
+              idPrefix="prem"
+              hidden={tab !== 'PREMIUM'}
+              ed={editions.PREMIUM}
+              patch={patchEdition('PREMIUM')}
+              errors={fieldErrors.PREMIUM}
+              showSpecs
+              specsPlaceholder="Ej. Algodón peinado 220 g, estampado DTF, costuras reforzadas"
+              productId={premium?.id}
+              images={premium?.images || NO_IMAGES}
+              onImagesChange={setUploadsOf('PREMIUM')}
+            />
+          )}
         </div>
 
         <footer className="pf-footer">
-          {mode === 'variants' && <span className="pf-summary">{totalVariantStock} unidades en total</span>}
+          {qualitiesOn && <span className="pf-summary">Editando: {QUALITY_LABEL[tab]}</span>}
           <button type="button" className="pf-btn secondary" onClick={onClose} disabled={busy}>
             Cancelar
           </button>
@@ -831,9 +926,14 @@ export default function ProductFormModal({
         .pf-check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
         .pf-check input { padding: 0; }
         .pf-hint { color: #888; font-size: 0.75rem; }
-        .pf-qualities { display: grid; gap: 0.75rem; }
-        .pf-quality { border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
-        .pf-quality h4 { margin: 0; font-size: 0.95rem; }
+        .pf-edition { display: flex; flex-direction: column; gap: 1.25rem; }
+        .pf-edition[hidden] { display: none; }
+        .pf-tabs { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+        .pf-tab { padding: 0.5rem 1.1rem; border: 1.5px solid #e5e5e5; background: #fff; border-radius: 999px; cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+        .pf-tab.on { background: #111; color: #fff; border-color: #111; }
+        .pf-tab.has-error { border-color: #ef4444; }
+        .pf-tab.has-error.on { background: #b91c1c; border-color: #b91c1c; }
+        .pf-copy { margin-left: auto; }
         .pf-field small { color: #888; font-size: 0.72rem; }
         .pf-field em { color: #b91c1c; font-size: 0.75rem; font-style: normal; }
         .pf-field.invalid input, .pf-field.invalid select { border-color: #ef4444; }

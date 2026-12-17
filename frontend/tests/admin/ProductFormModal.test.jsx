@@ -277,3 +277,74 @@ describe('ProductFormModal: tasa en edición y producto nuevo', () => {
     expect(variants.every((v) => !('price' in v))).toBe(true)
   })
 })
+
+describe('ProductFormModal: calidades independientes', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const colors = [
+    { id: 'k1', name: 'Negro', hex: '#000' },
+    { id: 'k2', name: 'Blanco', hex: '#fff' },
+  ]
+  const sizes = [
+    { id: 's1', value: 'M', scale: 'LETTER' },
+    { id: 's2', value: 'L', scale: 'LETTER' },
+  ]
+
+  it('cada calidad envía su descripción, precio, colores y tallas', async () => {
+    api.admin.tax.mockResolvedValue({ rate: 0 })
+    api.admin.createProduct.mockResolvedValue({ id: 'p1', premium: { id: 'p2' } })
+    const { container } = render(
+      <ProductFormModal categories={categories} colors={colors} sizes={sizes} onClose={() => {}} onSaved={() => {}} />,
+    )
+    await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText(/Camiseta/), { target: { value: 'Chasing' } })
+    fireEvent.change(container.querySelector('select'), { target: { value: 'c1' } })
+
+    // Estándar: negro, talla M
+    fireEvent.change(screen.getByPlaceholderText('50000'), { target: { value: '60000' } })
+    fireEvent.change(screen.getAllByPlaceholderText(/Material, horma/)[0], { target: { value: 'Algodón 230 g' } })
+    fireEvent.click(screen.getByLabelText(/Ofrecer este diseño/))
+    const std = container.querySelectorAll('.pf-edition')[0]
+    fireEvent.click(std.querySelectorAll('.pf-mode input')[1])
+    fireEvent.click(std.querySelector('.pf-color[aria-pressed="false"]')) // Negro
+    fireEvent.click(std.querySelector('.pf-size')) // M
+
+    // Premium: blanco, talla L, otra descripción
+    fireEvent.click(screen.getByRole('tab', { name: /Premium/ }))
+    const prem = container.querySelectorAll('.pf-edition')[1]
+    expect(prem.hidden).toBe(false)
+    expect(std.hidden).toBe(true)
+    fireEvent.change(screen.getByPlaceholderText('120000'), { target: { value: '86000' } })
+    fireEvent.change(prem.querySelector('textarea'), { target: { value: 'Algodón peruano 290 g' } })
+    fireEvent.click(prem.querySelectorAll('.pf-mode input')[1])
+    fireEvent.click(prem.querySelectorAll('.pf-color')[1]) // Blanco
+    fireEvent.click(prem.querySelectorAll('.pf-size')[1]) // L
+
+    fireEvent.submit(container.querySelector('form'))
+    await waitFor(() => expect(api.admin.createProduct).toHaveBeenCalledTimes(1))
+    const form = api.admin.createProduct.mock.calls[0][0]
+    expect(form.get('description')).toBe('Algodón 230 g')
+    expect(JSON.parse(form.get('variants')).map((v) => [v.size, v.color])).toEqual([['M', 'Negro']])
+    expect(JSON.parse(form.get('sizeIds'))).toEqual(['s1'])
+    const q = JSON.parse(form.get('qualities'))
+    expect(q.enabled).toBe(true)
+    expect(q.premium).toMatchObject({ basePrice: 86000, description: 'Algodón peruano 290 g', sizeIds: ['s2'] })
+    expect(q.premium.variants.map((v) => [v.size, v.color])).toEqual([['L', 'Blanco']])
+  })
+
+  it('un error en el Premium lleva a su pestaña', async () => {
+    api.admin.tax.mockResolvedValue({ rate: 0 })
+    const { container } = render(
+      <ProductFormModal categories={categories} colors={[]} sizes={[]} onClose={() => {}} onSaved={() => {}} />,
+    )
+    await waitFor(() => expect(api.admin.tax).toHaveBeenCalled())
+    fireEvent.change(screen.getByPlaceholderText(/Camiseta/), { target: { value: 'Chasing' } })
+    fireEvent.change(container.querySelector('select'), { target: { value: 'c1' } })
+    fireEvent.change(screen.getByPlaceholderText('50000'), { target: { value: '60000' } })
+    fireEvent.click(screen.getByLabelText(/Ofrecer este diseño/))
+    fireEvent.submit(container.querySelector('form'))
+    await waitFor(() => expect(container.textContent).toContain('Escribe el precio de la calidad Premium'))
+    expect(screen.getByRole('tab', { name: /Premium/ }).getAttribute('aria-selected')).toBe('true')
+    expect(api.admin.createProduct).not.toHaveBeenCalled()
+  })
+})

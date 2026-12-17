@@ -188,8 +188,9 @@ export default function ProductList({ client = api.admin, staffMode = false }) {
     }
   }
 
-  const onSaved = async () => {
+  const onSaved = async (_saved, { warning } = {}) => {
     notify({ type: 'success', message: editing === 'new' ? 'Producto creado' : 'Producto actualizado' })
+    if (warning) notify({ type: 'error', message: warning })
     setEditing(null)
     await loadProducts()
   }
