@@ -660,7 +660,6 @@ const categories = await getShopCategories()
     display: flex;
     flex-direction: column;
     padding: 1.25rem;
-    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.3);
     border-left: 1px solid rgba(255, 255, 255, 0.08);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -676,6 +675,8 @@ const categories = await getShopCategories()
   }
   .drawer.is-open {
     transform: translateX(0);
+    /* Solo abierto: cerrado, la sombra se asomaba por el borde derecho de la pantalla */
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.3);
   }
 
   .drawer-header {

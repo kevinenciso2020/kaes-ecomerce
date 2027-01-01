@@ -733,8 +733,9 @@ const productJson = JSON.stringify({
     cursor: not-allowed;
   }
   .product-page {
-    padding-top: calc(var(--header-height) + 1.5rem);
-    padding-bottom: 3rem;
+    /* .main-content ya deja el alto del header */
+    padding-top: 1rem;
+    padding-bottom: 1.5rem;
   }
 
   .breadcrumb {
@@ -1078,7 +1079,7 @@ const productJson = JSON.stringify({
 
   @media (min-width: 768px) {
     .product-page {
-      padding-top: calc(var(--header-height) + 2rem);
+      padding-top: 2rem;
       padding-bottom: 4rem;
     }
     .product-layout {
@@ -1093,6 +1094,33 @@ const productJson = JSON.stringify({
     .thumbnail {
       width: 72px;
       height: 90px;
+    }
+  }
+
+  /* Una sola columna (móvil y tablet): talla, color y compra antes que la descripción larga,
+     para no tener que bajar casi dos pantallas hasta «Agregar al carrito». */
+  @media (max-width: 1023px) {
+    .product-info {
+      display: flex;
+      flex-direction: column;
+    }
+    .product-description {
+      order: 2;
+      margin: 1.5rem 0 0;
+      padding: 1.5rem 0 0;
+      border-top: 1.5px solid var(--color-gray-200);
+      border-bottom: none;
+    }
+    .product-description::before {
+      content: 'Descripción';
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--color-gray-800);
+    }
+    .product-details {
+      order: 1;
     }
   }
 
