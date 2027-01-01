@@ -191,6 +191,12 @@ select {
   transform: none;
 }
 
+/* `hidden` siempre oculta: sin esto, una clase con display (flex, grid…) le gana al
+   estilo del navegador y el elemento se ve aunque lleve el atributo. */
+[hidden] {
+  display: none !important;
+}
+
 .products-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
