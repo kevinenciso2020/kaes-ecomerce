@@ -359,7 +359,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
   }
 
   openBtn?.addEventListener('click', () => setOpen(true))
-  document.querySelectorAll('[data-filters-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)))
+  document.querySelectorAll('[data-filters-close]').forEach((el) =>
+    el.addEventListener('click', () => {
+      // «Ver productos» aplica lo escrito en búsqueda/precio antes de cerrar.
+      if (el.classList.contains('filters-done') && applyPending()) return
+      setOpen(false)
+    }),
+  )
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && panel?.classList.contains('is-open')) setOpen(false)
   })
@@ -369,30 +375,51 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
   })
 
   const searchInput = document.getElementById('search-input')
-  let timeout
+  const minInput = document.getElementById('min-price')
+  const maxInput = document.getElementById('max-price')
 
+  // URL con lo escrito en búsqueda y precio; null si no cambió nada.
+  const pendingUrl = () => {
+    const current = new URLSearchParams(window.location.search)
+    const p = new URLSearchParams(current)
+    const fields = [
+      ['search', searchInput?.value.trim()],
+      ['minPrice', minInput?.value],
+      ['maxPrice', maxInput?.value],
+    ]
+    for (const [key, value] of fields) {
+      if (value) p.set(key, value)
+      else p.delete(key)
+    }
+    p.delete('page')
+    const changed = fields.some(([key, value]) => (current.get(key) || '') !== (value || ''))
+    const qs = p.toString()
+    return changed ? (qs ? `/productos?${qs}` : '/productos') : null
+  }
+  const applyPending = () => {
+    const url = pendingUrl()
+    if (url) window.location.href = url
+    return Boolean(url)
+  }
+
+  // En PC la búsqueda se aplica sola al dejar de escribir. En móvil no: recargar cerraría el
+  // teclado y el panel a mitad de palabra; se aplica con Enter o con «Ver productos».
+  let timeout
   searchInput?.addEventListener('input', () => {
     clearTimeout(timeout)
-    timeout = setTimeout(() => {
-      const p = new URLSearchParams(window.location.search)
-      if (searchInput.value) p.set('search', searchInput.value)
-      else p.delete('search')
-      p.delete('page')
-      window.location.href = `/productos?${p}`
-    }, 500)
+    if (mobile.matches) return
+    timeout = setTimeout(applyPending, 500)
   })
+  ;[searchInput, minInput, maxInput].forEach((input) =>
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        applyPending()
+      }
+    }),
+  )
 
-  document.getElementById('apply-price')?.addEventListener('click', () => {
-    const min = document.getElementById('min-price').value
-    const max = document.getElementById('max-price').value
-    const p = new URLSearchParams(window.location.search)
-    if (min) p.set('minPrice', min)
-    else p.delete('minPrice')
-    if (max) p.set('maxPrice', max)
-    else p.delete('maxPrice')
-    p.delete('page')
-    window.location.href = `/productos?${p}`
-  })
+  document.getElementById('apply-price')?.addEventListener('click', applyPending)
 </script>
 
 <style>
@@ -624,7 +651,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
     flex: 1;
     min-width: 0;
     padding: 0.5rem 0.6rem;
-    font-size: 0.85rem;
+    font-size: 1rem; /* menos de 16px hace que iOS acerque la página al enfocar */
   }
   .price-sep {
     color: var(--color-gray-400);
@@ -871,6 +898,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
     .filter-option.active {
       background: var(--color-gray-100);
       color: var(--color-black);
+    }
+    .price-inputs .form-input {
+      font-size: 0.85rem;
     }
     .catalog-title {
       font-size: 1.4rem;
