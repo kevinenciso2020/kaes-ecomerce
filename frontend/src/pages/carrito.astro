@@ -267,6 +267,7 @@ import Icon from '../components/ui/Icon.astro'
   }
 
   .cart-page .cart-empty {
+    display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -289,7 +290,9 @@ import Icon from '../components/ui/Icon.astro'
 
   .cart-page .cart-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    /* minmax(0, …): con 1fr la columna crecía hasta el ancho mínimo de su contenido y el
+       carrito se salía 56 px por la derecha en móvil (Eliminar, totales y Aplicar cortados) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
     align-items: start;
   }
@@ -525,7 +528,7 @@ import Icon from '../components/ui/Icon.astro'
       padding-bottom: 4rem;
     }
     .cart-page .cart-layout {
-      grid-template-columns: 1fr 360px;
+      grid-template-columns: minmax(0, 1fr) 360px;
       gap: 2rem;
     }
     .cart-page .cart-item {
