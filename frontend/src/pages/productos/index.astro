@@ -585,6 +585,12 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
   .filter-group {
     margin-bottom: 1.25rem;
   }
+  /* Sin esto el campo de búsqueda se salía de la barra lateral en tablet */
+  .filter-group > .form-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
   .filter-label {
     display: block;
     font-size: 0.7rem;
@@ -847,7 +853,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       display: grid;
       grid-template-columns: 240px 1fr;
       gap: 2rem;
-      padding-top: calc(var(--header-height) + 2rem);
+      padding-top: 2rem; /* .main-content ya deja el alto del header */
     }
     .sidebar {
       position: static;
