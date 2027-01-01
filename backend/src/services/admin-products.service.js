@@ -9,6 +9,13 @@ import { getCurrentRate } from './tax-settings.service.js'
 const log = logger.child({ component: 'admin-products' })
 
 /**
+ * Guardar un producto hace una consulta por variante, talla y gemelo Premium, y cada una es un
+ * viaje a Neon. Con muchas variantes se pasaba de los 5 s que Prisma da por defecto a una
+ * transacción interactiva, que se cerraba a medias («Transaction not found») y devolvía 500.
+ */
+const PRODUCT_TX = { maxWait: 10_000, timeout: 30_000 }
+
+/**
  * Build a Prisma `where` clause for filtering products in the admin list.
  * All params are already validated by the route validators.
  */
@@ -463,7 +470,7 @@ export const createProduct = async (data, files = []) => {
         await upsertPremium(tx, created, qualities.premium)
       }
       return created
-    })
+    }, PRODUCT_TX)
     log.info(
       { productId: product.id, images: images.length, variants: variants.length, premium: Boolean(qualities?.enabled) },
       'product.created',
@@ -588,7 +595,7 @@ export const updateProduct = async (id, data, files = []) => {
           })),
         })
       }
-    })
+    }, PRODUCT_TX)
   } catch (err) {
     await destroyImages([...uploaded.map((u) => u.publicId), ...imported.uploadedIds])
     throw err
@@ -757,6 +764,6 @@ export const upsertVariants = async (productId, variantsInput) => {
   const variants = parseJsonArray(variantsInput, 'variants').map((v) =>
     normalizeVariant(v, assertTasaGuardada(product.taxRate)),
   )
-  await prisma.$transaction((tx) => syncVariants(tx, productId, variants))
+  await prisma.$transaction((tx) => syncVariants(tx, productId, variants), PRODUCT_TX)
   return getProductById(productId)
 }
