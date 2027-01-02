@@ -729,7 +729,21 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
   .form-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 0.85rem;
+    gap: 1rem;
+  }
+  /* Un campo suelto antes o después de una fila de campos: la misma separación que dentro
+     de la fila (sin esto, «Correo» y «Dirección» quedaban pegados a la etiqueta siguiente) */
+  .form-section > .form-group + .form-grid,
+  .form-section > .form-grid + .form-group,
+  .form-section > .form-group + .form-group {
+    margin-top: 1rem;
+  }
+  /* Departamento y municipio (isla de React UbicacionSelect): misma separación */
+  .form-section :global(.ubicacion-select) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
   }
 
   .payment-methods {
@@ -987,7 +1001,7 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     padding: 0.5rem 0.75rem;
     border: 1.5px solid var(--color-gray-200);
     border-radius: var(--radius-md);
-    font-size: 0.85rem;
+    font-size: 1rem; /* menos de 16px hace que iOS acerque la página al enfocar */
     text-transform: uppercase;
   }
   .coupon-input:focus {
@@ -1052,7 +1066,38 @@ import { BUYER_DOC_TYPES } from '../lib/nit.js'
     margin-bottom: 1.25rem;
   }
 
+  /* Móvil: el resumen (productos, cupón y total) va antes de aceptar los términos y del
+     botón de pago, para que se vea el total y el cupón antes de pagar. .checkout-form es un
+     div: con display: contents sus hijos entran al flex y se pueden reordenar. */
+  @media (max-width: 767px) {
+    .checkout-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .checkout-form {
+      display: contents;
+    }
+    .checkout-form > * {
+      order: 1;
+    }
+    .order-summary {
+      order: 2;
+      margin-bottom: 1.5rem;
+    }
+    .checkout-form > .consent-row,
+    .checkout-form > #checkout-error,
+    .checkout-form > #place-order-btn,
+    .checkout-form > .checkout-hint {
+      order: 3;
+    }
+  }
+
   @media (min-width: 768px) {
+    .coupon-input {
+      font-size: 0.85rem;
+    }
     .checkout-page {
       padding-top: 2rem;
       padding-bottom: 4rem;
